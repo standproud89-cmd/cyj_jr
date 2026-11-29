@@ -100,14 +100,14 @@
   const STAFF_DIRECTORY = {
     cyjdj00: { name: "Tina",   role: "director", campus: "dj" },
     cyjdj02: { name: "Ryan",   role: "teacher",  campus: "dj" },
-    cyjdj03: { name: "Mark",   role: "teacher",  campus: "dj" },
-    cyjdj04: { name: "Cathy",  role: "teacher",  campus: "dj" },
+    cyjdj03: { name: "Chloe",   role: "teacher",  campus: "dj" },
+    cyjdj04: { name: "Lily",  role: "teacher",  campus: "dj" },
     cyjdj05: { name: "Hazel",  role: "teacher",  campus: "dj" },
     cyjdj06: { name: "Rachel", role: "teacher",  campus: "dj" },
-    cyjdj07: { name: "Swan",   role: "teacher",  campus: "dj" },
+    cyjdj07: { name: "Carla",   role: "teacher",  campus: "dj" },
     cyjdj08: { name: "Justin", role: "teacher",  campus: "dj" },
     cyjdj09: { name: "Ella",   role: "teacher",  campus: "dj" },
-    cyjdj10: { name: "Kay",    role: "teacher",  campus: "dj" },
+    cyjdj10: { name: "Robin",    role: "teacher",  campus: "dj" },
     cyjdj11: { name: "Tiaan",  role: "teacher",  campus: "dj" },
     cyjm214: { name: "목동2관 원장님", role: "director", campus: "m2" },
     cyjm201: { name: "목동2관 선생님", role: "teacher",  campus: "m2" },
@@ -154,13 +154,17 @@
       return;
     }
 
-    // 로그인 성공 → 이름/역할 정보를 세션에 저장하고 For Staff 대문(쿠폰함/SPB 선택)으로 이동
+    // 로그인 성공 → 이름/역할 정보를 세션에 저장하고 역할별 화면으로 이동
     sessionStorage.setItem('staff_id', rawId);
     sessionStorage.setItem('staff_name', staffInfo.name);
     sessionStorage.setItem('staff_role', staffInfo.role);
     sessionStorage.setItem('staff_campus', staffInfo.campus);
 
-    window.location.href = 'staff-home.html';
+    if(staffInfo.role === 'director'){
+      window.location.href = 'coupon-director.html';
+    } else {
+      window.location.href = 'coupon-teacher.html';
+    }
   });
 </script>
 

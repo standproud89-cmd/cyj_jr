@@ -199,77 +199,77 @@ const ZONES = {
 };
 /* 반: [zone, 반, 담임, 강의실, H5담당, {요일: ['과목 선생님', ...]}] */
 const TT = [
-  ['M(F)','W2-A','Swan',1,null,{1:['PS1 Swan','PS3 Ella'],3:['PS3 Ella','PS2 Rachel'],5:['PS2 Rachel','PS1 Swan']}],
-  ['M(F)','I1-A','Swan',2,null,{1:['NS Tiaan','LF Ryan'],3:['LF Ryan','FW Swan'],5:['FW Swan','NS Tiaan']}],
-  ['M(F)','I2-A','Hazel',3,null,{1:['LF Hazel','NS Kay'],3:['LF Hazel','FW Justin'],5:['NS Kay','FW Justin']}],
-  ['M(F)','I2-B','Cathy',4,null,{1:['FW Justin','LF Cathy'],3:['FW Justin','NS Ella'],5:['LF Cathy','NS Ella']}],
-  ['M(F)','I3-A','Rachel',5,null,{1:['LF Rachel','FW Mark'],3:['LF Rachel','NS Kay'],5:['FW Mark','NS Kay']}],
-  ['M(F)','I3-B','Ryan',8,null,{1:['NS Ella','FW Swan'],3:['FW Swan','LF Ryan'],5:['NS Ella','LF Ryan']}],
-  ['M(F)','I4-A','Mark',6,null,{1:['FW Mark','LF Hazel'],3:['FW Mark','NS Tiaan'],5:['NS Tiaan','LF Hazel']}],
+  ['M(F)','W2-A','Carla',1,null,{1:['PS1 Carla','PS3 Ella'],3:['PS3 Ella','PS2 Rachel'],5:['PS2 Rachel','PS1 Carla']}],
+  ['M(F)','I1-A','Carla',2,null,{1:['NS Tiaan','LF Ryan'],3:['LF Ryan','FW Carla'],5:['FW Carla','NS Tiaan']}],
+  ['M(F)','I2-A','Hazel',3,null,{1:['LF Hazel','NS Robin'],3:['LF Hazel','FW Justin'],5:['NS Robin','FW Justin']}],
+  ['M(F)','I2-B','Lily',4,null,{1:['FW Justin','LF Lily'],3:['FW Justin','NS Ella'],5:['LF Lily','NS Ella']}],
+  ['M(F)','I3-A','Rachel',5,null,{1:['LF Rachel','FW Chloe'],3:['LF Rachel','NS Robin'],5:['FW Chloe','NS Robin']}],
+  ['M(F)','I3-B','Ryan',8,null,{1:['NS Ella','FW Carla'],3:['FW Carla','LF Ryan'],5:['NS Ella','LF Ryan']}],
+  ['M(F)','I4-A','Chloe',6,null,{1:['FW Chloe','LF Hazel'],3:['FW Chloe','NS Tiaan'],5:['NS Tiaan','LF Hazel']}],
 
-  ['M(M)','I2-A','Justin',1,null,{1:['FW Justin','LF Ryan'],3:['FW Justin','NS Kay'],5:['LF Ryan','NS Kay']}],
-  ['M(M)','I3-A','Mark',2,null,{1:['NS Tiaan','FW Mark'],3:['LF Cathy','FW Mark'],5:['NS Tiaan','LF Cathy']}],
+  ['M(M)','I2-A','Justin',1,null,{1:['FW Justin','LF Ryan'],3:['FW Justin','NS Robin'],5:['LF Ryan','NS Robin']}],
+  ['M(M)','I3-A','Chloe',2,null,{1:['NS Tiaan','FW Chloe'],3:['LF Lily','FW Chloe'],5:['NS Tiaan','LF Lily']}],
   ['M(M)','I3-B','Rachel',4,null,{1:['NS Ella','FW Tiaan'],3:['FW Tiaan','LF Rachel'],5:['LF Rachel','NS Ella']}],
   ['M(M)','I4-A','Ryan',6,null,{1:['FW Ryan','LF Rachel'],3:['NS Ella','FW Ryan'],5:['NS Ella','LF Rachel']}],
-  ['M(M)','I4-B','Hazel',9,null,{1:['LF Hazel','FW Swan'],3:['LF Hazel','NS Tiaan'],5:['FW Swan','NS Tiaan']}],
-  ['M(M)','N1-A','Mark',7,null,{1:['LF Cathy','NS Ella'],3:['FW Mark','NS Ella'],5:['LF Cathy','FW Mark']}],
-  ['M(M)','N1-B','Justin',10,null,{1:['NS Kay','FW Justin'],3:['NS Kay','LF Hazel'],5:['LF Hazel','FW Justin']}],
-  ['M(M)','N2-A','Rachel',8,null,{1:['LF Rachel','NS Kay'],3:['LF Rachel','FW Swan'],5:['NS Kay','FW Swan']}],
+  ['M(M)','I4-B','Hazel',9,null,{1:['LF Hazel','FW Carla'],3:['LF Hazel','NS Tiaan'],5:['FW Carla','NS Tiaan']}],
+  ['M(M)','N1-A','Chloe',7,null,{1:['LF Lily','NS Ella'],3:['FW Chloe','NS Ella'],5:['LF Lily','FW Chloe']}],
+  ['M(M)','N1-B','Justin',10,null,{1:['NS Robin','FW Justin'],3:['NS Robin','LF Hazel'],5:['LF Hazel','FW Justin']}],
+  ['M(M)','N2-A','Rachel',8,null,{1:['LF Rachel','NS Robin'],3:['LF Rachel','FW Carla'],5:['NS Robin','FW Carla']}],
 
-  ['M(T)','I4-A','Swan',1,'Kay',{1:['LF Ryan','NS Kay'],3:['FW Swan','NS Kay'],5:['FW Swan','LF Ryan']}],
+  ['M(T)','I4-A','Carla',1,'Robin',{1:['LF Ryan','NS Robin'],3:['FW Carla','NS Robin'],5:['FW Carla','LF Ryan']}],
   ['M(T)','N1-A','Justin',8,'Justin',{1:['FW Justin','LF Ryan'],3:['NS Tiaan','LF Ryan'],5:['NS Tiaan','FW Justin']}],
-  ['M(T)','N2-A','Swan',2,'Swan',{1:['FW Swan','LF Cathy'],3:['NS Ella','LF Cathy'],5:['NS Ella','FW Swan']}],
-  ['M(T)','N3-A','Hazel',3,'Hazel',{1:['NS Kay','FW Mark'],3:['LF Hazel','FW Mark'],5:['LF Hazel','NS Kay']}],
+  ['M(T)','N2-A','Carla',2,'Carla',{1:['FW Carla','LF Lily'],3:['NS Ella','LF Lily'],5:['NS Ella','FW Carla']}],
+  ['M(T)','N3-A','Hazel',3,'Hazel',{1:['NS Robin','FW Chloe'],3:['LF Hazel','FW Chloe'],5:['LF Hazel','NS Robin']}],
   ['M(T)','N3-B','Rachel',4,'Rachel',{1:['LF Rachel','NS Ella'],3:['LF Rachel','FW Justin'],5:['FW Justin','NS Ella']}],
-  ['M(T)','N4-A','Cathy',6,'Cathy',{1:['FW Mark','NS Tiaan'],3:['LF Cathy','NS Tiaan'],5:['LF Cathy','FW Mark']}],
+  ['M(T)','N4-A','Lily',6,'Lily',{1:['FW Chloe','NS Tiaan'],3:['LF Lily','NS Tiaan'],5:['LF Lily','FW Chloe']}],
 
   ['T(F)','W1-A','Hazel',1,null,{2:['PS3 Hazel','PS2 Justin','PS1 Ryan']}],
-  ['T(F)','W2-A','Cathy',2,null,{2:['PS2 Mark','PS1 Cathy','PS3 Ella']}],
-  ['T(F)','I1-A','Justin',8,null,{2:['FW Justin','NS Kay','LF Mark']}],
-  ['T(F)','I2-A','Swan',3,null,{2:['LF Rachel','FW Swan','NS Tiaan']}],
-  ['T(F)','I2-B','Hazel',4,null,{2:['FW Swan','NS Ella','LF Hazel']}],
+  ['T(F)','W2-A','Lily',2,null,{2:['PS2 Chloe','PS1 Lily','PS3 Ella']}],
+  ['T(F)','I1-A','Justin',8,null,{2:['FW Justin','NS Robin','LF Chloe']}],
+  ['T(F)','I2-A','Carla',3,null,{2:['LF Rachel','FW Carla','NS Tiaan']}],
+  ['T(F)','I2-B','Hazel',4,null,{2:['FW Carla','NS Ella','LF Hazel']}],
   ['T(F)','I3-A','Ryan',5,null,{2:['FW Ryan','NS Tiaan','LF Rachel']}],
-  ['T(F)','I3-B','Rachel',6,null,{2:['NS Kay','LF Rachel','FW Swan']}],
-  ['T(F)','I4-A','Cathy',7,null,{2:['LF Cathy','FW Mark','NS Kay']}],
+  ['T(F)','I3-B','Rachel',6,null,{2:['NS Robin','LF Rachel','FW Carla']}],
+  ['T(F)','I4-A','Lily',7,null,{2:['LF Lily','FW Chloe','NS Robin']}],
   ['T(F)','I4-B','Ryan',9,null,{2:['NS Tiaan','LF Ryan','FW Justin']}],
 
-  ['T(T)','N1-A','Mark',8,'Ella',{2:['FW Mark','LF Hazel','NS Ella']}],
-  ['T(T)','N1-B','Swan',2,'Swan',{2:['LF Ryan','NS Kay','FW Swan']}],
+  ['T(T)','N1-A','Chloe',8,'Ella',{2:['FW Chloe','LF Hazel','NS Ella']}],
+  ['T(T)','N1-B','Carla',2,'Carla',{2:['LF Ryan','NS Robin','FW Carla']}],
   ['T(T)','N2-A','Justin',3,'Tiaan',{2:['NS Tiaan','FW Justin','LF Ryan']}],
-  ['T(T)','N2-B','Ryan',4,'Ryan',{2:['NS Ella','FW Ryan','LF Cathy']}],
-  ['T(T)','N3-A','Rachel',5,'Rachel',{2:['NS Kay','FW Mark','LF Rachel']}],
-  ['T(T)','N3-B','Mark',6,'Mark',{2:['LF Hazel','NS Tiaan','FW Mark']}],
-  ['T(T)','G1-A','Cathy',7,'Cathy',{2:['GW Cathy','RA Swan','AD Kay']}],
+  ['T(T)','N2-B','Ryan',4,'Ryan',{2:['NS Ella','FW Ryan','LF Lily']}],
+  ['T(T)','N3-A','Rachel',5,'Rachel',{2:['NS Robin','FW Chloe','LF Rachel']}],
+  ['T(T)','N3-B','Chloe',6,'Chloe',{2:['LF Hazel','NS Tiaan','FW Chloe']}],
+  ['T(T)','G1-A','Lily',7,'Lily',{2:['GW Lily','RA Carla','AD Robin']}],
   ['T(T)','G2-A','Hazel',9,'Hazel',{2:['RA Rachel','AD Ella','GW Hazel']}],
-  ['T(T)','G3-A','Justin',1,'Justin',{2:['RA Justin','GW Cathy','AD Tiaan']}]
+  ['T(T)','G3-A','Justin',1,'Justin',{2:['RA Justin','GW Lily','AD Tiaan']}]
 ];
 /* 요일별 고정 안내 (선택 사항이 아닌 정보 줄) */
-const DAY_INFO = { 3:['7:30~8:10 멘토링 (2번 강의실 · Hazel)','7:30~8:10 문법코칭 (8번 강의실 · Cathy)'], 4:['7:50~8:30 멘토링 (8번 강의실 · Rachel)'] };
+const DAY_INFO = { 3:['7:30~8:10 멘토링 (2번 강의실 · Hazel)','7:30~8:10 문법코칭 (8번 강의실)'], 4:['7:50~8:30 멘토링 (8번 강의실 · Rachel)'] };
 
 /* 교육 박스 담당으로 고를 수 있는 선생님
-   - 한국인 OT: Ella·Kay·Tiaan 제외
+   - 한국인 OT: Ella·Tiaan 제외 (Mark·Cathy·Swan·Kay 퇴사로 제외)
    - 원어민 OT: 원어민 선생님과 Tina 원장님도 포함 */
-const TRAINERS_KO = ['Hazel','Swan','Rachel','Ryan','Cathy','Justin','Mark'];
-const TRAINERS_EN = ['Tina','Hazel','Kay','Ella','Tiaan','Cathy','Swan','Rachel','Ryan','Justin','Mark'];
+const TRAINERS_KO = ['Hazel','Rachel','Ryan','Justin'];
+const TRAINERS_EN = ['Tina','Hazel','Ella','Tiaan','Rachel','Ryan','Justin'];
 const whoLabel = n => n==='Tina' ? 'Tina D.' : `${n} T.`;
 /* 원어민 OT 기본 교육 박스 (Robin T. Orientation Schedule 기준) — [내용, 담당] */
 const DEFAULT_BOXES_EN = [
   ['School tour & Introductions & Orientation Schedule & Intro-Teachers Manual & Expectations','Tina'],
   ['Install\na. Install Pot Encoder\nb. Install printer driver\nc. Install HiWorks\nd. Install LeapFTP\ne. Install codecs for website\nf. Install Zoom','Hazel'],
   ['Computer preparation\nCheck Microsoft Office\nA quick guide to get Settled in Korea!','Hazel'],
-  ['Printer(Print Tests), copier, projector, AC, S room (Board markers & other instructional materials)','Cathy'],
-  ['Daily Schedule\na. Log in to CYJ Jr. LMS\nb. Set \'마이메뉴 (My Menu)\'\nc. Getting paystubs','Cathy'],
+  ['Printer(Print Tests), copier, projector, AC, S room (Board markers & other instructional materials)',''],
+  ['Daily Schedule\na. Log in to CYJ Jr. LMS\nb. Set \'마이메뉴 (My Menu)\'\nc. Getting paystubs',''],
   ['Q&A','Hazel'],
-  ['SPK T & SPK T Result\nChecking attendance (online & clipboards)\nAdministering tests\nInputting scores\nFolders','Kay'],
-  ['Recording UCCs & Uploading UCCs (general)\nMonthly Vocab Booster & Best List','Kay'],
-  ['Work Allotment\na. Making class materials\nb. Uploading to file server\nc. Error correction','Kay'],
+  ['SPK T & SPK T Result\nChecking attendance (online & clipboards)\nAdministering tests\nInputting scores\nFolders',''],
+  ['Recording UCCs & Uploading UCCs (general)\nMonthly Vocab Booster & Best List',''],
+  ['Work Allotment\na. Making class materials\nb. Uploading to file server\nc. Error correction',''],
   ['Relay class related information (CYJ Jr. Curriculum & Schedule (Time Table))\nChecking Speaking & Writing/ Journal\nChecking Vocab Booster Self Tests\nSaturday Classes: Talk Talk/ We Can Class/ Market Day, Spelling Bee, Halloween','Ella'],
   ['FW & NS OT\na. Test-making overview & instructions\nb. PPT overview & instructions','Tiaan'],
   ['Download Day 1 PPT & Prepare for Day 1 & Prepare Teaching Demo','Tiaan'],
   ['Teaching Demo & Turn in written Self-introduction + History of education','Tina'],
   ['break','']
 ];
-const DAY_INFO_EN = { 3:['19:30-20:10 Mentoring (Room 2 · Hazel)','19:30-20:10 Grammar Coaching (Room 8 · Cathy)'], 4:['19:50-20:30 Mentoring (Room 8 · Rachel)'] };
+const DAY_INFO_EN = { 3:['19:30-20:10 Mentoring (Room 2 · Hazel)','19:30-20:10 Grammar Coaching (Room 8)'], 4:['19:50-20:30 Mentoring (Room 8 · Rachel)'] };
 /* 꼭 들어야 하는 청강 */
 const REQS = [
   { key:'W-PS', stage:'W', name:'Wind · PS' },
