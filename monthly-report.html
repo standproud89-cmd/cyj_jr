@@ -222,7 +222,6 @@ async function saveAll(){
       const blob=await renderPng();if(!blob)continue;
       let n=fileName(RI[i]);if(used[n]){const k=++used[n];n=n.replace(/\.png$/,`_${k}.png`)}else used[n]=1;
       zip.file(n,blob);
-      const b2=await renderPng('.rep2');if(b2)zip.file(n.replace(/\.png$/,'_주별체크.png'),b2);
     }
     rep=keep;render();label('압축하는 중…');
     const z=await zip.generateAsync({type:'blob'});
@@ -611,8 +610,6 @@ function v1(){
   const ready=okN>0,n=slots.filter(s=>s.src).length;
   return `<div class="panel">
    <div><h2>학생별 성적표 사진 넣기</h2><p class="hint">학생마다 칸이 하나씩 있어요. 상담 시스템의 <b>날짜 · LF · FW · NS 표</b> 사진을 칸에 넣고, <b>반명과 이름</b>만 적어 주세요. 최대 ${MAX}명, 쓰지 않는 칸은 비워 두면 돼요.</p></div>
-   <div class="xlbox"><b>학습 관리 엑셀 (온라인 수행률 · 교재 숙제 · Vocab Booster)</b>
-     <div class="row"><button class="btn" data-act="lmtpl">⬇ 엑셀 양식 내려받기</button><button class="btn" data-act="lmup">📄 작성한 엑셀 올리기</button><input type="file" id="flm" accept=".xlsx,.xls,.csv" hidden>${lmMsg?`<span class="hint" style="${lmMsg[0]==='⚠'?'color:var(--bad);font-weight:700':'color:var(--ok);font-weight:700'}">${lmMsg}</span>`:`<span class="hint">${lmN?lmN+'명 불러옴':'선택 사항 · 안 올려도 리포트는 만들어져요(성적표 화면에서 직접 입력 가능)'}</span>`}</div></div>
    <div class="row">
      <button class="btn cta" data-act="pick">🖼 사진 여러 장 한꺼번에 넣기</button>
      <button class="btn" data-act="sample">${showSample?'샘플 사진 닫기':'샘플 사진 보기'}</button>
@@ -699,10 +696,7 @@ function v3(){
   <div class="stats">${S.map(([k],s)=>{const vv=rows.map(r=>r.v[s]).filter(x=>x!=null),aa=rows.map(r=>r.a[s]).filter(x=>x!=null),nn=rows.length-vv.length;const m=vv.length?mean(vv):null,c=aa.length?mean(aa):null,df=m!=null&&c!=null?m-c:null;return `<div class="stat"><span class="b" style="background:${['var(--lf)','var(--fw)','var(--ns)'][s]}">${k}</span><span class="v" ${m==null?'style="color:var(--sub)"':''}>${m==null?'-':m.toFixed(1)}</span><span class="s">반 평균 <b style="color:var(--accent)">${c==null?'-':c.toFixed(1)}</b>${df==null?'':` · 반평균 대비 <b style="color:${df>=0?'var(--ok)':'var(--bad)'}">${df>=0?'+':''}${df.toFixed(1)}</b>`}</span></div>`}).join('')}</div>
   ${S.map(([k,n,c],s)=>`<div class="ch"><h4><i style="background:${c}"></i>${n} <span style="color:var(--sub);font-weight:400">(${k})</span><span class="lg"><span style="color:${c}">━ ${it.name}</span><span style="color:var(--accent)">╍ 반 평균</span></span></h4>${chart(rows,s,c)}</div>`).join('')}
   </div>
-  <div class="wkbar"><b style="font-size:13px">▼ 2장: 주별 학습 체크</b><span class="hint">교재·Vocab 칸은 눌러서 ○ → △ → ✕ → 빈칸. 빅박스·톡트리·북퀴즈는 아래 입력칸이나 엑셀로 넣어요. 1장 아래 세 칸은 이 값으로 자동 계산돼요.</span><button class="btn" data-act="w5">${lmFor(it).w5?'5주차 빼기':'＋ 5주차 칸 추가'}</button></div>
-  ${wkHTML(it,lmFor(it),true)}
-  ${wkEditHTML(lmFor(it))}
-  <div class="row"><button class="btn" data-act="edit">← 값 다시 확인</button><button class="btn" data-act="home">처음으로 (새로 등록)</button><button class="btn cta" data-act="png" id="pngbtn">⬇ 1장 이미지(PNG)</button><button class="btn cta" data-act="png2" id="png2btn">⬇ 2장 주별 체크 이미지(PNG)</button>${RI.length>1?`<button class="btn cta" data-act="all" id="allbtn">⬇ 전체 이미지(ZIP) 저장 (${RI.length}명)</button>`:''}<span class="hint" id="pngname">${fileName(it)}</span></div></div>`;
+  <div class="row"><button class="btn" data-act="edit">← 값 다시 확인</button><button class="btn" data-act="home">처음으로 (새로 등록)</button><button class="btn cta" data-act="png" id="pngbtn">⬇ 이미지(PNG) 저장</button>${RI.length>1?`<button class="btn cta" data-act="all" id="allbtn">⬇ 전체 이미지(ZIP) 저장 (${RI.length}명)</button>`:''}<span class="hint" id="pngname">${fileName(it)}</span></div></div>`;
 }
 function bind(){
   const v=$('#view');
