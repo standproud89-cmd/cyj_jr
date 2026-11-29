@@ -98,6 +98,129 @@
   .notice-block li{ margin-bottom:8px; font-size:13px; line-height:1.4; }
   .notice-block li span{ display:block; font-size:11.5px; color:var(--ink-soft); }
   .lot-total{ margin-top:12px; font-size:12.5px; font-weight:700; text-align:right; color:var(--ink-soft); }
+
+  /* ===== 2단 레이아웃 (2026-11 개편) ===== */
+  .wrap{ max-width:1180px; }
+  .layout{ display:grid; grid-template-columns:minmax(330px,400px) minmax(0,1fr); gap:28px; align-items:start; margin-top:6px; }
+  .side{ position:sticky; top:16px; display:flex; flex-direction:column; gap:14px; }
+  .main{ min-width:0; }
+  @media (max-width:960px){ .layout{ grid-template-columns:1fr; } .side{ position:static; } }
+  .card{ background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px; }
+  .card-title{ font-size:15px; font-weight:800; margin:0 0 12px; display:flex; align-items:center; gap:8px; }
+  .section{ margin-top:0; }
+  .balance-grid{ margin-top:0; gap:12px; }
+  .balance-card{ padding:18px 14px 14px; border-radius:18px; position:relative; overflow:hidden; text-align:left; }
+  .balance-card::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--accent-c); }
+  #lteCard{ --accent-c:var(--gold); } #wowCard{ --accent-c:#7A4FC4; }
+  .balance-card .label{ font-size:12px; margin-bottom:2px; }
+  .balance-card .num{ font-size:38px; color:var(--accent-c); line-height:1.1; }
+  .soon-exp{ font-size:11.5px; color:var(--ink-soft); margin-top:4px; min-height:15px; }
+  .soon-exp b{ color:var(--ink); }
+  .detail-hint{ margin-top:6px; font-size:11px; color:var(--accent-c); }
+  .notice-btn{ margin-top:0; padding:11px; font-size:13.5px; }
+  .seg{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .seg button{ font-family:inherit; border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:10px 8px; cursor:pointer; text-align:left; }
+  .seg button b{ display:block; font-size:15px; font-weight:800; }
+  .seg button small{ font-size:11.5px; color:var(--ink-soft); font-weight:600; }
+  .seg button.on[data-t="LTE"]{ border-color:var(--gold); background:var(--gold-soft); }
+  .seg button.on[data-t="Wow"]{ border-color:#7A4FC4; background:#F1EBFA; }
+  .seg button:disabled{ opacity:.45; cursor:not-allowed; }
+  .req-btn{ padding:13px; border-radius:12px; }
+  .req-btn.wow{ background:#7A4FC4; }
+  details.pw{ background:#fff; border:1px solid var(--line); border-radius:18px; padding:14px 18px; }
+  details.pw summary{ cursor:pointer; font-size:13.5px; font-weight:800; color:var(--ink-soft); list-style:none; }
+  details.pw summary::-webkit-details-marker{ display:none; }
+  details.pw summary::after{ content:' ▸'; }
+  details.pw[open] summary::after{ content:' ▾'; }
+  details.pw[open] summary{ margin-bottom:12px; color:var(--ink); }
+  /* 내역 */
+  .hist-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .hist-head .card-title{ margin:0; }
+  .side-head{ margin:0; }
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chip{ font-family:inherit; border:1px solid var(--line); background:#fff; border-radius:20px; padding:6px 12px; font-size:12.5px; font-weight:700; color:var(--ink-soft); cursor:pointer; }
+  .chip.on{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  .hist{ width:100%; border-collapse:separate; border-spacing:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#fff; }
+  .hist th{ background:#FAFAFA; font-size:12px; padding:11px 14px; white-space:nowrap; }
+  .hist td{ font-size:13px; padding:13px 14px; vertical-align:middle; }
+  .hist tbody tr:hover td{ background:#FCFCFB; }
+  .d-day{ font-weight:800; white-space:nowrap; }
+  .d-time{ display:block; font-size:11.5px; color:var(--ink-soft); font-weight:600; }
+  .pill{ display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:800; padding:3px 9px; border-radius:20px; white-space:nowrap; }
+  .pill.grant{ background:var(--ok-soft); color:var(--ok); }
+  .pill.use{ background:#EEF0F1; color:var(--ink-soft); }
+  .pill.revoke{ background:#FDEDED; color:var(--err); }
+  .item{ font-weight:800; white-space:nowrap; }
+  .item.LTE{ color:#A57A12; } .item.Wow{ color:#6A3FB4; }
+  .delta{ font-weight:800; font-size:14px; white-space:nowrap; }
+  .delta.p{ color:var(--ok); } .delta.m{ color:var(--err); }
+  .exp-cell{ white-space:nowrap; color:var(--ink-soft); font-size:12.5px; }
+  .reason{ line-height:1.45; word-break:keep-all; }
+  .hist td.c-reason{ min-width:120px; }
+  @media (max-width:1460px){ .hist th, .hist td{ padding-left:10px; padding-right:10px; } }
+  /* 화면이 좁으면 만료일 칸은 숨김 (잔여 카드의 '만료일 보기'에서 확인) */
+  @media (min-width:961px) and (max-width:1460px){ .hist .c-exp{ display:none; } }
+  .hist .c-status{ text-align:center; }
+  .hist .badge{ white-space:nowrap; }
+  .hist-more{ text-align:center; margin-top:10px; }
+  /* 노트북·PC: 화면 한 판에 맞추고, 스크롤은 내역에만 */
+  @media (min-width:961px){
+    html, body{ height:100%; overflow:hidden; }
+    body{ display:flex; flex-direction:column; padding:0; }
+    .topbar{ flex:0 0 auto; padding-top:14px; padding-bottom:12px; }
+    .wrap{ flex:1; min-height:0; width:100%; padding-bottom:20px; }
+    .layout{ height:100%; margin-top:0; }
+    .side{ position:static; max-height:100%; overflow-y:auto; gap:12px; }
+    .main{ height:100%; display:flex; flex-direction:column; min-height:0; }
+    .hist-head{ flex:0 0 auto; }
+    .hist-scroll{ flex:1; min-height:0; overflow-y:auto; border:1px solid var(--line); border-radius:16px; background:#fff; }
+    .hist{ border:0; border-radius:0; }
+    .hist thead th{ position:sticky; top:0; z-index:1; box-shadow:0 1px 0 var(--line); }
+    .hist tbody tr:last-child td{ border-bottom:none; }
+  }
+  @media (max-width:640px){
+    .hist thead{ display:none; }
+    .hist, .hist tbody, .hist tr, .hist td{ display:block; }
+    .hist tr{ border-bottom:1px solid var(--line); padding:12px 14px; display:grid; grid-template-columns:auto 1fr auto; gap:4px 10px; align-items:center; }
+    .hist td{ padding:0; border:0; }
+    .hist td.c-date{ grid-column:1 / -1; }
+    .hist td.c-reason{ grid-column:1 / -1; color:var(--ink-soft); font-size:12.5px; }
+    .hist td.c-exp, .hist td.c-status{ display:none; }
+  }
+
+  /* ===== 3안 · 쿠폰 티켓 디자인 ===== */
+  body{ background:#FBF7EF; }
+  .balance-card{ border:0; color:#fff; padding:18px 16px 16px;
+    -webkit-mask: radial-gradient(circle 9px at 0 62%, #0000 98%, #000) left/51% 100% no-repeat, radial-gradient(circle 9px at 100% 62%, #0000 98%, #000) right/51% 100% no-repeat;
+            mask: radial-gradient(circle 9px at 0 62%, #0000 98%, #000) left/51% 100% no-repeat, radial-gradient(circle 9px at 100% 62%, #0000 98%, #000) right/51% 100% no-repeat; }
+  #lteCard{ background:linear-gradient(135deg,#D9A62B,#B8860B); }
+  #wowCard{ background:linear-gradient(135deg,#8C62D6,#6A3FB4); }
+  .balance-card::before{ left:14px; right:14px; top:62%; bottom:auto; width:auto; height:0; border-top:2px dashed rgba(255,255,255,.5); background:none; }
+  .balance-card .label, .balance-card .unit, .soon-exp{ color:rgba(255,255,255,.88); }
+  .balance-card .num{ color:#fff; font-size:42px; }
+  .soon-exp{ margin-top:14px; } .soon-exp b{ color:#fff !important; }
+  .detail-hint{ color:#fff; opacity:.92; }
+  button.balance-card:hover, button.balance-card:focus-visible{ box-shadow:none; filter:brightness(1.06); }
+  .card, details.pw, .hist-scroll{ border-color:#EFE6D2; box-shadow:0 2px 0 #EFE6D2; }
+  .notice-btn{ background:#fff; }
+  .hist tbody tr:nth-child(even) td{ background:#FFFCF5; }
+  .hist th{ background:#FFF8E8; }
+  .chip{ border-color:#EFE6D2; }
+  .chip.on{ background:#B8860B; border-color:#B8860B; color:#fff; }
+
+  /* ===== 좌우 높이·폭 맞춤 ===== */
+  .topbar{ max-width:1180px; width:100%; margin:0 auto; padding-left:clamp(16px,4vw,32px); padding-right:clamp(16px,4vw,32px); }
+  @media (min-width:961px){
+    .side{ height:100%; }
+    .side .card{ flex:1 1 auto; display:flex; flex-direction:column; min-height:0; }
+    .side .card .reason-field{ flex:1 1 auto; display:flex; flex-direction:column; min-height:90px; }
+    .side .card .reason-field textarea{ flex:1 1 auto; resize:none; min-height:60px; }
+    .side > *{ flex-shrink:0; }
+    .side > .card{ flex-shrink:1; }
+    .hist-head{ height:46px; margin-bottom:12px; }
+    .side-head{ height:46px; margin:0; display:flex; align-items:center; }   /* 오른쪽 제목 줄과 같은 높이 → 카드 윗선 = 표 윗선 */
+    .hist-head{ align-items:center; }
+  }
 </style>
 </head>
 <body>
@@ -111,59 +234,72 @@
 </div>
 
 <div class="wrap">
+ <div class="layout">
+  <aside class="side">
+    <div class="side-head card-title">🎟️ 내 쿠폰 / My Coupons</div>
+    <div class="balance-grid">
+      <button type="button" class="balance-card" id="lteCard" aria-haspopup="dialog">
+        <div class="label">LTE 잔여 / LTE Balance</div>
+        <div><span class="num" id="lteNum">-</span><span class="unit">개 / left</span></div>
+        <div class="soon-exp" id="lteSoon"></div>
+        <div class="detail-hint">만료일 보기 ▸ / View expiry</div>
+      </button>
+      <button type="button" class="balance-card" id="wowCard" aria-haspopup="dialog">
+        <div class="label">Wow 잔여 / Wow Balance</div>
+        <div><span class="num" id="wowNum">-</span><span class="unit">개 / left</span></div>
+        <div class="soon-exp" id="wowSoon"></div>
+        <div class="detail-hint">만료일 보기 ▸ / View expiry</div>
+      </button>
+    </div>
 
-  <div class="balance-grid">
-    <button type="button" class="balance-card" id="lteCard" aria-haspopup="dialog">
-      <div class="label">LTE 잔여 / LTE Balance</div>
-      <div><span class="num" id="lteNum">-</span><span class="unit">개 / left</span></div>
-      <div class="detail-hint">만료일 보기 ▸ / View expiry</div>
-    </button>
-    <button type="button" class="balance-card" id="wowCard" aria-haspopup="dialog">
-      <div class="label">Wow 잔여 / Wow Balance</div>
-      <div><span class="num" id="wowNum">-</span><span class="unit">개 / left</span></div>
-      <div class="detail-hint">만료일 보기 ▸ / View expiry</div>
-    </button>
-  </div>
+    <button type="button" class="notice-btn" id="noticeBtn" aria-haspopup="dialog">⚠️ 주의사항 / Notice</button>
 
-  <button type="button" class="notice-btn" id="noticeBtn" aria-haspopup="dialog">⚠️ 주의사항 / Notice</button>
-
-  <div class="section">
-    <div class="section-title">✏️ 사용하기 / Use a Coupon</div>
-    <div class="request-form">
+    <div class="card">
+      <div class="card-title">✏️ 사용하기 / Use a Coupon</div>
+      <input type="hidden" id="reqType" value="LTE">
       <div class="field">
         <label>종류 / Type</label>
-        <select id="reqType">
-          <option value="LTE">LTE</option>
-          <option value="Wow">Wow</option>
-        </select>
+        <div class="seg" id="typeSeg">
+          <button type="button" data-t="LTE" class="on"><b>LTE</b><small>점심 20분 연장 · <span id="segLte">-</span>개</small></button>
+          <button type="button" data-t="Wow"><b>Wow</b><small>30분 자유시간 · <span id="segWow">-</span>개</small></button>
+        </div>
       </div>
-      <div class="field">
+      <div class="field reason-field">
         <label>사용 사유 (간단히) / Reason (brief)</label>
         <textarea id="reqReason" placeholder="예: 다음 주 화요일 점심시간 연장 사용하겠습니다 / e.g. Extending lunch time next Tuesday"></textarea>
       </div>
-      <button class="req-btn" id="reqBtn">사용하기 / Use</button>
+      <button class="req-btn" id="reqBtn">LTE 사용하기 / Use</button>
       <div class="msg" id="reqMsg"></div>
     </div>
-  </div>
 
-  <div class="section">
-    <div class="section-title">📋 내 사용/지급 내역 / My History</div>
-    <table>
-      <thead><tr><th>일시 / Date</th><th>구분 / Type</th><th>종류 / Item</th><th>증감 / Change</th><th>만료일 / Expiry</th><th>사유 / Reason</th><th>상태 / Status</th></tr></thead>
-      <tbody id="historyBody"><tr><td colspan="7" class="empty">불러오는 중... / Loading...</td></tr></tbody>
-    </table>
-  </div>
-
-  <div class="section">
-    <div class="section-title">🔒 비밀번호 변경 / Change Password</div>
-    <div class="pwbox">
+    <details class="pw">
+      <summary>🔒 비밀번호 변경 / Change Password</summary>
       <label>새 비밀번호 / New Password</label>
-      <input type="text" id="newPw" placeholder="새 비밀번호 입력 / Enter new password" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;margin-bottom:10px;">
+      <input type="text" id="newPw" placeholder="새 비밀번호 입력 / Enter new password" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;margin-bottom:10px;font-family:inherit;">
       <button class="req-btn" id="pwBtn">비밀번호 변경 / Change</button>
       <div class="msg" id="pwMsg"></div>
-    </div>
-  </div>
+    </details>
+  </aside>
 
+  <main class="main">
+    <div class="hist-head">
+      <div class="card-title">📋 내 사용/지급 내역 / My History</div>
+      <div class="chips" id="histChips">
+        <button type="button" class="chip on" data-f="all">전체 / All</button>
+        <button type="button" class="chip" data-f="지급">지급 / Granted</button>
+        <button type="button" class="chip" data-f="사용">사용 / Used</button>
+        <button type="button" class="chip" data-f="LTE">LTE</button>
+        <button type="button" class="chip" data-f="Wow">Wow</button>
+      </div>
+    </div>
+    <div class="hist-scroll">
+    <table class="hist">
+      <thead><tr><th>일시 / Date</th><th>구분 / Type</th><th>종류</th><th>증감</th><th class="c-exp">만료일 / Expiry</th><th>사유 / Reason</th><th class="c-status">상태</th></tr></thead>
+      <tbody id="historyBody"><tr><td colspan="7" class="empty">불러오는 중... / Loading...</td></tr></tbody>
+    </table>
+    </div>
+  </main>
+ </div>
 </div>
 
 <div class="modal-bg" id="lotModalBg">
@@ -259,7 +395,18 @@
     document.getElementById('lteNum').textContent = mine ? mine.lte : 0;
     document.getElementById('wowNum').textContent = mine ? mine.wow : 0;
     myLots = { LTE: (mine && mine.lteLots) || [], Wow: (mine && mine.wowLots) || [] };
+    myBal = { LTE: mine ? mine.lte : 0, Wow: mine ? mine.wow : 0 };
+    document.getElementById('segLte').textContent = myBal.LTE;
+    document.getElementById('segWow').textContent = myBal.Wow;
+    ['LTE','Wow'].forEach(t=>{
+      const el = document.getElementById(t==='LTE'?'lteSoon':'wowSoon');
+      const next = (myLots[t]||[]).filter(l=>!l.expired && !l.unlimited && l.expiry).sort((a,b)=>a.expiry.localeCompare(b.expiry))[0];
+      if(!next){ el.innerHTML=''; return; }
+      const d = daysLeft(next.expiry);
+      el.innerHTML = `다음 만료 <b${d<=30?' style="color:var(--err)"':''}>${next.expiry.slice(2).replace(/-/g,'.')}</b>${d<=30?` <b style="color:var(--err)">D-${d}</b>`:''}`;
+    });
   }
+  let myBal = { LTE:0, Wow:0 };
 
   let myLots = { LTE: [], Wow: [] };
 
@@ -303,22 +450,31 @@
   document.getElementById('lotModalBg').onclick = (e) => { if(e.target.id === 'lotModalBg') closeLots(); };
   document.addEventListener('keydown', (e) => { if(e.key === 'Escape'){ closeLots(); noticeBg.classList.remove('open'); } });
 
+  function setType(t){
+    document.getElementById('reqType').value = t;
+    document.querySelectorAll('#typeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+    const btn = document.getElementById('reqBtn');
+    if(!btn.disabled) btn.textContent = t + ' 사용하기 / Use';
+    btn.classList.toggle('wow', t==='Wow');
+  }
+  document.querySelectorAll('#typeSeg button').forEach(b=> b.onclick = () => setType(b.dataset.t));
+
   function expiryCell(r){
     if(r.category !== '지급') return '-';
-    if(r.unlimited === 'Y') return '♾️ 무제한 / Unlimited';
-    return r.expiry || '-';
+    if(r.unlimited === 'Y') return '<span class="exp-cell">♾️ 무제한 / Unlimited</span>';
+    return `<span class="exp-cell">${esc(r.expiry || '-')}</span>`;
   }
 
   function categoryLabel(category){
-    if(category === '지급') return '<span style="color:var(--ok); font-weight:800;">➕ 지급 / Granted</span>';
-    if(category === '회수') return '<span style="color:var(--err); font-weight:800;">➖ 회수 / Revoked</span>';
-    if(category === '사용') return '<span style="color:var(--ink-soft); font-weight:800;">✏️ 사용 / Used</span>';
+    if(category === '지급') return '<span class="pill grant">＋ 지급 / Granted</span>';
+    if(category === '회수') return '<span class="pill revoke">－ 회수 / Revoked</span>';
+    if(category === '사용') return '<span class="pill use">✓ 사용 / Used</span>';
     return category;
   }
   function deltaLabel(delta){
     const n = Number(delta);
-    if(n > 0) return `<span style="color:var(--ok); font-weight:800;">+${n}</span>`;
-    if(n < 0) return `<span style="color:var(--err); font-weight:800;">${n}</span>`;
+    if(n > 0) return `<span class="delta p">+${n}</span>`;
+    if(n < 0) return `<span class="delta m">${n}</span>`;
     return n;
   }
 
@@ -330,25 +486,41 @@
         `<tr><td colspan="7" class="empty" style="color:var(--err);">에러: ${data.error} / Error</td></tr>`;
       return;
     }
-    const mine = (data.rows || []).filter(r => r.id === staffId);
-
-    const body = document.getElementById('historyBody');
-    if(mine.length === 0){
-      body.innerHTML = '<tr><td colspan="7" class="empty">아직 내역이 없어요 / No history yet</td></tr>';
-    } else {
-      body.innerHTML = mine.slice().reverse().map(r => `
-        <tr>
-          <td>${r.date ? new Date(r.date).toLocaleString('ko-KR') : ''}</td>
-          <td>${categoryLabel(r.category)}</td>
-          <td>${r.type}</td>
-          <td>${deltaLabel(r.delta)}</td>
-          <td>${expiryCell(r)}</td>
-          <td>${r.reason || '-'}</td>
-          <td>${statusBadge(r.status)}</td>
-        </tr>
-      `).join('');
-    }
+    myHist = (data.rows || []).filter(r => r.id === staffId).slice().reverse();
+    renderHistory();
   }
+  let myHist = [], histFilter = 'all';
+  const WD = ['일','월','화','수','목','금','토'];
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function dateCell(v){
+    if(!v) return '';
+    const d = new Date(v); if(isNaN(d)) return esc(v);
+    const p = n => String(n).padStart(2,'0');
+    return `<span class="d-day">${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())} (${WD[d.getDay()]})</span><span class="d-time">${p(d.getHours())}:${p(d.getMinutes())}</span>`;
+  }
+  function renderHistory(){
+    const body = document.getElementById('historyBody');
+    const rows = myHist.filter(r => histFilter==='all' || r.category===histFilter || r.type===histFilter);
+    if(rows.length === 0){
+      body.innerHTML = `<tr><td colspan="7" class="empty">${myHist.length ? '해당하는 내역이 없어요 / Nothing here' : '아직 내역이 없어요 / No history yet'}</td></tr>`;
+      return;
+    }
+    body.innerHTML = rows.map(r => `
+        <tr>
+          <td class="c-date">${dateCell(r.date)}</td>
+          <td>${categoryLabel(r.category)}</td>
+          <td><span class="item ${esc(r.type)}">${esc(r.type)}</span></td>
+          <td>${deltaLabel(r.delta)}</td>
+          <td class="c-exp">${expiryCell(r)}</td>
+          <td class="c-reason reason">${esc(r.reason || '-')}</td>
+          <td class="c-status">${statusBadge(r.status)}</td>
+        </tr>`).join('');
+  }
+  document.querySelectorAll('#histChips .chip').forEach(c => c.onclick = () => {
+    histFilter = c.dataset.f;
+    document.querySelectorAll('#histChips .chip').forEach(x => x.classList.toggle('on', x===c));
+    renderHistory();
+  });
 
   async function refreshAll(){
     await Promise.all([loadBalance(), loadHistory()]);
@@ -387,7 +559,7 @@
     }
 
     btn.disabled = false;
-    btn.textContent = '사용하기 / Use';
+    btn.textContent = document.getElementById('reqType').value + ' 사용하기 / Use';
   };
 
   document.getElementById('pwBtn').onclick = async () => {
