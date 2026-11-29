@@ -100,8 +100,8 @@
   .lot-total{ margin-top:12px; font-size:12.5px; font-weight:700; text-align:right; color:var(--ink-soft); }
 
   /* ===== 2단 레이아웃 (2026-11 개편) ===== */
-  .wrap{ max-width:1180px; }
-  .layout{ display:grid; grid-template-columns:minmax(330px,400px) minmax(0,1fr); gap:28px; align-items:start; margin-top:6px; }
+  .wrap{ max-width:1440px; }
+  .layout{ display:grid; grid-template-columns:minmax(330px,380px) minmax(0,1fr); gap:28px; align-items:start; margin-top:6px; }
   .side{ position:sticky; top:16px; display:flex; flex-direction:column; gap:14px; }
   .main{ min-width:0; }
   @media (max-width:960px){ .layout{ grid-template-columns:1fr; } .side{ position:static; } }
@@ -157,9 +157,10 @@
   .exp-cell{ white-space:nowrap; color:var(--ink-soft); font-size:12.5px; }
   .reason{ line-height:1.45; word-break:keep-all; }
   .hist td.c-reason{ min-width:120px; }
-  @media (max-width:1460px){ .hist th, .hist td{ padding-left:10px; padding-right:10px; } }
+  @media (max-width:1500px){ .hist th, .hist td{ padding-left:10px; padding-right:10px; } }
   /* 화면이 좁으면 만료일 칸은 숨김 (잔여 카드의 '만료일 보기'에서 확인) */
-  @media (min-width:961px) and (max-width:1460px){ .hist .c-exp{ display:none; } }
+  @media (min-width:961px) and (max-width:1239px){ .hist .c-exp{ display:none; } }
+  @media (min-width:961px) and (max-width:1100px){ .layout{ grid-template-columns:320px minmax(0,1fr); gap:20px; } .hist td.c-reason{ min-width:90px; } }
   .hist .c-status{ text-align:center; }
   .hist .badge{ white-space:nowrap; }
   .hist-more{ text-align:center; margin-top:10px; }
@@ -169,11 +170,11 @@
     body{ display:flex; flex-direction:column; padding:0; }
     .topbar{ flex:0 0 auto; padding-top:14px; padding-bottom:12px; }
     .wrap{ flex:1; min-height:0; width:100%; padding-bottom:20px; }
-    .layout{ height:100%; margin-top:0; }
+    .layout{ height:100%; max-height:860px; margin-top:0; }   /* 아주 큰 화면에서 칸이 과하게 늘어나지 않게 */
     .side{ position:static; max-height:100%; overflow-y:auto; gap:12px; }
     .main{ height:100%; display:flex; flex-direction:column; min-height:0; }
     .hist-head{ flex:0 0 auto; }
-    .hist-scroll{ flex:1; min-height:0; overflow-y:auto; border:1px solid var(--line); border-radius:16px; background:#fff; }
+    .hist-scroll{ flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; border:1px solid var(--line); border-radius:16px; background:#fff; }
     .hist{ border:0; border-radius:0; }
     .hist thead th{ position:sticky; top:0; z-index:1; box-shadow:0 1px 0 var(--line); }
     .hist tbody tr:last-child td{ border-bottom:none; }
@@ -209,12 +210,13 @@
   .chip.on{ background:#B8860B; border-color:#B8860B; color:#fff; }
 
   /* ===== 좌우 높이·폭 맞춤 ===== */
-  .topbar{ max-width:1180px; width:100%; margin:0 auto; padding-left:clamp(16px,4vw,32px); padding-right:clamp(16px,4vw,32px); }
+  .topbar{ max-width:1440px; width:100%; margin:0 auto; padding-left:clamp(16px,4vw,32px); padding-right:clamp(16px,4vw,32px); }
   @media (min-width:961px){
     .side{ height:100%; }
     .side .card{ flex:1 1 auto; display:flex; flex-direction:column; min-height:0; }
     .side .card .reason-field{ flex:1 1 auto; display:flex; flex-direction:column; min-height:90px; }
     .side .card .reason-field textarea{ flex:1 1 auto; resize:none; min-height:60px; }
+
     .side > *{ flex-shrink:0; }
     .side > .card{ flex-shrink:1; }
     .hist-head{ height:46px; margin-bottom:12px; }
