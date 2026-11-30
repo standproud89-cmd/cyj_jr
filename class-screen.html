@@ -23,7 +23,11 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard',-apple-system,'Malgun Gothic',sans-serif;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
 .wrap{max-width:var(--wrapw);margin:0 auto;padding-block:20px 48px;padding-inline:16px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;position:relative}
+.lang{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:22px;padding:3px;z-index:2}
+.lang button{border:0;background:transparent;border-radius:18px;padding:6px 14px;font-family:var(--en);font-weight:600;font-size:13px;color:var(--soft);cursor:pointer}
+.lang button.on{background:var(--ink);color:#fff}
+@media (max-width:1100px){.lang{position:static;transform:none;order:3}}
 .top h1{font-size:18px;margin:0;font-weight:800}
 .tabs{display:flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
 .tabs button{border:0;background:none;padding:9px 16px;border-radius:9px;font-weight:700;font-size:13.5px;font-family:inherit;color:var(--soft);cursor:pointer}
@@ -133,6 +137,7 @@ table.dt{width:100%;border-collapse:collapse;font-size:13.5px}
 .wkv .stab{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
 .wkv .stab button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 14px;font-weight:700;font-size:13.5px;font-family:inherit;color:var(--ink);cursor:pointer}
 .wkv .stab button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.msel{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-weight:700;font-size:13.5px;font-family:inherit;background:#fff;color:var(--ink);min-width:200px}
 .wkv select{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-weight:600;font-size:13.5px;font-family:inherit;background:#fff;color:var(--ink)}
 .wkp{max-width:900px;margin:0 auto}
 .wkg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
@@ -332,6 +337,8 @@ body.tvmode .g-date,.tv:fullscreen .g-date{font-size:34px;padding:0 0 4px}
 .cm-list button.on{border-color:var(--ink);background:var(--ink);color:#fff}
 .cm-it{display:inline-flex;gap:4px;align-items:stretch}
 .cm-ed{border:1.5px solid var(--line)!important;background:#fff!important;border-radius:14px!important;padding:0 14px!important;font-size:17px!important;color:var(--soft)!important}
+.cochips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.cochips button{border:1.5px solid var(--line);background:#fff;border-radius:22px;padding:9px 16px;font-family:var(--en);font-weight:600;font-size:16px;color:var(--soft);cursor:pointer}.cochips button.on{background:var(--accent);border-color:var(--accent);color:#2A1C05}
+.cm-del.sure{background:var(--minus)!important;border-color:var(--minus)!important;color:#fff!important;font-weight:800}
 .cm-new{border-top:1px solid var(--line);padding-top:20px;flex:1;display:flex;flex-direction:column}
 .cm-new .lbl2{font-size:16px;font-weight:700;color:var(--soft);margin:0 0 8px}
 .cm-new input,.cm-new textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:500;font-size:19px;font-family:inherit;color:var(--ink);margin-bottom:10px}
@@ -355,6 +362,7 @@ body.tvmode .g-date,.tv:fullscreen .g-date{font-size:34px;padding:0 0 4px}
       <h1>수업 화면</h1>
       <span class="who" id="who"></span>
     </div>
+    <div class="lang" id="langSw" data-noi18n><button data-l="ko">Korean</button><button data-l="en">English</button></div>
     <div class="tabs" id="tabs">
       <button data-v="tv" class="on">① 수업 화면 (TV)</button>
       <button data-v="mg">② 관리 페이지</button>
@@ -427,7 +435,14 @@ async function apiPost(b){const r=await fetch(API,{method:'POST',headers:{'Conte
 
 let CLASSES=[];            // 명단 전체
 const LOGS={};             // 반명 → 기록 배열
-const myClasses=()=>IS_DIR?CLASSES:CLASSES.filter(c=>c.teacherId===ME.id);
+const ownCls=c=>IS_DIR||c.teacherId===ME.id;
+const isCo=c=>(c.co||[]).includes(ME.id);
+// 보이는 반: 내가 담임인 반 + 같이 가르치는 반 (원장님은 전체) — 기록은 반별로 합쳐서 봄
+const myClasses=()=>IS_DIR?CLASSES:[...CLASSES.filter(c=>c.teacherId===ME.id),...CLASSES.filter(c=>c.teacherId!==ME.id&&isCo(c))];
+const CO_POOL=()=>Object.entries(STAFF).filter(([id,n])=>/^cyjdj/.test(id)&&id!==ME.id);
+function clsOptions(cur){const a=myClasses().filter(c=>c.teacherId===ME.id),b=myClasses().filter(c=>c.teacherId!==ME.id),o=x=>`<option value="${esc(x.cls)}" ${x.cls===cur?'selected':''}>${esc(x.cls)} · ${esc(x.teacherName||'')}</option>`;
+  if(IS_DIR)return myClasses().map(o).join('');
+  return (a.length?`<optgroup label="내가 담임인 반">${a.map(o).join('')}</optgroup>`:'')+(b.length?`<optgroup label="같이 가르치는 반">${b.map(o).join('')}</optgroup>`:'')}
 // 명단 등록 전에도 화면을 볼 수 있게 쓰는 샘플 반 (기록은 저장되지 않음)
 const DEMO={cls:'샘플 반',days:'MWF',teacherId:ME.id,teacherName:ME.name,demo:true,students:['Sky','Leo','Mia','Noah','Ella','Ryan','Zoe','Ian','Luna','Owen','Ava','Jay']};
 const getCls=n=>n===DEMO.cls?DEMO:CLASSES.find(c=>c.cls===n);
@@ -435,7 +450,7 @@ function av(c,s){const i=Math.max(0,(getCls(c)?.students||[]).indexOf(s));return
 async function loadRoster(){const d=await apiGet({type:'roster'});CLASSES=d.classes||[]}
 async function loadLogs(c,force){if(!c)return[];if(c===DEMO.cls){LOGS[c]=LOGS[c]||[];return LOGS[c]}if(!LOGS[c]||force){const d=await apiGet({type:'logs',cls:c});LOGS[c]=d.logs||[]}return LOGS[c]}
 
-$('#who').innerHTML=`<b>${esc(ME.name)}</b> ${IS_DIR?'원장님 · 전체 반':'선생님 · 내 반'}`;
+$('#who').innerHTML=`<b>${esc(ME.name)}</b> ${IS_DIR?'원장님 · 전체 반':'선생님 · 담임 반 + 같이 가르치는 반'}`;
 let view='tv';
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));render()});
 function render(){document.body.classList.toggle('tvmode',view==='tv');$('#tvView').hidden=view!=='tv';$('#mgView').hidden=view!=='mg';$('#roView').hidden=view!=='ro';
@@ -563,14 +578,19 @@ function renderTmr(){const slot=$('#tmrSlot');if(!slot)return;
   $('#tmrR').onclick=()=>{tmrPause();TMR.left=TMR.total;TMR.done=false;renderTmr()};
 }
 /* --- 반 고르기 · 만들기 (Review Quiz처럼 반 이름 + 학생 이름 넣어서 바로 만들기) --- */
-let newCls={oldCls:null,cls:'',days:'MWF',students:'',hr:''},delOk=false;
+let newCls={oldCls:null,cls:'',days:'MWF',students:'',hr:''},delOk=false,delPick=null;
 function openClsModal(){const mine=myClasses();const slot=$('#clsSlot');
   slot.innerHTML=`<div class="ov" id="cov"><div class="cm">
     <h3>반 고르기 · 만들기 <button class="btn ghost sm" id="cX">닫기</button></h3>
-    ${mine.length?`<div class="cm-list">${mine.map(c=>`<span class="cm-it"><button data-c="${esc(c.cls)}" class="${c.cls===tvCls?'on':''}">${esc(c.cls)} <small style="font-weight:500;opacity:.7">${c.students.length}명</small></button><button class="cm-ed" data-ed="${esc(c.cls)}" title="이 반 고치기">✎</button></span>`).join('')}</div>`:'<div class="empty" style="padding-top:0">아직 만든 반이 없어요. 아래에서 만들어 주세요.</div>'}
+    ${(()=>{const it=c=>`<span class="cm-it"><button data-c="${esc(c.cls)}" class="${c.cls===tvCls?'on':''}">${esc(c.cls)} <small style="font-weight:500;opacity:.7">${c.students.length}명${c.teacherId!==ME.id&&c.teacherName?' · '+esc(c.teacherName):''}</small></button>${ownCls(c)?`<button class="cm-ed" data-ed="${esc(c.cls)}" title="이 반 고치기">✎</button><button class="cm-ed cm-del${delPick===c.cls?' sure':''}" data-del="${esc(c.cls)}" title="반 삭제">${delPick===c.cls?'삭제?':'🗑'}</button>`:''}</span>`;
+      const a=mine.filter(c=>c.teacherId===ME.id),b=mine.filter(c=>c.teacherId!==ME.id);
+      if(!mine.length)return '<div class="empty" style="padding-top:0">아직 만든 반이 없어요. 아래에서 만들어 주세요.</div>';
+      return `${a.length?`<div class="lbl2">${IS_DIR?'내 반':'내가 담임인 반'}</div><div class="cm-list">${a.map(it).join('')}</div>`:''}${b.length?`<div class="lbl2">${IS_DIR?'다른 선생님 반':'같이 가르치는 반'} <span style="font-weight:500">· 기록은 관리 페이지에 합쳐서 보여요</span></div><div class="cm-list">${b.map(it).join('')}</div>`:''}`})()}
     <div class="cm-new">
       <div class="lbl2" style="display:flex;align-items:center;gap:8px">${newCls.oldCls?`✎ ${esc(newCls.oldCls)} 고치기 <button class="btn ghost sm" id="nNew" style="margin-left:auto">새 반 만들기로</button>`:'+ 새 반 만들기'}</div>
       <div style="display:flex;gap:10px"><input id="nCls" placeholder="반 이름 (예: M(F)I2-A)" value="${esc(newCls.cls)}" style="flex:2"><input id="nHr" placeholder="담임 이름 (예: Ryan)" value="${esc(newCls.hr||ME.name||'')}" style="flex:1"></div>
+      <div class="lbl2">같이 가르치는 선생님 <span style="font-weight:500">(고른 선생님에게만 이 반이 보여요)</span></div>
+      <div class="cochips" id="nCo">${CO_POOL().map(([id,n])=>`<button type="button" data-co="${id}" class="${(newCls.co||[]).includes(id)?'on':''}">${esc(n)}</button>`).join('')}</div>
       <div class="seg2" id="nDays"><button data-v="MWF" class="${newCls.days==='MWF'?'on':''}">월수금</button><button data-v="TTH" class="${newCls.days==='TTH'?'on':''}">화목</button></div>
       <div class="lbl2">학생 영어 이름 <span style="font-weight:500">(한 줄에 한 명 · 최대 12명)</span> · <b id="nN">0명</b></div>
       <textarea id="nS" placeholder="Sky&#10;Leo&#10;Mia">${esc(newCls.students)}</textarea>
@@ -581,13 +601,18 @@ function openClsModal(){const mine=myClasses();const slot=$('#clsSlot');
   $('#cX').onclick=close;$('#cov').onclick=e=>{if(e.target.id==='cov')close()};
   slot.querySelectorAll('.cm-list button').forEach(b=>b.onclick=async()=>{close();if(b.dataset.c===tvCls)return;tvCls=b.dataset.c;modal=null;
     $('#studs').innerHTML='<div class="empty-st">불러오는 중…</div>';try{await loadLogs(tvCls)}catch(err){toast('기록을 불러오지 못했어요: '+err.message,1)}renderTV()});
-  slot.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const c=getCls(b.dataset.ed);newCls={oldCls:c.cls,cls:c.cls,days:c.days||'MWF',students:c.students.join('\n'),hr:c.teacherName||''};delOk=false;openClsModal()});
+  slot.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const k=b.dataset.del;
+    if(delPick!==k){delPick=k;openClsModal();return}   // 한 번 더 누르면 삭제
+    b.disabled=true;try{await apiPost({action:'deleteRoster',cls:k});await loadRoster();delete LOGS[k];if(tvCls===k)tvCls=null;if(newCls.oldCls===k)newCls={oldCls:null,cls:'',days:'MWF',students:'',hr:''};
+      delPick=null;toast('삭제했어요');renderTV();openClsModal()}catch(err){delPick=null;toast('삭제 실패: '+err.message,1);openClsModal()}});
+  slot.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{delPick=null;const c=getCls(b.dataset.ed);newCls={oldCls:c.cls,cls:c.cls,days:c.days||'MWF',students:c.students.join('\n'),hr:c.teacherName||'',co:[...(c.co||[])]};delOk=false;openClsModal()});
   const nn=$('#nNew');if(nn)nn.onclick=()=>{newCls={oldCls:null,cls:'',days:'MWF',students:'',hr:''};delOk=false;openClsModal()};
   const nd=$('#nDel');if(nd)nd.onclick=async()=>{if(!delOk){delOk=true;openClsModal();return}
     nd.disabled=true;try{await apiPost({action:'deleteRoster',cls:newCls.oldCls});const gone=newCls.oldCls;await loadRoster();delete LOGS[gone];newCls={oldCls:null,cls:'',days:'MWF',students:'',hr:''};delOk=false;
       if(tvCls===gone)tvCls=null;close();toast('삭제했어요');renderTV()}catch(err){toast('삭제 실패: '+err.message,1);nd.disabled=false}};
   $('#nCls').oninput=e=>newCls.cls=e.target.value;
   $('#nHr').oninput=e=>newCls.hr=e.target.value;
+  slot.querySelectorAll('#nCo button').forEach(b=>b.onclick=()=>{const id=b.dataset.co;newCls.co=newCls.co||[];newCls.co=newCls.co.includes(id)?newCls.co.filter(x=>x!==id):[...newCls.co,id];b.classList.toggle('on',newCls.co.includes(id))});
   $('#nS').oninput=e=>{newCls.students=e.target.value;cnt()};
   slot.querySelectorAll('#nDays button').forEach(b=>b.onclick=()=>{newCls.days=b.dataset.v;slot.querySelectorAll('#nDays button').forEach(x=>x.classList.toggle('on',x===b))});
   $('#nSave').onclick=async()=>{const cls=newCls.cls.trim();if(!cls){toast('반 이름을 넣어주세요',1);$('#nCls').focus();return}
@@ -596,7 +621,7 @@ function openClsModal(){const mine=myClasses();const slot=$('#clsSlot');
     if(!students.length){toast('학생 이름을 한 명 이상 넣어주세요',1);$('#nS').focus();return}
     const b=$('#nSave');b.disabled=true;b.textContent='만드는 중…';
     const old=newCls.oldCls,oc=old?getCls(old):null;
-    try{await apiPost({action:'saveRoster',oldCls:old,cls,days:newCls.days,teacherId:oc?oc.teacherId:ME.id,teacherName:(newCls.hr||'').trim()||(oc?oc.teacherName:ME.name),students});
+    try{await apiPost({action:'saveRoster',oldCls:old,cls,days:newCls.days,teacherId:oc?oc.teacherId:ME.id,teacherName:(newCls.hr||'').trim()||(oc?oc.teacherName:ME.name),students,co:newCls.co||[]});
       if(old&&old!==cls)delete LOGS[old];
       await loadRoster();tvCls=cls;LOGS[cls]=LOGS[cls]||[];newCls={oldCls:null,cls:'',days:newCls.days,students:'',hr:''};delOk=false;close();toast(old?'저장했어요':`${cls} 반을 만들었어요`);renderTV()}
     catch(err){toast('저장하지 못했어요: '+err.message,1);b.disabled=false;b.textContent=newCls.oldCls?'저장':'반 만들기'}};
@@ -772,13 +797,13 @@ async function renderMg(force){
   const c=getCls(mgCls),days=dayNums(c);
   $('#mgView').innerHTML=`<div class="mg">
   <div class="filters">
-    <div><div class="lbl">반</div><div class="seg" id="mgCls">${mine.map(x=>`<button data-v="${esc(x.cls)}" class="${x.cls===mgCls?'on':''}">${esc(x.cls)}${IS_DIR?` <span style="font-weight:500;opacity:.75">· ${esc(x.teacherName)}</span>`:''}</button>`).join('')}</div></div>
+    <div><div class="lbl">반</div><select id="mgClsSel" class="msel">${clsOptions(mgCls)}</select></div>
     <div><div class="lbl">기간 · <span style="color:var(--navy)">${rangeTxt()}</span></div><div class="seg" id="per">${[['today','오늘'],['week','이번 주'],['last','지난 주'],['month','이번 달'],['all','전체']].map(([v,t])=>`<button data-v="${v}" class="${period===v?'on':''}">${t}</button>`).join('')}</div></div>
     <div><div class="lbl">수업 요일 <span style="font-weight:500">(${c.days==='TTH'?'화목 반':'월수금 반'} · 안 고르면 전체)</span></div><div class="seg" id="dow">${days.map(d=>`<button data-v="${d}" class="${dows.includes(d)?'on':''}">${WK[d]}</button>`).join('')}</div></div>
     <div style="margin-left:auto;align-self:flex-end"><button class="btn ghost" id="reload">↻ 새로고침</button></div>
   </div>
   <div id="body"><div class="empty">불러오는 중…</div></div></div>`;
-  document.querySelectorAll('#mgCls button').forEach(b=>b.onclick=()=>{mgCls=b.dataset.v;sel=null;dows=[];renderMg()});
+  $('#mgClsSel').onchange=e=>{mgCls=e.target.value;sel=null;dows=[];renderMg()};
   document.querySelectorAll('#per button').forEach(b=>b.onclick=()=>{period=b.dataset.v;renderMg()});
   document.querySelectorAll('#dow button').forEach(b=>b.onclick=()=>{const d=+b.dataset.v;dows=dows.includes(d)?dows.filter(x=>x!==d):[...dows,d];renderMg()});
   $('#reload').onclick=()=>renderMg(true);
@@ -863,7 +888,7 @@ function detail(){
       return `<div class="cg"><div class="cgh"><i style="background:${col}"></i>${cl}</div>${its.map(([n,k])=>{const p=PT[n]??(L.find(l=>l.item===n)||{}).pt??0,c3=cls3(p);return `<div class="cnt"><span class="tag ${c3}">${p?sgn(p):'기록'}</span><span class="nm2">${esc(n)}</span><span class="bar2"><i style="width:${k/mx*100}%;background:${tc[c3]}"></i></span><span class="c">${k}회</span></div>`}).join('')}</div>`}).join(''):'<div class="empty">이 기간에는 기록이 없어요</div>'}</div></div>
     <div class="dcard"><div class="dch"><i style="background:#E3A23B"></i>날짜별 기록</div><div class="dcb">${ds.length?(()=>{const per=c.days==='TTH'?2:3;dIdx=Math.min(Math.max(0,dIdx),Math.max(0,ds.length-1));
       const two=ds.slice(dIdx,dIdx+per),blk=d=>{const a=byDate[d],t=a.reduce((s,l)=>s+l.pt,0);
-        return `<div class="day dsw2"><div class="day-h"><span>${fmt(d)}</span><span class="tag ${cls3(t)}">${sgn(t)}</span></div>${a.sort((p,q)=>p.time.localeCompare(q.time)).map(l=>`<div class="row"><span class="tm">${esc(l.time)}</span><span class="it">${esc(l.item)}${IS_DIR&&l.by?` <span style="color:var(--mute);font-size:11.5px">· ${esc(l.by)}</span>`:''}</span><span class="tag ${cls3(l.pt)}">${l.pt?sgn(l.pt):'기록'}</span></div>`).join('')}</div>`};
+        return `<div class="day dsw2"><div class="day-h"><span>${fmt(d)}</span><span class="tag ${cls3(t)}">${sgn(t)}</span></div>${a.sort((p,q)=>p.time.localeCompare(q.time)).map(l=>`<div class="row"><span class="tm">${esc(l.time)}</span><span class="it">${esc(l.item)}${l.by?` <span style="color:var(--mute);font-size:11.5px">· ${esc(l.by)}</span>`:''}</span><span class="tag ${cls3(l.pt)}">${l.pt?sgn(l.pt):'기록'}</span></div>`).join('')}</div>`};
       return `<div class="dnavbar"><button class="dnav" id="dPrev" ${dIdx+per>=ds.length?'disabled':''} title="이전 날짜">‹</button><span class="dlab">${fmt(two[two.length-1])}${two.length>1?' ~ '+fmt(two[0]):''} <small>최근부터 ${dIdx+1}${two.length>1?'–'+(dIdx+two.length):''} / ${ds.length}일</small></span><button class="dnav" id="dNext" ${dIdx<=0?'disabled':''} title="다음 날짜">›</button></div>${two.map(blk).join('')}`})():'<div class="empty">이 기간에는 기록이 없어요</div>'}</div></div>
   </div>`;
 }
@@ -934,7 +959,7 @@ async function renderWk(force){
   const c=getCls(wkCls),ys=[wkY-1,wkY,wkY+1];
   v.innerHTML=`<div class="mg wkv">
    <div class="filters">
-    <div><div class="lbl">반</div><select id="wkCs">${mine.map(x=>`<option value="${esc(x.cls)}" ${x.cls===wkCls?'selected':''}>${esc(x.cls)} · ${esc(x.teacherName||'')}</option>`).join('')}</select></div>
+    <div><div class="lbl">반</div><select id="wkCs">${clsOptions(wkCls)}</select></div>
     <div><div class="lbl">월</div><select id="wkYs">${ys.map(y=>`<option ${y===wkY?'selected':''}>${y}</option>`).join('')}</select> <select id="wkMs">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${i+1===wkM?'selected':''}>${i+1}월</option>`).join('')}</select></div>
     <div><div class="lbl">Vocab 개월차</div><select id="wkVs">${[1,2,3].map(m=>`<option value="${m}" ${m===wkVm?'selected':''}>${m}개월차 (Day ${VOC.slice((m-1)*4,m*4).join(' / ')})</option>`).join('')}</select></div>
     <div style="margin-left:auto;align-self:flex-end;display:flex;gap:6px"><button class="btn" id="wkAll">⬇ 학생별 이미지 모두 저장</button></div>
@@ -1041,6 +1066,93 @@ document.addEventListener('fullscreenchange',()=>{(document.fullscreenElement||d
   try{await loadRoster()}catch(err){$('#tvView').innerHTML=`<div class="mg"><div class="empty-big err">반 명단을 불러오지 못했어요.<br><small>${esc(err.message)}</small></div></div>`;return}
   render();
 })();
+
+/* =====================================================
+   Korean / English — 화면 글자만 바꿈 (저장되는 기록 이름은 한국어 그대로)
+   ※ 학부모용 주별 리포트 이미지(.wrp)는 항상 한국어
+   ===================================================== */
+const I18N=[
+ // 머리 · 탭
+ ['① 수업 화면 (TV)','① Class Screen (TV)'],['② 관리 페이지','② Records'],['③ 주별 학습 체크','③ Weekly Check'],
+ ['선생님 · 담임 반 + 같이 가르치는 반','· Homeroom + co-taught classes'],['내가 담임인 반','My homeroom classes'],['같이 가르치는 반','Co-taught classes'],['같이 가르치는 선생님','Co-teachers'],['(고른 선생님에게만 이 반이 보여요)','(only selected teachers can see this class)'],['· 기록은 관리 페이지에 합쳐서 보여요','· records are combined on the Records page'],['다른 선생님 반','Other teachers’ classes'],['· 같이 기록하면 관리 페이지에 합쳐서 보여요','· everyone’s records are combined on the Records page'],['(내 반)','(mine)'],['내 반','My classes'],['삭제?','Delete?'],['반 삭제','Delete class'],['원장님 · 전체 반','Director · All classes'],['수업 화면','Class Screen'],
+ // 수업 화면
+ ['반 고르기 · 만들기','Choose · Create class'],['반 고르기','Choose class'],['⇄ 좌우','⇄ Swap'],['⏱ 타이머','⏱ Timer'],['📂 PPT 열기','📂 Open PPT'],['PPT 열기','Open PPT'],['⛶ 전체 화면','⛶ Full screen'],['전체 화면','Full screen'],
+ ['수업 PPT 파일을 여기에 끌어다 놓으세요','Drag the class PPT file here'],['파일을 여기에 끌어다 놓으세요','Drag a file here'],['저장되지 않아요','Not saved'],['파일 · 또는 아래','file · or'],
+ ['여는 중… (처음엔 몇 초 걸려요)','Opening… (may take a few seconds)'],['올리는 중','Uploading'],['불러오는 중…','Loading…'],['불러오는 중','Loading'],
+ ['학생 칸 왼쪽/오른쪽 바꾸기','Swap student panel side'],['타이머','Timer'],['이전 페이지','Previous page'],['다음 페이지','Next page'],
+ ['학생 명단이 비어 있어요','No students in this class'],['아직 등록된 반이 없어요','No classes yet'],
+ // 타이머
+ ['작게 줄여서 수업 계속','Minimize and keep teaching'],['타이머 끄기','Turn off timer'],['✕ 끄기','✕ Close'],['작게','Minimize'],['Ⅱ 일시정지','Ⅱ Pause'],['▶ 계속','▶ Resume'],['▶ 시작','▶ Start'],['처음 시간으로','Reset'],['눌러서 크게 보기','Tap to enlarge'],
+ // 반 고르기 · 만들기
+ ['아직 만든 반이 없어요. 아래에서 만들어 주세요.','No classes yet. Create one below.'],['+ 새 반 만들기','+ New class'],['새 반 만들기로','New class instead'],['반 만들기','Create class'],['이 반 고치기','Edit this class'],
+ ['반 이름 (예: M(F)I2-A)','Class name (e.g. M(F)I2-A)'],['담임 이름 (예: Ryan)','Homeroom teacher (e.g. Ryan)'],['월수금','MWF'],['화목','TTH'],
+ ['학생 영어 이름','Students’ English names'],['(한 줄에 한 명 · 최대 12명)','(one per line · max 12)'],['12명까지만 저장돼요','only 12 will be saved'],
+ ['정말 삭제','Really delete'],['반 삭제','Delete class'],['만드는 중…','Creating…'],['고치기','edit'],
+ ['반 이름을 넣어주세요','Enter a class name'],['이미 있는 반 이름이에요','That class name already exists'],['학생 이름을 한 명 이상 넣어주세요','Add at least one student'],
+ ['반을 만들었어요','class created'],['저장했어요','Saved'],['삭제했어요','Deleted'],['저장하지 못했어요','Could not save'],['삭제 실패','Delete failed'],
+ // 학생 기록 창
+ ['누를 때마다 바로 기록돼요','Each tap is recorded right away'],['교재 숙제','Homework (books)'],['완료 +1 · 미완료 −1 · 미지참 −1','Done +1 · Not done −1 · Forgot −1'],
+ ['온라인 학습','Online learning'],['수업 태도','Behavior'],['출결','Attendance'],['아직 이번에 누른 기록 없음','Nothing recorded yet'],['방금 기록 취소','Undo last'],['↶ 방금 기록 취소','↶ Undo last'],
+ ['85점 미만','Under 85'],['만점','Perfect score'],
+ ['수업 중 물 마시러 감','Went for water'],['수업 중 화장실 감','Went to restroom'],['물 마시러 감','Water break'],['화장실 감','Restroom'],['친구랑 장난침','Messing around'],['친구랑 장난','Messing around'],['집중 안 함','Not focused'],
+ ['지각','Late'],['결석','Absent'],['조퇴','Left early'],['미지참','Forgot'],['미완료','Not done'],['완료','Done'],['기록','Note'],['닫기','Close'],
+ ['빅박스','Big Box'],['톡트리','Talk Tree'],['북퀴즈','Book Quiz'],['취소됨','Undone'],
+ // 관리 페이지
+ ['기간','Period'],['오늘','Today'],['이번 주','This week'],['지난 주','Last week'],['이번 달','This month'],['전체','All'],['수업 요일','Class days'],['(화목 반 · 안 고르면 전체)','(TTH class · none = all)'],['(월수금 반 · 안 고르면 전체)','(MWF class · none = all)'],
+ ['새로고침','Refresh'],['↻ 새로고침','↻ Refresh'],['학생을 누르면 자세한 기록이 보여요','Click a student for details'],['기간 합계','Period total'],['합계','Total'],['자세히 ›','Details ›'],
+ ['완료율 · 완료·미완료·미지참','rate · done·not·forgot'],['완료 / 미완료','done / not done'],['학생','Student'],['받은 포인트','Points earned'],['차감','Deducted'],['교재 숙제 완료율','Homework rate'],['지각 · 결석 · 조퇴','Late · Absent · Left early'],
+ ['교재 숙제 · Vocab','Homework · Vocab'],['온라인 학습 · Review Test','Online · Review Test'],['항목별 횟수','Count by item'],['날짜별 기록','By date'],['이전 기록 (LF·FW·NS 교재)','Older records (LF·FW·NS books)'],['기타 · 이전 기록','Other · older records'],
+ ['이 기간에는 기록이 없어요','No records in this period'],['이전 날짜','Earlier'],['다음 날짜','Later'],['최근부터','latest'],['전체 보기','all'],['예정','upcoming'],['학생 없음','No students'],
+ ['LF 교재 숙제 미완료','LF homework not done'],['FW 교재 숙제 미완료','FW homework not done'],['NS 교재 숙제 미완료','NS homework not done'],['교재 안 가져옴','book not brought'],
+ ['핸드북 안 가져옴','Handbook not brought'],['핸드북 숙제 안 함','Handbook HW not done'],['보캡부스터 교재 안 가져옴','Vocab Booster book not brought'],['보캡부스터 숙제 안 함','Vocab Booster HW not done'],
+ ['워크북 숙제 완료','Workbook HW done'],['핸드북 숙제 완료','Handbook HW done'],['수업 집중 못 함','Not focused'],['수업 중 물 마심','Water break'],['수업 중 화장실','Restroom'],['칭찬','Praise'],
+ // 주별 학습 체크
+ ['반','Class'],['월','Month'],['Vocab 개월차','Vocab month'],['⬇ 학생별 이미지 모두 저장','⬇ Save all students'],['⬇ 이 학생 이미지 저장','⬇ Save this student'],['이미지를 누르면 크게 보여요. 파일 이름: 반명_한글이름_영어이름_담임.png','Click an image to enlarge. File name: class_KoreanName_EnglishName_teacher.png'],
+ ['아직 반이 없어요. 수업 화면의 반 버튼에서 반을 만들어 주세요.','No classes yet. Create one from the class button on the Class Screen.'],['이 반에 학생이 없어요.','No students in this class.'],
+ ['기록을 불러오지 못했어요','Could not load records'],['반 명단을 불러오지 못했어요','Could not load class list'],['담임','Homeroom'],
+];
+const I18N_RX=[
+ [/(\d+)개월차 \(Day/g,'Month $1 (Day'],[/(\d+)개월차/g,'Month $1'],[/(\d+)월 전체/g,'Month $1'],[/(\d{4})년 (\d+)월/g,'$2/$1'],[/^(\d+)월$/g,'Month $1'],
+ [/(\d+)명까지만/g,'only $1'],[/(\d+)명/g,'$1 students'],[/(\d+)회/g,'$1×'],[/(\d+)\s*\/\s*(\d+)일/g,'$1 / $2 days'],[/(\d+)일/g,'$1 days'],
+ [/저장 중… (\d+)\/(\d+)/g,'Saving… $1/$2'],[/(\d+)명 이미지를 저장했어요/g,'Saved $1 images'],
+ [/\(월\)/g,'(Mon)'],[/\(화\)/g,'(Tue)'],[/\(수\)/g,'(Wed)'],[/\(목\)/g,'(Thu)'],[/\(금\)/g,'(Fri)'],[/\(토\)/g,'(Sat)'],[/\(일\)/g,'(Sun)'],
+ [/^화$/g,'Tue'],[/^목$/g,'Thu'],[/^월$/g,'Mon'],[/^수$/g,'Wed'],[/^금$/g,'Fri'],
+ [/ 선생님/g,''],[/선생님/g,'Teacher']
+];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const I18N_PRE=[
+ [/이 기간에는 (\S+) 수업일이 없어요\./g,'No $1 class days in this period.'],[/(\d+)월 전체/g,(m,a)=>MON[a-1]+' (all)'],[/수업일 (\d+)일/g,'$1 class days'],
+ [/(\d+)건/g,'$1 records'],[/방금:/g,'Last:'],[/([+−-]\d+)분/g,'$1 min'],[/(\d{4})년 (\d+)월/g,(m,y,mo)=>MON[mo-1]+' '+y]
+];
+I18N.push(['저장','Save'],['PPT 파일 열기','Open PPT file'],['크게 보기','Enlarge'],['수업일','class days']);
+const I18N_SORTED=I18N.slice().sort((a,b)=>b[0].length-a[0].length);
+let LANG=(()=>{try{return localStorage.getItem('cs_lang')||'ko'}catch(e){return 'ko'}})();
+function trText(t){if(!/[가-힣]/.test(t))return t;const lead=t.match(/^\s*/)[0],tail=t.match(/\s*$/)[0];let x=t.trim();
+  for(const [k,v] of I18N_SORTED){if(x===k)return lead+v+tail}
+  for(const [r,v] of I18N_PRE)x=x.replace(r,v);
+  for(const [k,v] of I18N_SORTED){if(k.length>1&&x.includes(k))x=x.split(k).join(v)}
+  for(const [r,v] of I18N_RX)x=x.replace(r,v);return lead+x+tail}
+function skipNode(n){const e=n.nodeType===1?n:n.parentElement;return !e||e.closest('.wrp,#wkStage,[data-noi18n],script,style,.st,.g-date,textarea')}
+const I18N_ORIG=new WeakMap();
+function trNode(root){
+  if(LANG!=='en')return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const list=[];
+  while(n=w.nextNode())if(/[가-힣]/.test(n.nodeValue)&&!skipNode(n))list.push(n);
+  list.forEach(n=>{const o=n.nodeValue,t=trText(o);if(t!==o){I18N_ORIG.set(n,o);n.nodeValue=t}});
+  (root.querySelectorAll?[...(root.matches&&root.matches('[placeholder],[title]')?[root]:[]),...root.querySelectorAll('[placeholder],[title]')]:[]).forEach(e=>{if(skipNode(e))return;['placeholder','title'].forEach(a=>{const v=e.getAttribute(a);if(v&&/[가-힣]/.test(v)){e.dataset['o'+a]=e.dataset['o'+a]||v;const t=trText(v);if(t!==v)e.setAttribute(a,t)}})});
+}
+let i18nBusy=false;
+const i18nObs=new MutationObserver(ms=>{if(LANG!=='en'||i18nBusy)return;i18nBusy=true;
+  const fix=n=>{if(skipNode(n)||!/[가-힣]/.test(n.nodeValue))return;const t=trText(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t};
+  for(const m of ms){if(m.type==='characterData')fix(m.target);else m.addedNodes.forEach(a=>{if(a.nodeType===3)fix(a);else if(a.nodeType===1)trNode(a)})}
+  i18nObs.takeRecords();i18nBusy=false});
+function setLang(l){LANG=l;try{localStorage.setItem('cs_lang',l)}catch(e){}document.documentElement.lang=l==='en'?'en':'ko';
+  document.querySelectorAll('#langSw button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  if(l==='en'){trNode(document.body);i18nObs.observe(document.body,{childList:true,subtree:true,characterData:true})}
+  else{i18nObs.disconnect();location.reload()}}
+document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{if(b.dataset.l!==LANG)setLang(b.dataset.l)});
+document.querySelectorAll('#langSw button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
+if(LANG==='en')setLang('en');
 </script>
 </body>
 </html>

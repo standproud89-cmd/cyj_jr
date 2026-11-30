@@ -35,7 +35,7 @@ async function call(url, token, opt = {}) {
   return data;
 }
 const HEAD = {
-  [ROSTER]: ['반명', '요일', '담당ID', '담당이름', '학생(JSON)', '수정시각'],
+  [ROSTER]: ['반명', '요일', '담당ID', '담당이름', '학생(JSON)', '수정시각', '같이 가르치는 ID(JSON)'],
   [LOG]: ['기록ID', '날짜', '시간', '반명', '학생', '항목', '점수', '기록자ID', '기록자', '취소'],
 };
 async function ensureTabs(token) {
@@ -67,10 +67,11 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const type = req.query.type;
       if (type === 'roster') {
-        const rows = await read(token, `${ROSTER}!A2:F`);
+        const rows = await read(token, `${ROSTER}!A2:G`);
         const classes = rows.filter((r) => r[0]).map((r) => {
           let students = []; try { students = JSON.parse(r[4] || '[]'); } catch (e) {}
-          return { cls: r[0], days: r[1] || 'MWF', teacherId: r[2] || '', teacherName: r[3] || '', students, updatedAt: r[5] || '' };
+          let co = []; try { co = JSON.parse(r[6] || '[]'); } catch (e) {}   // G열: 같이 가르치는 선생님 아이디 목록
+          return { cls: r[0], days: r[1] || 'MWF', teacherId: r[2] || '', teacherName: r[3] || '', students, updatedAt: r[5] || '', co: Array.isArray(co) ? co : [] };
         });
         return res.status(200).json({ classes });
       }
@@ -90,24 +91,25 @@ module.exports = async (req, res) => {
       if (b.action === 'saveRoster') {
         if (!b.cls) return res.status(400).json({ error: '반명이 필요해요' });
         const students = (Array.isArray(b.students) ? b.students : []).map((x) => s(x, 30).trim()).filter(Boolean).slice(0, 18);
-        const rows = await read(token, `${ROSTER}!A2:F`);
+        const rows = await read(token, `${ROSTER}!A2:G`);
         const key = b.oldCls || b.cls;
         const idx = rows.findIndex((r) => r[0] === key);
         if (b.oldCls !== b.cls && rows.some((r) => r[0] === b.cls)) return res.status(409).json({ error: '같은 반명이 이미 있어요' });
         const now = new Date().toISOString();
-        const vals = [s(b.cls, 30), b.days === 'TTH' ? 'TTH' : 'MWF', s(b.teacherId, 30), s(b.teacherName, 30), JSON.stringify(students), now];
+        const co = (Array.isArray(b.co) ? b.co : []).map((x) => s(x, 30)).filter(Boolean).slice(0, 12);
+        const vals = [s(b.cls, 30), b.days === 'TTH' ? 'TTH' : 'MWF', s(b.teacherId, 30), s(b.teacherName, 30), JSON.stringify(students), now, JSON.stringify(co)];
         if (idx >= 0) {
-          await call(`${base()}/values/${encodeURIComponent(`${ROSTER}!A${idx + 2}:F${idx + 2}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [vals] }) });
+          await call(`${base()}/values/${encodeURIComponent(`${ROSTER}!A${idx + 2}:G${idx + 2}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [vals] }) });
         } else {
-          await call(`${base()}/values/${encodeURIComponent(`${ROSTER}!A:F`)}:append?valueInputOption=RAW`, token, { method: 'POST', body: JSON.stringify({ values: [vals] }) });
+          await call(`${base()}/values/${encodeURIComponent(`${ROSTER}!A:G`)}:append?valueInputOption=RAW`, token, { method: 'POST', body: JSON.stringify({ values: [vals] }) });
         }
         return res.status(200).json({ ok: true });
       }
       if (b.action === 'deleteRoster') {
-        const rows = await read(token, `${ROSTER}!A2:F`);
+        const rows = await read(token, `${ROSTER}!A2:G`);
         const idx = rows.findIndex((r) => r[0] === b.cls);
         if (idx < 0) return res.status(404).json({ error: '반을 찾지 못했어요' });
-        await call(`${base()}/values/${encodeURIComponent(`${ROSTER}!A${idx + 2}:F${idx + 2}`)}:clear`, token, { method: 'POST', body: '{}' });
+        await call(`${base()}/values/${encodeURIComponent(`${ROSTER}!A${idx + 2}:G${idx + 2}`)}:clear`, token, { method: 'POST', body: '{}' });
         return res.status(200).json({ ok: true });
       }
       if (b.action === 'log') {
