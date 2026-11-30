@@ -18,62 +18,79 @@
   body{ font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif; color:var(--ink); background:#fff; }
   .wrap{ min-height:100vh; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
 
+  /* 한 화면에 꼭 맞게: 가로·세로 중 좁은 쪽 기준으로 글자 크기가 함께 줄고 늘어남 */
+  html,body{ height:100%; overflow:hidden; }
+  :root{ --u:min(1vw,1.65vh); }
+  .wrap{ height:100vh; height:100dvh; min-height:0; }
+
   /* 왼쪽: 브랜드 */
   .brand{ background:var(--navy); color:#fff; position:relative; overflow:hidden;
-    padding:clamp(28px,4vw,56px) clamp(28px,5.5vw,104px); display:flex; flex-direction:column; justify-content:space-between; gap:40px; }
+    padding:calc(var(--u)*3.2) calc(var(--u)*5); display:flex; flex-direction:column; justify-content:space-between; gap:calc(var(--u)*2); }
   .brand::after{ content:''; position:absolute; right:-18%; bottom:-28%; width:70%; aspect-ratio:1; border-radius:50%;
-    border:clamp(40px,6vw,90px) solid var(--navy2); pointer-events:none; }
+    border:calc(var(--u)*5) solid var(--navy2); pointer-events:none; }
   .back{ position:relative; z-index:1; align-self:flex-start; display:inline-flex; align-items:center; gap:6px; text-decoration:none;
-    color:#B9C4CC; font-size:15px; font-weight:600; padding:10px 18px; border-radius:20px; border:1px solid #33434F; }
+    color:#B9C4CC; font-size:max(12px,calc(var(--u)*.95)); font-weight:600; padding:.6em 1.1em; border-radius:99px; border:1px solid #33434F; }
   .back:hover{ color:#fff; border-color:#4A5C69; }
   .mark{ position:relative; z-index:1; }
-  .eyebrow{ font-family:var(--en); color:var(--gold); font-size:clamp(15px,1.3vw,20px); font-weight:700; letter-spacing:.22em; margin-bottom:22px; }
-  .big{ font-family:var(--en); font-size:clamp(64px,11vw,190px); font-weight:800; line-height:.95; letter-spacing:-.02em; margin:0; }
+  .eyebrow{ font-family:var(--en); color:var(--gold); font-size:max(11px,calc(var(--u)*1.05)); font-weight:700; letter-spacing:.22em; margin-bottom:calc(var(--u)*1.2); }
+  .big{ font-family:var(--en); font-size:calc(var(--u)*8.6); font-weight:800; line-height:.95; letter-spacing:-.02em; margin:0; }
   .big span{ color:var(--gold); }
-  .tag{ color:#9AA8B2; font-size:clamp(16px,1.7vw,26px); margin-top:28px; line-height:1.6; }
-  .date{ position:relative; z-index:1; font-family:var(--en); color:#6F7E89; font-size:14px; font-weight:500; }
+  .tag{ color:#9AA8B2; font-size:max(13px,calc(var(--u)*1.4)); margin-top:calc(var(--u)*1.6); line-height:1.55; }
 
   /* 오른쪽: 입력 */
-  .side{ display:flex; align-items:center; justify-content:center; padding:clamp(28px,4vw,56px); background:#fff; }
-  .form-box{ width:100%; max-width:min(520px,100%); }
-  .form-box h1{ font-size:clamp(28px,2.6vw,40px); font-weight:800; margin:0 0 6px; letter-spacing:-.01em; }
-  .form-box h1 small{ font-family:var(--en); font-weight:600; font-size:clamp(16px,1.4vw,22px); color:var(--mute); margin-left:8px; }
-  .lead{ font-size:clamp(14px,1.15vw,17px); color:var(--soft); margin:0 0 36px; line-height:1.6; }
-  .field{ margin-bottom:20px; }
-  label{ display:block; font-size:clamp(13px,1.05vw,16px); font-weight:700; margin-bottom:9px; color:var(--ink); }
+  .side{ display:flex; align-items:center; justify-content:center; padding:calc(var(--u)*2.5) calc(var(--u)*4); background:#fff; min-height:0; }
+  .form-box{ width:100%; max-width:calc(var(--u)*30); min-width:0; font-size:max(12px,calc(var(--u)*1)); }
+  .form-box h1{ font-size:2.15em; font-weight:800; margin:0 0 .25em; letter-spacing:-.01em; }
+  .form-box h1 small{ font-family:var(--en); font-weight:600; font-size:.52em; color:var(--mute); margin-left:.4em; }
+  .lead{ font-size:1.05em; color:var(--soft); margin:0 0 1.6em; line-height:1.55; }
+  .field{ margin-bottom:1.1em; }
+  label{ display:block; font-size:1em; font-weight:700; margin-bottom:.45em; color:var(--ink); }
   label em{ font-style:normal; font-family:var(--en); font-weight:500; color:var(--mute); margin-left:4px; }
   input[type=text], input[type=password]{
-    width:100%; height:clamp(52px,4.4vw,64px); padding:0 18px; border:1.5px solid var(--line); border-radius:14px;
-    font-size:clamp(16px,1.25vw,19px); font-family:inherit; color:var(--ink); background:#fff; transition:border-color .15s, box-shadow .15s; }
+    width:100%; height:3.6em; padding:0 1.1em; border:1.5px solid var(--line); border-radius:12px;
+    font-size:max(15px,1.15em); font-family:inherit; color:var(--ink); background:#fff; transition:border-color .15s, box-shadow .15s; }
   input::placeholder{ color:#B3BAC0; }
   input:focus{ outline:none; border-color:var(--navy); box-shadow:0 0 0 4px rgba(23,34,43,.08); }
   .pw{ position:relative; }
   .pw input{ padding-right:64px; }
   .eye{ position:absolute; right:8px; top:50%; transform:translateY(-50%); border:none; background:none; color:var(--soft);
-    font:600 13px var(--en); padding:8px 12px; border-radius:8px; cursor:pointer; }
+    font:600 12px var(--en); padding:8px 10px; border-radius:8px; cursor:pointer; }
   .eye:hover{ background:var(--paper); }
-  button.submit{ width:100%; height:clamp(54px,4.6vw,66px); margin-top:12px; border:none; border-radius:14px; background:var(--navy); color:#fff;
-    font-family:inherit; font-weight:700; font-size:clamp(16px,1.3vw,20px); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:background .15s; }
+  button.submit{ width:100%; height:3.4em; margin-top:.4em; border:none; border-radius:12px; background:var(--navy); color:#fff;
+    font-family:inherit; font-weight:700; font-size:max(15px,1.2em); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:background .15s; }
   button.submit:hover{ background:#24333F; }
-  button.submit .arr{ color:var(--gold); font-family:var(--en); font-size:18px; }
+  button.submit .arr{ color:var(--gold); font-family:var(--en); }
   button.submit:disabled{ opacity:.6; cursor:default; }
-  .error{ background:#FDEDED; border:1px solid #F3C6C6; color:var(--err); padding:12px 16px; border-radius:12px;
-    font-size:clamp(13px,1.05vw,15px); margin-bottom:16px; display:none; line-height:1.5; }
-  .notice{ display:flex; gap:12px; align-items:flex-start; margin-top:20px; padding:14px 18px; border-radius:14px; background:#FBF5E6; border:1px solid #F0E0B6; font-size:clamp(13px,1.1vw,16px); line-height:1.6; color:#6B5212; }
+  .error{ background:#FDEDED; border:1px solid #F3C6C6; color:var(--err); padding:.75em 1em; border-radius:10px;
+    font-size:.95em; margin-bottom:1em; display:none; line-height:1.5; }
+  .notice{ display:flex; gap:.7em; align-items:flex-start; margin-top:1.1em; padding:.8em 1.1em; border-radius:12px; background:#FBF5E6; border:1px solid #F0E0B6; font-size:.95em; line-height:1.55; color:#6B5212; }
   .notice b{ color:#4A380B; }
-  .notice .en{ color:#9A7B2C; font-size:.88em; }
-  .notice .dot{ flex:none; width:20px; height:20px; border-radius:50%; background:var(--gold); color:#2A1C05; font:800 12px/20px var(--en); text-align:center; margin-top:1px; }
-  .help{ margin-top:32px; padding-top:24px; border-top:1px solid #EEF0F2; font-size:clamp(12.5px,1.05vw,15px); color:var(--soft); line-height:1.75; }
+  .notice .en{ color:#9A7B2C; font-size:.9em; }
+  .notice .dot{ flex:none; width:1.35em; height:1.35em; border-radius:50%; background:var(--gold); color:#2A1C05; font:800 .8em/1.7 var(--en); text-align:center; margin-top:.1em; }
+  .help{ margin-top:1.4em; padding-top:1.1em; border-top:1px solid #EEF0F2; font-size:.9em; color:var(--soft); line-height:1.65; }
   .help b{ color:var(--ink); font-weight:700; }
   .help .en{ color:var(--mute); }
 
+  /* 세로로 쌓는 좁은 화면(폰·세로 태블릿) */
   @media (max-width:860px){
-    .wrap{ grid-template-columns:1fr; grid-template-rows:auto 1fr; }
-    .brand{ gap:28px; padding-bottom:32px; }
-    .big{ font-size:56px; }
-    .date{ display:none; }
-    .side{ align-items:flex-start; padding-top:32px; }
+    :root{ --u:min(2.6vw,1.1vh); }
+    .brand::after{ display:none; }
+    .back{ font-size:12px; }
+    .eyebrow{ margin-bottom:6px; }
+    .lead{ margin-bottom:1.1em; }
+    .lead br, .lead .en{ display:none; }
+    .notice .en{ display:none; }
+    .wrap{ grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr); }
+    .brand{ padding:calc(var(--u)*2.4) 20px; gap:calc(var(--u)*1.6); }
+    .big{ font-size:calc(var(--u)*5.2); }
+    .big br{ display:none; }
+    .tag{ display:none; }
+    .side{ align-items:center; padding:calc(var(--u)*2) 20px; }
+    .form-box{ max-width:440px; font-size:max(12px,calc(var(--u)*1.25)); }
+    .help{ margin-top:1em; padding-top:.8em; font-size:.85em; line-height:1.5; }
+    .help .en{ display:none; }
   }
+  @media (max-width:860px) and (max-height:620px){ .lead, .help{ display:none; } .brand{ padding-top:12px; padding-bottom:12px; } }
 </style>
 </head>
 <body>
@@ -82,7 +99,7 @@
     <a class="back" href="index.html#home">← 처음으로 · Home</a>
     <div class="mark">
       <div class="eyebrow">JEONG IJO JUNIOR</div>
-      <p class="big">For<br>Staff<span>.</span></p>
+      <p class="big">For <br>Staff<span>.</span></p>
       <div class="tag">선생님 전용 공간이에요<br>A space for our teachers</div>
     </div>
     <div></div>
@@ -91,7 +108,7 @@
   <main class="side">
     <div class="form-box">
       <h1>로그인<small>Log in</small></h1>
-      <p class="lead">아이디와 비밀번호를 입력해 주세요.<br>Please enter your ID and password.</p>
+      <p class="lead">아이디와 비밀번호를 입력해 주세요.<br><span class="en">Please enter your ID and password.</span></p>
 
       <div class="error" id="errorBox"></div>
 
@@ -110,13 +127,13 @@
         <button type="submit" class="submit" id="submitBtn">로그인 · Log in <span class="arr">→</span></button>
       </form>
 
-      <div class="notice"><span class="dot">!</span><div><b>창(탭)을 닫으면 자동으로 로그아웃돼요.</b><br><span class="en">You'll be logged out when you close this window.</span></div></div>
+      <div class="notice"><span class="dot">!</span><div><b>창(탭)을 닫으면 자동으로 로그아웃돼요.</b><br class="en"><span class="en">You'll be logged out when you close this window.</span></div></div>
 
       <div class="help">
-        <b>처음 로그인하시나요?</b> 초기 비밀번호는 아이디와 같아요.<br>
-        <span class="en">First time? Your initial password is the same as your ID.</span><br>
-        비밀번호를 잊으셨다면 원장님께 문의해 주세요.<br>
-        <span class="en">Forgot your password? Please contact your director.</span>
+        <div><b>처음 로그인하시나요?</b> 초기 비밀번호는 아이디와 같아요.</div>
+        <div class="en">First time? Your initial password is the same as your ID.</div>
+        <div>비밀번호를 잊으셨다면 원장님께 문의해 주세요.</div>
+        <div class="en">Forgot your password? Please contact your director.</div>
       </div>
     </div>
   </main>
@@ -125,7 +142,10 @@
 <script>
   (function(){
     // 이미 로그인한 창이면 바로 For Staff 대문으로
-    try{ if(sessionStorage.getItem('staff_id')) location.replace('staff-home.html'); }catch(e){}
+    const goIfIn=()=>{ try{ if(sessionStorage.getItem('staff_id')) location.replace('staff-home.html'); }catch(e){} };
+    goIfIn();
+    // 뒤로가기로 돌아왔을 때(브라우저가 저장해 둔 화면)도 다시 확인
+    window.addEventListener('pageshow', goIfIn);
     const eye=document.getElementById('eyeBtn'), pw=document.getElementById('password');
     eye.onclick=()=>{ const show=pw.type==='password'; pw.type=show?'text':'password'; eye.textContent=show?'HIDE':'SHOW'; pw.focus(); };
   })();
@@ -200,7 +220,7 @@
     sessionStorage.setItem('staff_role', staffInfo.role);
     sessionStorage.setItem('staff_campus', staffInfo.campus);
 
-    window.location.href = 'staff-home.html';
+    window.location.replace('staff-home.html');   // 로그인 화면은 방문 기록에서 빼서 뒤로가기로 다시 안 보이게
   });
 </script>
 
