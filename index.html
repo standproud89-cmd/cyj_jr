@@ -5,147 +5,87 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>정이조 주니어 | 대문</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap">
 <style>
+  /* 정이조 CI 색 — 로고에서 뽑음 (For Staff·로그인 화면과 같은 톤) */
   :root{
-    --ink:#1C2321; --ink-soft:#5B6360; --paper:#F6F7F9; --line:#E3E6E8;
-    --accent:#C13E3E; --teal:#1F7A6C;
-    --purple:#9B4FC9; --blue:#2E7FE3; --red:#F0472E; --orange:#F5A623;
-    --hbg:#0b0b0d; --hcard:#18171a; --hborder:#2a2a2e;
+    --red:#FA3600; --mag:#F0008A; --yel:#FBB800; --blu:#0076CF; --blk:#1A1717;
+    --paper:#F6F5F2; --soft:#6E6A64;
+    --en:'Outfit','Pretendard',sans-serif;
+    --u:min(1vw,1.7vh);
   }
   *{ box-sizing:border-box; }
   html,body{ margin:0; padding:0; height:100%; }
-  body{
-    font-family:'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-    background:var(--paper); color:var(--ink);
-    -webkit-font-smoothing:antialiased;
-    min-height:100vh;
-    display:flex; flex-direction:column;
-    overflow-x:hidden;
-  }
+  body{ font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif; background:var(--paper); color:var(--blk);
+    -webkit-font-smoothing:antialiased; height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
 
-  .topbar{
-    display:flex; align-items:center; gap:14px;
-    padding: clamp(16px,3vh,32px) clamp(20px,4vw,48px);
-  }
-  .topbar-mark{
-    height:clamp(64px,9vw,110px); flex:0 0 auto;
-    display:flex; align-items:center;
-  }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding:calc(var(--u)*2.4) calc(var(--u)*4) calc(var(--u)*1.2); }
+  .topbar-mark{ height:max(48px,calc(var(--u)*8)); display:flex; align-items:center; }
   .topbar-mark img{ height:100%; display:block; }
-  .topbar-text{ font-family:'Jalnan','Pretendard',sans-serif; font-weight:400; font-size:clamp(20px,2.6vw,30px); letter-spacing:-0.01em; }
-  .topbar-sub{ font-size:clamp(12px,1.2vw,15px); color:var(--ink-soft); margin-top:2px; }
+  .back-btn{ display:none; align-items:center; gap:6px; cursor:pointer; user-select:none;
+    font-weight:700; font-size:max(12px,calc(var(--u)*.95)); color:var(--blk); padding:.6em 1.15em; border-radius:99px; border:1.5px solid var(--blk); background:transparent; }
+  .back-btn:hover{ background:var(--blk); color:#fff; }
+  .back-btn.show{ display:inline-flex; }
 
-  .back-btn{
-    display:none; align-items:center; gap:8px; cursor:pointer; user-select:none;
-    font-weight:800; font-size:clamp(14px,1.6vw,18px); color:var(--ink-soft);
-    padding: 8px 16px; border-radius:12px; border:1px solid var(--line); background:#fff;
-    margin: clamp(10px,2vh,20px) clamp(20px,4vw,48px) 0;
-    width:fit-content;
-  }
-  .back-btn:hover{ background:var(--paper); color:var(--ink); }
-  .back-btn.show{ display:flex; }
-
-  .main{
-    flex:1; display:flex; align-items:center; justify-content:center;
-    padding: clamp(20px,3vh,40px) clamp(20px,4vw,60px) clamp(40px,6vh,80px);
-  }
-
-  .screen{ width:100%; max-width:1400px; display:none; }
+  .main{ flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:calc(var(--u)*1.5) calc(var(--u)*4) calc(var(--u)*4); }
+  .screen{ width:100%; max-width:calc(var(--u)*120); display:none; }
   .screen.active{ display:block; }
 
-  /* ---------- 홈 (3박스) ---------- */
-  .home-grid{
-    display:grid; grid-template-columns:1fr 1fr 1fr; gap:clamp(20px,3vw,40px);
-  }
-  .home-box{
-    border-radius:28px; padding:clamp(28px,4vw,56px) clamp(22px,3.5vw,40px);
-    cursor:pointer; position:relative; overflow:hidden;
-    display:flex; flex-direction:column; justify-content:flex-end;
-    min-height:clamp(260px,38vh,420px);
-    transition:transform 0.15s ease;
-  }
-  .home-box:hover{ transform:translateY(-4px); }
-  .home-box:active{ transform:translateY(0); }
-  .home-box.dark{
-    background:linear-gradient(155deg, var(--hbg) 0%, #1a0f1f 55%, #241226 100%);
-    border:2px solid var(--hborder);
-  }
-  .home-box.light{
-    background:#fff;
-    border:2px solid var(--line);
-    box-shadow:0 10px 40px rgba(28,35,33,0.06);
-  }
-  .home-box-icon{ font-size:clamp(48px,7vw,88px); margin-bottom:clamp(12px,2vh,24px); line-height:1; }
-  .home-box-title{
-    font-family:'Lilita One','Pretendard',sans-serif; font-weight:400; font-size:clamp(32px,5.5vw,64px); letter-spacing:-0.01em; line-height:1.1;
-    text-transform:uppercase;
-  }
-  .home-box.dark .home-box-title{ color:#fff; }
-  .home-box.light .home-box-title{ color:var(--ink); }
-  .home-box-sub{ font-size:clamp(14px,1.8vw,20px); margin-top:10px; font-weight:600; }
-  .home-box.dark .home-box-sub{ color:#c9c9cc; }
-  .home-box.light .home-box-sub{ color:var(--ink-soft); }
-  .home-box-accent{
-    position:absolute; top:0; left:0; right:0; height:8px;
-  }
-  .home-box.dark .home-box-accent{ background:linear-gradient(90deg, var(--purple), var(--red), var(--orange)); }
-  .home-box.light .home-box-accent{ background:linear-gradient(90deg, var(--teal), var(--accent)); }
-  .home-box.light .home-box-accent.hex{ background:linear-gradient(90deg, var(--purple), var(--blue), var(--red), var(--orange)); }
-  .home-box.light .home-box-accent.gold{ background:linear-gradient(90deg, #C9971F, #E8B84B); }
+  .grid{ display:grid; gap:calc(var(--u)*2); }
+  .g3{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .g2{ grid-template-columns:repeat(2,minmax(0,1fr)); max-width:calc(var(--u)*80); margin:0 auto; }
 
-  /* ---------- 서브메뉴 (3박스) ---------- */
-  .sub-title{
-    font-family:'Lilita One','Pretendard',sans-serif; font-weight:400; font-size:clamp(26px,4vw,44px); margin-bottom:clamp(20px,3vh,36px);
-    display:flex; align-items:center; gap:14px;
-  }
-  .sub-grid{
-    display:grid; grid-template-columns:repeat(3, 1fr); gap:clamp(18px,2.5vw,32px);
-  }
-  .sub-box{
-    border-radius:24px; padding:clamp(28px,4vw,44px) clamp(20px,3vw,32px);
-    cursor:pointer; text-decoration:none; display:block;
-    min-height:clamp(200px,26vh,280px);
-    display:flex; flex-direction:column; justify-content:space-between;
-    transition:transform 0.15s ease;
-  }
-  .sub-box:hover{ transform:translateY(-4px); }
-  #screen-prep .sub-grid{ grid-template-columns:repeat(2, 1fr); }
-  .sub-box-icon{ font-size:clamp(40px,5.5vw,64px); }
-  .sub-box-title{ font-weight:900; font-size:clamp(22px,3.2vw,32px); letter-spacing:-0.01em; margin-top:14px; }
-  .sub-box-desc{ font-size:clamp(12px,1.4vw,15px); margin-top:8px; font-weight:600; }
+  .box{ position:relative; overflow:hidden; border-radius:calc(var(--u)*1.6); cursor:pointer; outline:none; text-decoration:none; color:var(--blk);
+    border:2.5px solid var(--blk); box-shadow:4px 4px 0 var(--blk); transition:transform .15s ease, box-shadow .15s ease; }
+  .box:hover, .box:focus-visible{ transform:translateY(-4px); box-shadow:6px 8px 0 var(--blk); }
+  .box:active{ transform:translateY(0); box-shadow:2px 2px 0 var(--blk); }
+  .c-mag{ background:var(--mag); --p1:var(--yel); --p2:var(--red); --p3:var(--blk); }
+  .c-yel{ background:var(--yel); --p1:var(--blu); --p2:var(--mag); --p3:var(--red); }
+  .c-blu{ background:var(--blu); --p1:var(--blk); --p2:var(--red); --p3:var(--yel); }
 
-  .sub-screen.dark .sub-title{ color:#fff; }
-  .sub-screen.dark .sub-box{ background:var(--hcard); border:2px solid var(--hborder); }
-  .sub-screen.dark .sub-box-title{ color:#fff; }
-  .sub-screen.dark .sub-box-desc{ color:#a8a8ac; }
+  /* 오른쪽 위 CI 조각 */
+  .px{ position:absolute; right:0; top:0; display:grid; grid-template-columns:repeat(2,calc(var(--u)*2.6)); grid-auto-rows:calc(var(--u)*2.6); }
+  .px i{ display:block; }
+  .px i:nth-child(1){ background:var(--p1); } .px i:nth-child(2){ background:var(--p2); }
+  .px i.tri{ background:linear-gradient(135deg,transparent 50%,var(--p3) 50%); }
+  .num{ font-family:var(--en); font-weight:800; font-size:max(13px,calc(var(--u)*1.2)); letter-spacing:.1em; }
 
-  .sub-screen.light .sub-title{ color:var(--ink); }
-  .sub-screen.light .sub-box{ background:#fff; border:2px solid var(--line); box-shadow:0 8px 28px rgba(28,35,33,0.05); }
-  .sub-screen.light .sub-box-title{ color:var(--ink); }
-  .sub-screen.light .sub-box-desc{ color:var(--ink-soft); }
+  /* 홈: 번호 · 큰 제목 · 화살표 */
+  .home{ height:min(calc(var(--u)*44),62vh); padding:calc(var(--u)*2.6) calc(var(--u)*2.8); display:flex; flex-direction:column; justify-content:space-between; }
+  .home .big{ font-family:var(--en); font-weight:800; font-size:calc(var(--u)*6.4); line-height:.98; letter-spacing:-.015em; }
+  .home .arr{ font-family:var(--en); font-weight:800; font-size:calc(var(--u)*3); line-height:1; }
 
-  .sub-box-dark{
-    background:var(--hbg) !important;
-    border:2px solid var(--hborder) !important;
-  }
-  .sub-box-dark .sub-box-title{ color:#fff !important; }
-  .sub-box-dark .sub-box-desc{ color:#a8a8ac !important; }
+  /* 서브메뉴: For Staff 대문과 같은 모양 */
+  .sub-title{ display:flex; align-items:center; gap:.5em; font-family:var(--en); font-weight:800; font-size:max(22px,calc(var(--u)*3.2)); letter-spacing:-.01em; margin-bottom:calc(var(--u)*2.2); }
+  .sub-title .chip{ width:.7em; height:.7em; border-radius:4px; border:2px solid var(--blk); }
+  .chip.c-mag{ background:var(--mag); } .chip.c-yel{ background:var(--yel); }
+  .sub{ height:min(calc(var(--u)*34),52vh); padding:calc(var(--u)*1.8) calc(var(--u)*2); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:calc(var(--u)*1.2); }
+  .sub .num{ position:absolute; left:calc(var(--u)*1.8); top:calc(var(--u)*1.6); }
+  .ic{ width:max(32px,calc(var(--u)*4)); height:max(32px,calc(var(--u)*4)); }
+  .ic svg{ width:100%; height:100%; display:block; }
+  .en{ font-family:var(--en); font-weight:700; font-size:max(20px,calc(var(--u)*2.75)); line-height:1.1; letter-spacing:-.01em; word-break:keep-all; }
+  .ko{ font-size:max(13px,calc(var(--u)*1.35)); font-weight:600; margin-top:.45em; opacity:.8; }
 
-  body.theme-dark{ background:var(--hbg); }
-  body.theme-dark .topbar-text{ color:#fff; }
-  body.theme-dark .topbar-sub{ color:#a8a8ac; }
-  body.theme-dark .back-btn{ background:var(--hcard); border-color:var(--hborder); color:#c9c9cc; }
-  body.theme-dark .back-btn:hover{ background:#221f24; color:#fff; }
-
-  /* ---------- 모바일: 세로 배치 ---------- */
-  @media (max-width: 780px){
-    .home-grid{ grid-template-columns:1fr; }
-    .sub-grid, #screen-prep .sub-grid{ grid-template-columns:1fr; }
-    .home-box{ min-height:200px; }
-    .sub-box{ min-height:auto; flex-direction:row; align-items:center; gap:16px; }
-    .sub-box-title{ margin-top:0; }
-    .sub-box-icon{ flex:0 0 auto; }
+  /* 폰: 세로로 쌓기 */
+  @media (max-width:780px){
+    :root{ --u:min(2.6vw,1.2vh); }
+    .topbar{ padding:14px 16px 8px; }
+    .main{ padding:8px 16px 16px; align-items:stretch; }
+    .screen.active{ display:flex; flex-direction:column; }
+    .g3, .g2{ grid-template-columns:1fr; flex:1; max-width:none; }
+    .home{ height:auto; min-height:0; flex-direction:row; align-items:center; justify-content:flex-start; gap:16px; padding:14px 18px; }
+    .home .big{ font-size:clamp(26px,8vw,36px); }
+    .home .big br{ display:none; }
+    .home .arr{ margin-left:auto; font-size:24px; }
+    .home .num{ font-size:13px; }
+    .px{ grid-template-columns:repeat(2,22px); grid-auto-rows:22px; }
+    .box{ border-radius:14px; }
+    .sub{ height:auto; flex-direction:row; justify-content:flex-start; text-align:left; padding:14px 18px; gap:14px; }
+    .sub .num{ position:static; }
+    .ic{ width:28px; height:28px; flex:none; }
+    .en{ font-size:clamp(17px,5vw,24px); }
+    .ko{ font-size:13px; margin-top:.25em; }
+    .sub-title{ font-size:22px; margin-bottom:12px; }
   }
 </style>
 </head>
@@ -153,66 +93,75 @@
 
 <div class="topbar">
   <div class="topbar-mark"><img id="logoImg" alt="정이조 주니어 영어학원"></div>
+  <div class="back-btn" id="backBtn">← 처음으로</div>
 </div>
-
-<div class="back-btn" id="backBtn">← 처음으로</div>
 
 <div class="main">
 
   <!-- 홈 화면 -->
   <div class="screen active" id="screen-home">
-    <div class="home-grid">
-      <div class="home-box light" id="box-inclass">
-        <div class="home-box-accent hex"></div>
-        <div class="home-box-icon">🎯</div>
-        <div class="home-box-title">In class</div>
-        <div class="home-box-sub">Activity Tool · Review Test · Review Quiz</div>
+    <div class="grid g3">
+      <div class="box home c-mag" id="box-inclass" tabindex="0" role="button">
+        <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+        <div class="num">01</div>
+        <div class="big">In <br>Class</div>
+        <div class="arr">→</div>
       </div>
-      <div class="home-box light" id="box-prep">
-        <div class="home-box-accent"></div>
-        <div class="home-box-icon">📋</div>
-        <div class="home-box-title">Class prep.</div>
-        <div class="home-box-sub">담임 안내문 · 숙제 기한표</div>
+      <div class="box home c-yel" id="box-prep" tabindex="0" role="button">
+        <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+        <div class="num">02</div>
+        <div class="big">Class <br>Prep.</div>
+        <div class="arr">→</div>
       </div>
-      <div class="home-box light" id="box-coupon">
-        <div class="home-box-accent gold"></div>
-        <div class="home-box-icon">🎟️</div>
-        <div class="home-box-title">For Staff</div>
-        <div class="home-box-sub">LTE · Wow 쿠폰함</div>
+      <div class="box home c-blu" id="box-coupon" tabindex="0" role="button">
+        <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+        <div class="num">03</div>
+        <div class="big">For <br>Staff.</div>
+        <div class="arr">→</div>
       </div>
     </div>
   </div>
 
   <!-- In class 서브메뉴 -->
-  <div class="screen sub-screen light" id="screen-inclass">
-    <div class="sub-title">🎯 In class</div>
-    <div class="sub-grid">
-      <a class="sub-box" href="activity-tool/index.html#activity">
-        <div><span class="sub-box-icon">🧩</span><div class="sub-box-title">Activity Tool</div></div>
-        <div class="sub-box-desc">반 나누기 · 순서 정하기 · 점수 관리</div>
+  <div class="screen" id="screen-inclass">
+    <div class="sub-title"><span class="chip c-mag"></span>In Class</div>
+    <div class="grid g3">
+      <a class="box sub c-mag" href="activity-tool/index.html#activity">
+        <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+        <div class="num">01</div>
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">  <path d="M4 7h3a1 1 0 0 0 1 -1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0 -1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-1a2 2 0 0 0 -4 0v1a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h1a2 2 0 0 0 0 -4h-1a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1"/></svg></div>
+        <div class="ttl"><div class="en">Activity Tool</div><div class="ko">반 나누기 · 순서 정하기 · 점수 관리</div></div>
       </a>
-      <a class="sub-box" href="activity-tool/index.html#review">
-        <div><span class="sub-box-icon">⏱️</span><div class="sub-box-title">Review Test</div></div>
-        <div class="sub-box-desc">타이머 · 카운트다운 알림음</div>
+      <a class="box sub c-yel" href="activity-tool/index.html#review">
+        <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+        <div class="num">02</div>
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">  <path d="M5 13a7 7 0 1 0 14 0a7 7 0 0 0 -14 0"/><path d="M14.5 10.5l-2.5 2.5"/><path d="M17 8l1 -1"/><path d="M14 3h-4"/></svg></div>
+        <div class="ttl"><div class="en">Review Test</div><div class="ko">타이머 · 카운트다운 알림음</div></div>
       </a>
-      <a class="sub-box" href="activity-tool/index.html#quiz">
-        <div><span class="sub-box-icon">🏆</span><div class="sub-box-title">Review Quiz</div></div>
-        <div class="sub-box-desc">한 명씩 돌아가며 푸는 개인전 복습 퀴즈</div>
+      <a class="box sub c-blu" href="activity-tool/index.html#quiz">
+        <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+        <div class="num">03</div>
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">  <path d="M8 21l8 0"/><path d="M12 17l0 4"/><path d="M7 4l10 0"/><path d="M17 4v8a5 5 0 0 1 -10 0v-8"/><path d="M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/></svg></div>
+        <div class="ttl"><div class="en">Review Quiz</div><div class="ko">한 명씩 돌아가며 푸는 복습 퀴즈</div></div>
       </a>
     </div>
   </div>
 
   <!-- Class prep. 서브메뉴 -->
-  <div class="screen sub-screen light" id="screen-prep">
-    <div class="sub-title">📋 Class prep.</div>
-    <div class="sub-grid">
-      <a class="sub-box" href="homeroom-notice.html">
-        <div><span class="sub-box-icon">📝</span><div class="sub-box-title">담임 안내문</div></div>
-        <div class="sub-box-desc">반별 안내문 자동 생성 · 인쇄/이미지/PDF</div>
+  <div class="screen" id="screen-prep">
+    <div class="sub-title"><span class="chip c-yel"></span>Class Prep.</div>
+    <div class="grid g2">
+      <a class="box sub c-yel" href="homeroom-notice.html">
+        <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+        <div class="num">01</div>
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">  <path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></div>
+        <div class="ttl"><div class="en">Homeroom Notice</div><div class="ko">담임 안내문</div></div>
       </a>
-      <a class="sub-box" href="syllabus-generator.html">
-        <div><span class="sub-box-icon">🗓️</span><div class="sub-box-title">숙제 기한표</div></div>
-        <div class="sub-box-desc">본사 Due Dates PDF로 자동 · 인쇄/이미지/PDF</div>
+      <a class="box sub c-blu" href="syllabus-generator.html">
+        <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+        <div class="num">02</div>
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">  <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></div>
+        <div class="ttl"><div class="en">Homework Due Dates</div><div class="ko">숙제 기한표</div></div>
       </a>
     </div>
   </div>
@@ -241,6 +190,8 @@ function showScreen(name){
 document.getElementById('box-inclass').onclick = () => showScreen('inclass');
 document.getElementById('box-prep').onclick = () => showScreen('prep');
 document.getElementById('box-coupon').onclick = () => { window.location.href = 'coupon-hub.html'; };
+// 키보드로도 열 수 있게
+document.querySelectorAll('.box.home').forEach(b => b.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); b.click(); } }));
 backBtn.onclick = () => showScreen('home');
 
 // 새로고침해도 현재 화면 유지되도록 해시로 초기 화면 결정
