@@ -5,92 +5,131 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>정이조 주니어 | For Staff 로그인 / Staff Login</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
-    --ink:#1C2321; --ink-soft:#5B6360; --paper:#F6F7F9; --line:#E3E6E8;
-    --gold:#C9971F; --err:#C13E3E;
+    --navy:#17222B; --navy2:#1F2D38; --gold:#E2B13C; --gold-d:#B9851A;
+    --ink:#17222B; --soft:#6B7780; --mute:#98A1A7; --line:#DFE3E6; --paper:#F5F6F7; --err:#C13E3E;
+    --en:'Outfit','Pretendard',sans-serif;
   }
   *{ box-sizing:border-box; }
   html,body{ margin:0; padding:0; height:100%; }
-  body{
-    font-family:'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-    background:var(--paper); color:var(--ink);
-    min-height:100vh; display:flex; flex-direction:column;
-  }
-  .topbar{ padding: clamp(16px,3vh,32px) clamp(20px,4vw,48px); }
-  .back-link{
-    display:inline-flex; align-items:center; gap:6px; text-decoration:none;
-    font-weight:700; font-size:13px; color:var(--ink-soft);
-    padding:8px 16px; border-radius:20px; border:1px solid var(--line); background:#fff;
-  }
-  .back-link:hover{ background:var(--paper); color:var(--ink); }
+  body{ font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif; color:var(--ink); background:#fff; }
+  .wrap{ min-height:100vh; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
 
-  .main{ flex:1; display:flex; align-items:center; justify-content:center; padding:20px; }
-  .card{
-    background:#fff; border:1px solid var(--line); border-radius:28px;
-    padding:clamp(36px,5vw,56px) clamp(28px,5vw,48px); max-width:420px; width:100%;
-  }
-  .icon{ font-size:44px; text-align:center; margin-bottom:10px; }
-  .title{ font-size:22px; font-weight:800; text-align:center; margin-bottom:6px; }
-  .sub{ font-size:13px; color:var(--ink-soft); text-align:center; margin-bottom:28px; }
+  /* 왼쪽: 브랜드 */
+  .brand{ background:var(--navy); color:#fff; position:relative; overflow:hidden;
+    padding:clamp(28px,4vw,56px) clamp(28px,5.5vw,104px); display:flex; flex-direction:column; justify-content:space-between; gap:40px; }
+  .brand::after{ content:''; position:absolute; right:-18%; bottom:-28%; width:70%; aspect-ratio:1; border-radius:50%;
+    border:clamp(40px,6vw,90px) solid var(--navy2); pointer-events:none; }
+  .back{ position:relative; z-index:1; align-self:flex-start; display:inline-flex; align-items:center; gap:6px; text-decoration:none;
+    color:#B9C4CC; font-size:15px; font-weight:600; padding:10px 18px; border-radius:20px; border:1px solid #33434F; }
+  .back:hover{ color:#fff; border-color:#4A5C69; }
+  .mark{ position:relative; z-index:1; }
+  .eyebrow{ font-family:var(--en); color:var(--gold); font-size:clamp(15px,1.3vw,20px); font-weight:700; letter-spacing:.22em; margin-bottom:22px; }
+  .big{ font-family:var(--en); font-size:clamp(64px,11vw,190px); font-weight:800; line-height:.95; letter-spacing:-.02em; margin:0; }
+  .big span{ color:var(--gold); }
+  .tag{ color:#9AA8B2; font-size:clamp(16px,1.7vw,26px); margin-top:28px; line-height:1.6; }
+  .date{ position:relative; z-index:1; font-family:var(--en); color:#6F7E89; font-size:14px; font-weight:500; }
 
-  .field{ margin-bottom:16px; }
-  label{ display:block; font-size:13px; font-weight:700; margin-bottom:6px; }
+  /* 오른쪽: 입력 */
+  .side{ display:flex; align-items:center; justify-content:center; padding:clamp(28px,4vw,56px); background:#fff; }
+  .form-box{ width:100%; max-width:min(520px,100%); }
+  .form-box h1{ font-size:clamp(28px,2.6vw,40px); font-weight:800; margin:0 0 6px; letter-spacing:-.01em; }
+  .form-box h1 small{ font-family:var(--en); font-weight:600; font-size:clamp(16px,1.4vw,22px); color:var(--mute); margin-left:8px; }
+  .lead{ font-size:clamp(14px,1.15vw,17px); color:var(--soft); margin:0 0 36px; line-height:1.6; }
+  .field{ margin-bottom:20px; }
+  label{ display:block; font-size:clamp(13px,1.05vw,16px); font-weight:700; margin-bottom:9px; color:var(--ink); }
+  label em{ font-style:normal; font-family:var(--en); font-weight:500; color:var(--mute); margin-left:4px; }
   input[type=text], input[type=password]{
-    width:100%; padding:13px 16px; border:1px solid var(--line); border-radius:12px;
-    font-size:15px; font-family:inherit;
-  }
-  input:focus{ outline:2px solid var(--gold); outline-offset:1px; }
+    width:100%; height:clamp(52px,4.4vw,64px); padding:0 18px; border:1.5px solid var(--line); border-radius:14px;
+    font-size:clamp(16px,1.25vw,19px); font-family:inherit; color:var(--ink); background:#fff; transition:border-color .15s, box-shadow .15s; }
+  input::placeholder{ color:#B3BAC0; }
+  input:focus{ outline:none; border-color:var(--navy); box-shadow:0 0 0 4px rgba(23,34,43,.08); }
+  .pw{ position:relative; }
+  .pw input{ padding-right:64px; }
+  .eye{ position:absolute; right:8px; top:50%; transform:translateY(-50%); border:none; background:none; color:var(--soft);
+    font:600 13px var(--en); padding:8px 12px; border-radius:8px; cursor:pointer; }
+  .eye:hover{ background:var(--paper); }
+  button.submit{ width:100%; height:clamp(54px,4.6vw,66px); margin-top:12px; border:none; border-radius:14px; background:var(--navy); color:#fff;
+    font-family:inherit; font-weight:700; font-size:clamp(16px,1.3vw,20px); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:background .15s; }
+  button.submit:hover{ background:#24333F; }
+  button.submit .arr{ color:var(--gold); font-family:var(--en); font-size:18px; }
+  button.submit:disabled{ opacity:.6; cursor:default; }
+  .error{ background:#FDEDED; border:1px solid #F3C6C6; color:var(--err); padding:12px 16px; border-radius:12px;
+    font-size:clamp(13px,1.05vw,15px); margin-bottom:16px; display:none; line-height:1.5; }
+  .notice{ display:flex; gap:12px; align-items:flex-start; margin-top:20px; padding:14px 18px; border-radius:14px; background:#FBF5E6; border:1px solid #F0E0B6; font-size:clamp(13px,1.1vw,16px); line-height:1.6; color:#6B5212; }
+  .notice b{ color:#4A380B; }
+  .notice .en{ color:#9A7B2C; font-size:.88em; }
+  .notice .dot{ flex:none; width:20px; height:20px; border-radius:50%; background:var(--gold); color:#2A1C05; font:800 12px/20px var(--en); text-align:center; margin-top:1px; }
+  .help{ margin-top:32px; padding-top:24px; border-top:1px solid #EEF0F2; font-size:clamp(12.5px,1.05vw,15px); color:var(--soft); line-height:1.75; }
+  .help b{ color:var(--ink); font-weight:700; }
+  .help .en{ color:var(--mute); }
 
-  button.submit{
-    width:100%; margin-top:8px; padding:14px; border:none; border-radius:12px;
-    background:var(--gold); color:#fff; font-weight:800; font-size:15px; cursor:pointer;
+  @media (max-width:860px){
+    .wrap{ grid-template-columns:1fr; grid-template-rows:auto 1fr; }
+    .brand{ gap:28px; padding-bottom:32px; }
+    .big{ font-size:56px; }
+    .date{ display:none; }
+    .side{ align-items:flex-start; padding-top:32px; }
   }
-  button.submit:disabled{ opacity:0.55; cursor:default; }
-
-  .error{
-    background:#FDEDED; border:1px solid #F3C6C6; color:var(--err);
-    padding:10px 14px; border-radius:10px; font-size:13px; margin-bottom:16px; display:none;
-  }
-  .help{ margin-top:20px; font-size:12px; color:var(--ink-soft); text-align:center; line-height:1.7; }
 </style>
 </head>
 <body>
-
-<div class="topbar">
-  <a class="back-link" href="index.html#home">← 처음으로 / Home</a>
-</div>
-
-<div class="main">
-  <div class="card">
-    <div class="icon">🎟️</div>
-    <div class="title">For Staff</div>
-    <div class="sub">아이디와 비밀번호로 로그인해주세요<br>Please log in with your ID and password</div>
-
-    <div class="error" id="errorBox"></div>
-
-    <form id="loginForm">
-      <div class="field">
-        <label>아이디 / ID</label>
-        <input type="text" id="username" placeholder="아이디 입력 / Enter your ID" autocomplete="username" required>
-      </div>
-      <div class="field">
-        <label>비밀번호 / Password</label>
-        <input type="password" id="password" placeholder="비밀번호 / Password" autocomplete="current-password" required>
-      </div>
-      <button type="submit" class="submit" id="submitBtn">로그인 / Log in</button>
-    </form>
-
-    <div class="help">
-      처음 로그인하시나요? 초기 비밀번호는 아이디와 동일해요.<br>
-      First time logging in? Your initial password is the same as your ID.<br>
-      비밀번호를 잊으셨다면 원장님께 문의해주세요.<br>
-      If you forgot your password, please contact your director.
+<div class="wrap">
+  <section class="brand">
+    <a class="back" href="index.html#home">← 처음으로 · Home</a>
+    <div class="mark">
+      <div class="eyebrow">JEONG IJO JUNIOR</div>
+      <p class="big">For<br>Staff<span>.</span></p>
+      <div class="tag">선생님 전용 공간이에요<br>A space for our teachers</div>
     </div>
-  </div>
+    <div></div>
+  </section>
+
+  <main class="side">
+    <div class="form-box">
+      <h1>로그인<small>Log in</small></h1>
+      <p class="lead">아이디와 비밀번호를 입력해 주세요.<br>Please enter your ID and password.</p>
+
+      <div class="error" id="errorBox"></div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="username">아이디<em>ID</em></label>
+          <input type="text" id="username" placeholder="cyjdj00" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+        </div>
+        <div class="field">
+          <label for="password">비밀번호<em>Password</em></label>
+          <div class="pw">
+            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
+            <button type="button" class="eye" id="eyeBtn">SHOW</button>
+          </div>
+        </div>
+        <button type="submit" class="submit" id="submitBtn">로그인 · Log in <span class="arr">→</span></button>
+      </form>
+
+      <div class="notice"><span class="dot">!</span><div><b>창(탭)을 닫으면 자동으로 로그아웃돼요.</b><br><span class="en">You'll be logged out when you close this window.</span></div></div>
+
+      <div class="help">
+        <b>처음 로그인하시나요?</b> 초기 비밀번호는 아이디와 같아요.<br>
+        <span class="en">First time? Your initial password is the same as your ID.</span><br>
+        비밀번호를 잊으셨다면 원장님께 문의해 주세요.<br>
+        <span class="en">Forgot your password? Please contact your director.</span>
+      </div>
+    </div>
+  </main>
 </div>
 
+<script>
+  (function(){
+    // 이미 로그인한 창이면 바로 For Staff 대문으로
+    try{ if(sessionStorage.getItem('staff_id')) location.replace('staff-home.html'); }catch(e){}
+    const eye=document.getElementById('eyeBtn'), pw=document.getElementById('password');
+    eye.onclick=()=>{ const show=pw.type==='password'; pw.type=show?'text':'password'; eye.textContent=show?'HIDE':'SHOW'; pw.focus(); };
+  })();
+</script>
 <script>
   const SUPABASE_URL = "https://nqrtnxpqxtglwhdvtsxf.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Yxuoe98BlUlZRidr1QsA-A_AS3-UwRW";
@@ -141,16 +180,17 @@
     }
 
     submitBtn.disabled = true;
-    submitBtn.textContent = '로그인 중... / Logging in...';
+    submitBtn.textContent = '로그인 중… · Logging in…';
 
     const email = rawId + '@gmail.com';
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
 
     submitBtn.disabled = false;
-    submitBtn.textContent = '로그인 / Log in';
+    submitBtn.innerHTML = '로그인 · Log in <span class="arr">→</span>';
 
     if(error){
-      showError('로그인 실패: ' + error.message + ' (status: ' + (error.status || '-') + ') / Login failed');
+      if(/invalid login credentials/i.test(error.message||'')) showError('비밀번호가 맞지 않아요. 다시 확인해 주세요. / Incorrect password. Please try again.');
+      else showError('로그인하지 못했어요: ' + error.message + ' (status: ' + (error.status || '-') + ') / Login failed');
       return;
     }
 
