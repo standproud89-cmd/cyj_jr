@@ -9,8 +9,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
-    --navy:#17222B; --navy2:#1F2D38; --gold:#E2B13C; --gold-d:#B9851A;
-    --ink:#17222B; --soft:#6B7780; --mute:#98A1A7; --line:#DFE3E6; --paper:#F5F6F7; --err:#C13E3E;
+    --navy:#1A1717; --navy2:#1F2D38; --gold:#FBB800; --gold-d:#B9851A;
+    --red:#FA3600; --mag:#F0008A; --yel:#FBB800; --blu:#0076CF; --blk:#1A1717;
+    --ink:#1A1717; --soft:#6B7780; --mute:#98A1A7; --line:#DFE3E6; --paper:#F5F6F7; --err:#C13E3E;
     --en:'Outfit','Pretendard',sans-serif;
   }
   *{ box-sizing:border-box; }
@@ -24,18 +25,21 @@
   .wrap{ height:100vh; height:100dvh; min-height:0; }
 
   /* 왼쪽: 브랜드 */
-  .brand{ background:var(--navy); color:#fff; position:relative; overflow:hidden;
+  .brand{ background:var(--blu); color:var(--blk); position:relative; overflow:hidden;
     padding:calc(var(--u)*3.2) calc(var(--u)*5); display:flex; flex-direction:column; justify-content:space-between; gap:calc(var(--u)*2); }
-  .brand::after{ content:''; position:absolute; right:-18%; bottom:-28%; width:70%; aspect-ratio:1; border-radius:50%;
-    border:calc(var(--u)*5) solid var(--navy2); pointer-events:none; }
+  .px{ position:absolute; right:0; top:0; display:grid; grid-template-columns:repeat(3,calc(var(--u)*6)); grid-auto-rows:calc(var(--u)*6); pointer-events:none; }
+  .px i{ display:block; }
+  .px .k{ background:var(--blk); } .px .r{ background:var(--red); } .px .y{ background:var(--yel); } .px .m{ background:var(--mag); }
+  .px .t1{ background:linear-gradient(135deg,transparent 50%,var(--yel) 50%); }
+  .px .t2{ background:linear-gradient(225deg,transparent 50%,var(--mag) 50%); }
   .back{ position:relative; z-index:1; align-self:flex-start; display:inline-flex; align-items:center; gap:6px; text-decoration:none;
-    color:#B9C4CC; font-size:max(12px,calc(var(--u)*.95)); font-weight:600; padding:.6em 1.1em; border-radius:99px; border:1px solid #33434F; }
-  .back:hover{ color:#fff; border-color:#4A5C69; }
+    color:var(--blk); font-size:max(12px,calc(var(--u)*.95)); font-weight:700; padding:.6em 1.1em; border-radius:99px; border:1.5px solid var(--blk); }
+  .back:hover{ background:var(--blk); color:#fff; }
   .mark{ position:relative; z-index:1; }
-  .eyebrow{ font-family:var(--en); color:var(--gold); font-size:max(11px,calc(var(--u)*1.05)); font-weight:700; letter-spacing:.22em; margin-bottom:calc(var(--u)*1.2); }
+  .eyebrow{ font-family:var(--en); color:var(--blk); font-size:max(11px,calc(var(--u)*1.05)); font-weight:700; letter-spacing:.22em; margin-bottom:calc(var(--u)*1.2); }
   .big{ font-family:var(--en); font-size:calc(var(--u)*8.6); font-weight:800; line-height:.95; letter-spacing:-.02em; margin:0; }
-  .big span{ color:var(--gold); }
-  .tag{ color:#9AA8B2; font-size:max(13px,calc(var(--u)*1.4)); margin-top:calc(var(--u)*1.6); line-height:1.55; }
+  .big span{ color:var(--blk); }
+  .tag{ color:var(--blk); opacity:.8; font-weight:500; font-size:max(13px,calc(var(--u)*1.4)); margin-top:calc(var(--u)*1.6); line-height:1.55; }
 
   /* 오른쪽: 입력 */
   .side{ display:flex; align-items:center; justify-content:center; padding:calc(var(--u)*2.5) calc(var(--u)*4); background:#fff; min-height:0; }
@@ -50,7 +54,7 @@
     width:100%; height:3.6em; padding:0 1.1em; border:1.5px solid var(--line); border-radius:12px;
     font-size:max(15px,1.15em); font-family:inherit; color:var(--ink); background:#fff; transition:border-color .15s, box-shadow .15s; }
   input::placeholder{ color:#B3BAC0; }
-  input:focus{ outline:none; border-color:var(--navy); box-shadow:0 0 0 4px rgba(23,34,43,.08); }
+  input:focus{ outline:none; border-color:var(--blk); box-shadow:0 0 0 4px rgba(0,118,207,.15); }
   .pw{ position:relative; }
   .pw input{ padding-right:64px; }
   .eye{ position:absolute; right:8px; top:50%; transform:translateY(-50%); border:none; background:none; color:var(--soft);
@@ -58,15 +62,15 @@
   .eye:hover{ background:var(--paper); }
   button.submit{ width:100%; height:3.4em; margin-top:.4em; border:none; border-radius:12px; background:var(--navy); color:#fff;
     font-family:inherit; font-weight:700; font-size:max(15px,1.2em); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:background .15s; }
-  button.submit:hover{ background:#24333F; }
-  button.submit .arr{ color:var(--gold); font-family:var(--en); }
+  button.submit:hover{ background:#3A3434; }
+  button.submit .arr{ color:var(--yel); font-family:var(--en); }
   button.submit:disabled{ opacity:.6; cursor:default; }
   .error{ background:#FDEDED; border:1px solid #F3C6C6; color:var(--err); padding:.75em 1em; border-radius:10px;
     font-size:.95em; margin-bottom:1em; display:none; line-height:1.5; }
-  .notice{ display:flex; gap:.7em; align-items:flex-start; margin-top:1.1em; padding:.8em 1.1em; border-radius:12px; background:#FBF5E6; border:1px solid #F0E0B6; font-size:.95em; line-height:1.55; color:#6B5212; }
+  .notice{ display:flex; gap:.7em; align-items:flex-start; margin-top:1.1em; padding:.8em 1.1em; border-radius:12px; background:#FFF6DB; border:1px solid #F5DC8F; font-size:.95em; line-height:1.55; color:#6B5212; }
   .notice b{ color:#4A380B; }
   .notice .en{ color:#9A7B2C; font-size:.9em; }
-  .notice .dot{ flex:none; width:1.35em; height:1.35em; border-radius:50%; background:var(--gold); color:#2A1C05; font:800 .8em/1.7 var(--en); text-align:center; margin-top:.1em; }
+  .notice .dot{ flex:none; width:1.35em; height:1.35em; border-radius:50%; background:var(--yel); color:#2A1C05; font:800 .8em/1.7 var(--en); text-align:center; margin-top:.1em; }
   .help{ margin-top:1.4em; padding-top:1.1em; border-top:1px solid #EEF0F2; font-size:.9em; color:var(--soft); line-height:1.65; }
   .help b{ color:var(--ink); font-weight:700; }
   .help .en{ color:var(--mute); }
@@ -74,7 +78,7 @@
   /* 세로로 쌓는 좁은 화면(폰·세로 태블릿) */
   @media (max-width:860px){
     :root{ --u:min(2.6vw,1.1vh); }
-    .brand::after{ display:none; }
+    .px{ grid-template-columns:repeat(3,calc(var(--u)*3.4)); grid-auto-rows:calc(var(--u)*3.4); }
     .back{ font-size:12px; }
     .eyebrow{ margin-bottom:6px; }
     .lead{ margin-bottom:1.1em; }
@@ -96,6 +100,7 @@
 <body>
 <div class="wrap">
   <section class="brand">
+    <span class="px" aria-hidden="true"><i></i><i class="m"></i><i class="y"></i><i></i><i class="t1"></i><i class="k"></i><i></i><i></i><i class="r"></i></span>
     <a class="back" href="index.html#home">← 처음으로 · Home</a>
     <div class="mark">
       <div class="eyebrow">JEONG IJO JUNIOR</div>
