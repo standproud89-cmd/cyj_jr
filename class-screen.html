@@ -273,6 +273,11 @@ table.t tbody tr:hover{background:var(--navy-s)}
 .sndp .it.on{background:var(--accent);color:#2A1C05}
 .sndp .it .pi{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:11px;flex:none}
 .sndp .it.on .pi{background:rgba(0,0,0,.15)}
+.sndp .it.miss{background:rgba(250,54,0,.14);color:#FFD9CC}
+.sndp .it.miss .pi{background:#FA3600;color:#fff;font-weight:800}
+.sndp .sadd{display:block;border:1.5px dashed rgba(255,255,255,.4);border-radius:10px;padding:12px;text-align:center;font-size:13px;font-weight:700;cursor:pointer;margin-top:4px;line-height:1.5}
+.sndp .sadd span{font-weight:500;font-size:11.5px;opacity:.75}
+.sndp .sadd.over{background:rgba(255,255,255,.12);border-style:solid}
 .sndp .it small{margin-left:auto;font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}
 .empty-st{grid-column:1/-1;align-self:center;text-align:center;color:var(--soft);font-size:13.5px;line-height:1.7;padding:20px}
 .empty-big{text-align:center;color:var(--soft);font-size:15px;line-height:1.9;padding:48px 16px}
@@ -303,6 +308,15 @@ table.t tbody tr:hover{background:var(--navy-s)}
 .drop-i{width:64px;height:64px;border-radius:18px;background:rgba(227,162,59,.14);display:flex;align-items:center;justify-content:center;margin-bottom:4px}
 .drop-i svg{width:30px;height:30px;stroke:var(--accent)}
 .drop-t{font-size:20px;font-weight:700;color:#fff}.drop-s{font-size:13px;color:#8E9CA3}
+/* 빈 화면: 왼쪽 수업 PPT · 오른쪽 음원 두 칸으로 나눔 */
+.drop2{position:absolute;inset:18px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+.dz{position:relative;border:2px dashed rgba(255,255,255,.2);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;cursor:pointer;color:#D5DEE2;transition:background .15s,border-color .15s}
+.dz:hover,.dz.over{background:rgba(255,255,255,.05);border-color:var(--accent)}
+.dz .no{position:absolute;left:16px;top:14px;font-weight:800;font-size:13px;color:#8E9CA3}
+.dz.ok{border-style:solid;border-color:rgba(227,162,59,.6);background:rgba(227,162,59,.08)}
+.dz .drop-i.au{background:rgba(120,180,255,.14)} .dz .drop-i.au svg{stroke:#8CC2FF}
+.dz .list{font-size:12.5px;color:#B9C6CC;max-height:30%;overflow:auto;line-height:1.6}
+.ppt.drag .frame::after{content:none}
 .ppt.drag .frame{outline:3px solid var(--accent);outline-offset:-3px}
 .ppt.drag .frame::after{content:"여기에 놓으면 PPT가 열려요";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(14,44,58,.75);color:#fff;font-size:22px;font-weight:800;z-index:5}
 .frame .loading small{display:block;margin-top:6px;font-weight:500}
@@ -530,7 +544,9 @@ function renderTV(){
   const cell=document.querySelector('.ppt');
   ['dragenter','dragover'].forEach(t=>cell.addEventListener(t,e=>{e.preventDefault();cell.classList.add('drag')}));
   ['dragleave','drop'].forEach(t=>cell.addEventListener(t,e=>{e.preventDefault();if(t==='dragleave'&&cell.contains(e.relatedTarget))return;cell.classList.remove('drag')}));
-  cell.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)uploadPPT(f)});
+  cell.addEventListener('drop',e=>{   // PPT와 mp3를 한꺼번에 끌어 넣어도 됨
+    const fs=[...e.dataTransfer.files],ppt=fs.find(f=>/\.pptx?$/i.test(f.name)),aud=fs.filter(f=>/\.(mp3|m4a|wav|aac|ogg)$/i.test(f.name));
+    if(ppt){uploadPPT(ppt,aud.length?aud:null)}else if(aud.length){const dk=DECKS[deckKey];if(SOUNDS.length||(dk&&(dk.office||dk.src)))sndAddFiles(aud);else{PEND_AUD=sortAud(aud);mountDeck()}}else if(fs[0])uploadPPT(fs[0])});
   loadMyDecks();
   $('#fsBtn').onclick=()=>{const t=$('#tv');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else t.requestFullscreen&&t.requestFullscreen().catch(()=>toast('전체 화면을 열 수 없어요',1))};
   $('#pNext').onclick=()=>{const w=deckWin();if(w){if(w.nCurSlide<w.theMetaDoc.nNumberOfSlides-1)w.switchSlide(1,false);focusDeck()}};
@@ -643,9 +659,16 @@ function openClsModal(){const mine=myClasses();const slot=$('#clsSlot');
 /* --- PPT --- */
 let audio=null,deckTimer=null,lastSlide=-1;
 // PPT 안에 들어 있는 소리를 꺼내서 따로 재생 (Office 화면 속 재생 버튼이 잘려서 안 눌리는 문제 대신)
-let SOUNDS=[],SND_OPEN=false,sndAudio=null,sndCur=-1;
+let SOUNDS=[],SND_OPEN=false,sndAudio=null,sndCur=-1,PEND_AUD=[];
+const sortAud=l=>[...l].filter(f=>/\.(mp3|m4a|wav|aac|ogg)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));   // 1, 2, …, 10 순서
+function bindDz(){
+  const dp=$('#dzPpt'),da=$('#dzAud');if(!dp)return;
+  dp.onclick=()=>$('#pptFile').click();
+  da.onclick=()=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.mp3,.m4a,.wav,.aac,.ogg,audio/*';i.onchange=()=>{PEND_AUD=sortAud(i.files);mountDeck()};i.click()};
+  [dp,da].forEach(z=>{z.addEventListener('dragover',()=>z.classList.add('over'));z.addEventListener('dragleave',()=>z.classList.remove('over'));z.addEventListener('drop',()=>z.classList.remove('over'))});
+}
 async function readSounds(file){
-  SOUNDS.forEach(x=>URL.revokeObjectURL(x.url));SOUNDS=[];sndStop();SND_OPEN=false;
+  SOUNDS.forEach(x=>x.url&&URL.revokeObjectURL(x.url));SOUNDS=[];sndStop();SND_OPEN=false;
   try{
     const z=await JSZip.loadAsync(file);
     const pres=await z.file('ppt/presentation.xml').async('string'),prel=await z.file('ppt/_rels/presentation.xml.rels').async('string');
@@ -656,19 +679,38 @@ async function readSounds(file){
       const sp='ppt/'+order[i].replace(/^\//,'').replace(/^ppt\//,''),rp=sp.replace(/slides\/(slide\d+\.xml)$/,'slides/_rels/$1.rels');
       const rf=z.file(rp);if(!rf)continue;const rx=await rf.async('string');const seen=new Set();let k=0;
       for(const m of rx.matchAll(/Target="([^"]+\.(mp3|m4a|wav|wma|aac|ogg))"/gi)){
+        // PPT 밖에 따로 있는 소리(만든 사람 컴퓨터의 D:\... 같은 주소로 연결만 된 것) → 파일 이름만 기억해 두고, 선생님이 mp3를 넣으면 연결
+        if(/^(file:|[a-z]:\\|\\\\|https?:)/i.test(m[1])){
+          let name=m[1];try{name=decodeURIComponent(name)}catch(e){}name=name.split(/[\\/]/).pop();
+          if(seen.has('L:'+name))continue;seen.add('L:'+name);
+          SOUNDS.push({slide:i+1,n:++k,url:null,link:name});continue;
+        }
         const path=('ppt/slides/'+m[1]).replace(/[^/]+\/\.\.\//g,'');if(seen.has(path))continue;seen.add(path);
         const f=z.file(path);if(!f)continue;const blob=new Blob([await f.async('arraybuffer')],{type:TYPE[m[2].toLowerCase()]||'audio/mpeg'});
         SOUNDS.push({slide:i+1,n:++k,url:URL.createObjectURL(blob)});
       }
     }
   }catch(e){}
-  const b=$('#sndBtn');if(b){b.classList.toggle('hide',!SOUNDS.length);b.textContent='🔊 '+(LANG==='en'?'Sound ':'소리 ')+(SOUNDS.length||'')}
+  sndBtnLabel();
+  if(SOUNDS.some(x=>!x.url)){SND_OPEN=true;toast(LANG==='en'?'This PPT links its sounds from outside — add the mp3 files in the Sound panel':'이 PPT는 소리 파일이 안에 없어요 · 소리 창에서 mp3 파일을 넣어주세요',1)}
   renderSnd();
+}
+function sndBtnLabel(){const b=$('#sndBtn');if(!b)return;const miss=SOUNDS.filter(x=>!x.url).length;
+  b.classList.toggle('hide',!SOUNDS.length);b.textContent='🔊 '+(LANG==='en'?'Sound ':'소리 ')+(SOUNDS.length||'')+(miss?' ⚠':'')}
+function sndAddFiles(list){ // 음원 붙이기 — AI 없이: ① 파일 이름이 같으면 그 슬라이드 ② 남은 건 소리가 비어 있는 슬라이드에 순서대로 ③ 그래도 남으면 목록 끝에 추가
+  const files=sortAud(list);if(!files.length)return;const rest=[];let hit=0;
+  for(const f of files){const want=f.name.toLowerCase(),m=SOUNDS.filter(x=>x.link&&x.link.toLowerCase()===want&&!x.url);
+    if(m.length){m.forEach(x=>{x.url=URL.createObjectURL(f)});hit++}else rest.push(f)}
+  for(const f of rest.splice(0)){const x=SOUNDS.find(y=>!y.url);if(x){x.url=URL.createObjectURL(f);x.fname=f.name;hit++}else rest.push(f)}
+  rest.forEach((f,i)=>{SOUNDS.push({slide:null,n:SOUNDS.length+1,url:URL.createObjectURL(f),fname:f.name});hit++});
+  toast(LANG==='en'?`Added ${hit} sound(s)`:`음원 ${hit}개를 붙였어요`);
+  SND_OPEN=true;sndBtnLabel();renderSnd();
 }
 function sndStop(){if(sndAudio){sndAudio.pause();sndAudio=null}sndCur=-1}
 function sndPlay(i){
   if(sndCur===i&&sndAudio&&!sndAudio.paused){sndAudio.pause();renderSnd();return}
   if(sndCur===i&&sndAudio){sndAudio.play();renderSnd();return}
+  if(!SOUNDS[i].url){$('#sndFile')&&$('#sndFile').click();return}
   sndStop();sndCur=i;sndAudio=new Audio(SOUNDS[i].url);
   sndAudio.ontimeupdate=()=>{const e=document.querySelector(`.sndp .it[data-i="${i}"] small`);if(e&&sndAudio)e.textContent=fmtT(sndAudio.currentTime)+' / '+fmtT(sndAudio.duration)};
   sndAudio.onended=()=>{sndCur=-1;sndAudio=null;renderSnd()};
@@ -681,9 +723,12 @@ function renderSnd(){
   const b=$('#sndBtn').getBoundingClientRect();
   slot.innerHTML=`<div class="sndp" data-noi18n style="left:${Math.max(8,Math.min(innerWidth-308,b.left+b.width/2-150))}px;bottom:${innerHeight-b.top+8}px">
     <h4>${LANG==='en'?'Sounds in this PPT · tap to play / stop':'PPT 속 소리 · 누르면 재생 / 다시 누르면 멈춤'}<button id="sndX" aria-label="닫기">✕</button></h4>
-    ${SOUNDS.map((x,i)=>{const on=i===sndCur&&sndAudio&&!sndAudio.paused;return `<button class="it${on?' on':''}" data-i="${i}"><span class="pi">${on?'❚❚':'▶'}</span>${LANG==='en'?'Slide '+x.slide:x.slide+'번 슬라이드'}${SOUNDS.filter(y=>y.slide===x.slide).length>1?' · '+x.n:''}<small>${i===sndCur&&sndAudio?fmtT(sndAudio.currentTime)+' / '+fmtT(sndAudio.duration):''}</small></button>`}).join('')}</div>`;
+    ${SOUNDS.map((x,i)=>{const on=i===sndCur&&sndAudio&&!sndAudio.paused;return `<button class="it${on?' on':''}${x.url?'':' miss'}" data-i="${i}"><span class="pi">${!x.url?'!':on?'❚❚':'▶'}</span>${x.slide==null?(LANG==='en'?'Sound ':'음원 ')+(SOUNDS.filter(y=>y.slide==null).indexOf(x)+1)+' · '+esc(x.fname||''):(LANG==='en'?'Slide '+x.slide:x.slide+'번 슬라이드')+(SOUNDS.filter(y=>y.slide===x.slide).length>1?' · '+x.n:'')}<small>${!x.url?esc(x.link)+(LANG==='en'?' needed':' 필요'):i===sndCur&&sndAudio?fmtT(sndAudio.currentTime)+' / '+fmtT(sndAudio.duration):''}</small></button>`}).join('')}
+    ${true?`<label class="sadd" id="sndDrop">${LANG==='en'?'Add mp3 files · drop or tap to choose<br><span>Attached in order 1, 2, 3… to slides missing sound</span>':'음원(mp3) 더 넣기 · 끌어 넣거나 눌러서 고르기<br><span>1, 2, 3… 순서대로 소리가 빈 슬라이드에 붙어요</span>'}<input type="file" id="sndFile" accept=".mp3,.m4a,.wav,.aac,.ogg,audio/*" multiple hidden></label>`:''}</div>`;
   $('#sndX').onclick=()=>{SND_OPEN=false;renderSnd()};
   slot.querySelectorAll('.it').forEach(b=>b.onclick=()=>sndPlay(+b.dataset.i));
+  const fi=$('#sndFile');if(fi)fi.onchange=()=>{sndAddFiles(fi.files);fi.value=''};
+  const dz=$('#sndDrop');if(dz){dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');sndAddFiles(e.dataTransfer.files)}}
 }
 function deckWin(){const f=$('#deck');try{return f&&f.contentWindow&&f.contentWindow.aSlideShow?f.contentWindow:null}catch(e){return null}}
 // 마우스 휠로 슬라이드가 넘어가지 않게 막기
@@ -713,11 +758,11 @@ async function clearMyTemp(keep){
 }
 async function loadMyDecks(){clearMyTemp()}
 let curTemp=null;
-async function uploadPPT(file){
+async function uploadPPT(file,audios){
   if(!/\.(pptx|ppt|ppsx|pps)$/i.test(file.name)){toast('PPT 파일(.pptx)만 올릴 수 있어요',1);return}
   if(!sb){toast('업로드 도구를 불러오지 못했어요. 새로고침 해주세요',1);return}
   if(file.size>50*1024*1024){toast('50MB 이하 PPT만 올릴 수 있어요',1);return}
-  readSounds(file);
+  readSounds(file).then(()=>{const a=(audios&&audios.length)?audios:PEND_AUD;PEND_AUD=[];if(a.length)sndAddFiles(a)});
   const fr=$('#frame');fr.innerHTML=`<div class="loading">PPT 올리는 중… <small style="opacity:.7">${esc(file.name)}</small></div>`;
   const ext=file.name.split('.').pop().toLowerCase();
   const path=`${ME.id}/${Date.now()}.${ext}`;
@@ -737,7 +782,12 @@ function mountDeck(){
   if(D.office){
     fr.innerHTML=`<iframe id="office" src="${OFFICE(D.office)}" title="PPT" allowfullscreen></iframe><div class="loading" id="loading">PPT 여는 중… (처음엔 몇 초 걸려요)</div>`;
     $('#office').onload=()=>{const l=$('#loading');if(l)l.remove();sizeStuds()};sizeStuds();return}
-  if(!D.src){fr.innerHTML=`<div class="drop"><div class="drop-i"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></div><div class="drop-t">PPT 파일을 여기에 끌어다 놓으세요</div><div class="drop-s">.pptx 파일 · 또는 아래 [PPT 열기] · 저장되지 않아요</div></div>`;sizeStuds();return}
+  if(!D.src){fr.innerHTML=`<div class="drop2">
+    <div class="dz" id="dzPpt"><span class="no">①</span><div class="drop-i"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></div><div class="drop-t">수업 PPT</div><div class="drop-s">.pptx 파일을 끌어다 놓거나 눌러서 고르기 · 저장되지 않아요</div></div>
+    <div class="dz${PEND_AUD.length?' ok':''}" id="dzAud"><span class="no">②</span><div class="drop-i au"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <div class="drop-t">음원 <span style="font-weight:600;font-size:.7em;opacity:.7">(선택)</span></div><div class="drop-s">${PEND_AUD.length?`넣은 파일 ${PEND_AUD.length}개 · PPT를 열면 순서대로 슬라이드에 붙어요`:'있을 때만 넣어요 · 몇 개든 상관없어요 · 1, 2, 3… 순서대로 붙어요'}</div>
+      ${PEND_AUD.length?`<div class="list">${PEND_AUD.map(f=>esc(f.name)).join(' · ')}</div>`:''}</div></div>`;
+    bindDz();sizeStuds();return}
   fr.innerHTML=`<iframe id="deck" src="${D.src}" title="PPT"></iframe><button class="snd" id="snd" hidden aria-label="소리 재생"></button><div class="loading" id="loading">PPT 불러오는 중…</div>`;
   $('#deck').onload=()=>{const l=$('#loading');if(l)l.remove();noWheel();sizeStuds();focusDeck()};
   $('#snd').onclick=()=>{const i=lastSlide,src=D.sound&&D.sound[i];if(!src)return;
@@ -1135,7 +1185,7 @@ const I18N=[
  ['선생님 · 담임 반 + 같이 가르치는 반','· Homeroom + co-taught classes'],['내가 담임인 반','My homeroom classes'],['같이 가르치는 반','Co-taught classes'],['같이 가르치는 선생님','Co-teachers'],['(고른 선생님에게만 이 반이 보여요)','(only selected teachers can see this class)'],['· 기록은 관리 페이지에 합쳐서 보여요','· records are combined on the Records page'],['다른 선생님 반','Other teachers’ classes'],['· 같이 기록하면 관리 페이지에 합쳐서 보여요','· everyone’s records are combined on the Records page'],['(내 반)','(mine)'],['내 반','My classes'],['삭제?','Delete?'],['반 삭제','Delete class'],['원장님 · 전체 반','Director · All classes'],['수업 화면','Class Screen'],
  // 수업 화면
  ['반 고르기 · 만들기','Choose · Create class'],['반 고르기','Choose class'],['⇄ 좌우','⇄ Swap'],['⏱ 타이머','⏱ Timer'],['📂 PPT 열기','📂 Open PPT'],['PPT 열기','Open PPT'],['⛶ 전체 화면','⛶ Full screen'],['전체 화면','Full screen'],
- ['수업 PPT 파일을 여기에 끌어다 놓으세요','Drag the class PPT file here'],['파일을 여기에 끌어다 놓으세요','Drag a file here'],['저장되지 않아요','Not saved'],['파일 · 또는 아래','file · or'],
+ ['수업 PPT 파일을 여기에 끌어다 놓으세요','Drag the class PPT file here'],['.pptx 파일을 끌어다 놓거나 눌러서 고르기 · 저장되지 않아요','Drop a .pptx file or tap to choose · not saved'],['있을 때만 넣어요 · 몇 개든 상관없어요 · 1, 2, 3… 순서대로 붙어요','Only if the lesson has audio · any number · attached in order 1, 2, 3…'],['(선택)','(optional)'],['PPT를 열면 순서대로 슬라이드에 붙어요','They attach to the slides in order when the PPT opens'],['수업 PPT','Class PPT'],['파일을 여기에 끌어다 놓으세요','Drag a file here'],['저장되지 않아요','Not saved'],['파일 · 또는 아래','file · or'],
  ['여는 중… (처음엔 몇 초 걸려요)','Opening… (may take a few seconds)'],['올리는 중','Uploading'],['불러오는 중…','Loading…'],['불러오는 중','Loading'],
  ['학생 칸 왼쪽/오른쪽 바꾸기','Swap student panel side'],['타이머','Timer'],['이전 페이지','Previous page'],['다음 페이지','Next page'],
  ['학생 명단이 비어 있어요','No students in this class'],['아직 등록된 반이 없어요','No classes yet'],
