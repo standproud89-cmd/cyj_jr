@@ -263,6 +263,17 @@ table.t tbody tr:hover{background:var(--navy-s)}
 .ctl select{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:5px 8px;font-weight:600;font-size:12px;font-family:inherit;max-width:280px;margin-left:auto;min-width:0}
 .ctl select option{color:var(--ink)}
 .ctl .fs{width:auto;padding:0 12px;font-weight:700;font-size:12.5px}
+.ctl .fs.hide{display:none}
+/* PPT 안 소리 목록 (Office 화면 속 재생 버튼이 잘려서 따로 재생) */
+.sndp{position:fixed;z-index:40;background:#1B2328;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.45);padding:10px;width:300px;max-height:60vh;overflow:auto}
+.sndp h4{margin:2px 6px 8px;font-size:13px;font-weight:700;color:#D5DEE2;display:flex;justify-content:space-between;align-items:center}
+.sndp h4 button{border:0;background:none;color:#D5DEE2;font-size:16px;cursor:pointer}
+.sndp .it{display:flex;align-items:center;gap:10px;width:100%;border:0;background:rgba(255,255,255,.06);color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:6px;cursor:pointer;font:inherit;font-weight:600;font-size:14px;text-align:left}
+.sndp .it:hover{background:rgba(255,255,255,.14)}
+.sndp .it.on{background:var(--accent);color:#2A1C05}
+.sndp .it .pi{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:11px;flex:none}
+.sndp .it.on .pi{background:rgba(0,0,0,.15)}
+.sndp .it small{margin-left:auto;font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}
 .empty-st{grid-column:1/-1;align-self:center;text-align:center;color:var(--soft);font-size:13.5px;line-height:1.7;padding:20px}
 .empty-big{text-align:center;color:var(--soft);font-size:15px;line-height:1.9;padding:48px 16px}
 .empty.err,.empty-big.err{color:var(--minus)}
@@ -498,6 +509,7 @@ function renderTV(){
           <span style="margin-left:auto"></span>
           <button id="swapBtn" class="fs" title="학생 칸 왼쪽/오른쪽 바꾸기">⇄ 좌우</button>
           <button id="tmrBtn" class="fs${TMR.open?' on-t':''}" title="타이머">⏱ 타이머</button>
+          <button id="sndBtn" class="fs${SOUNDS.length?'':' hide'}" title="PPT 안의 소리 재생" data-noi18n>🔊 ${LANG==='en'?'Sound':'소리'} ${SOUNDS.length||''}</button>
           <button id="openBtn" class="fs" title="PPT 파일 열기">📂 PPT 열기</button><input type="file" id="pptFile" accept=".pptx,.ppt,.ppsx,.pps" hidden>
           <button id="fsBtn" class="fs" title="TV 전체 화면">⛶ 전체 화면</button>
         </div>
@@ -506,6 +518,7 @@ function renderTV(){
     </div>
     <div id="modalSlot"></div>
     <div id="tmrSlot"></div>
+    <div id="sndSlot"></div>
     <div id="clsSlot"></div>
   </div>
 `;
@@ -523,6 +536,7 @@ function renderTV(){
   $('#pNext').onclick=()=>{const w=deckWin();if(w){if(w.nCurSlide<w.theMetaDoc.nNumberOfSlides-1)w.switchSlide(1,false);focusDeck()}};
   $('#pPrev').onclick=()=>{const w=deckWin();if(w){if(w.nCurSlide>0)w.switchSlide(-1,false);focusDeck()}};
   $('#swapBtn').onclick=()=>setSwap(!getSwap());
+  $('#sndBtn').onclick=()=>{SND_OPEN=!SND_OPEN;renderSnd()};renderSnd();
   mountDeck();bindTV();sizeStuds();
   if(!LOGS[tvCls])loadLogs(tvCls).then(()=>{$('#studs').innerHTML=studCards();bindTV()}).catch(err=>toast('기록을 불러오지 못했어요: '+err.message,1));
 }
@@ -628,6 +642,49 @@ function openClsModal(){const mine=myClasses();const slot=$('#clsSlot');
 }
 /* --- PPT --- */
 let audio=null,deckTimer=null,lastSlide=-1;
+// PPT 안에 들어 있는 소리를 꺼내서 따로 재생 (Office 화면 속 재생 버튼이 잘려서 안 눌리는 문제 대신)
+let SOUNDS=[],SND_OPEN=false,sndAudio=null,sndCur=-1;
+async function readSounds(file){
+  SOUNDS.forEach(x=>URL.revokeObjectURL(x.url));SOUNDS=[];sndStop();SND_OPEN=false;
+  try{
+    const z=await JSZip.loadAsync(file);
+    const pres=await z.file('ppt/presentation.xml').async('string'),prel=await z.file('ppt/_rels/presentation.xml.rels').async('string');
+    const rmap={};for(const m of prel.matchAll(/<Relationship\b[^>]*>/g)){const id=(m[0].match(/Id="([^"]+)"/)||[])[1],t=(m[0].match(/Target="([^"]+)"/)||[])[1];if(id)rmap[id]=t}
+    const order=[...pres.matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/g)].map(m=>rmap[m[1]]).filter(Boolean);
+    const TYPE={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',wma:'audio/x-ms-wma',aac:'audio/aac',ogg:'audio/ogg'};
+    for(let i=0;i<order.length;i++){
+      const sp='ppt/'+order[i].replace(/^\//,'').replace(/^ppt\//,''),rp=sp.replace(/slides\/(slide\d+\.xml)$/,'slides/_rels/$1.rels');
+      const rf=z.file(rp);if(!rf)continue;const rx=await rf.async('string');const seen=new Set();let k=0;
+      for(const m of rx.matchAll(/Target="([^"]+\.(mp3|m4a|wav|wma|aac|ogg))"/gi)){
+        const path=('ppt/slides/'+m[1]).replace(/[^/]+\/\.\.\//g,'');if(seen.has(path))continue;seen.add(path);
+        const f=z.file(path);if(!f)continue;const blob=new Blob([await f.async('arraybuffer')],{type:TYPE[m[2].toLowerCase()]||'audio/mpeg'});
+        SOUNDS.push({slide:i+1,n:++k,url:URL.createObjectURL(blob)});
+      }
+    }
+  }catch(e){}
+  const b=$('#sndBtn');if(b){b.classList.toggle('hide',!SOUNDS.length);b.textContent='🔊 '+(LANG==='en'?'Sound ':'소리 ')+(SOUNDS.length||'')}
+  renderSnd();
+}
+function sndStop(){if(sndAudio){sndAudio.pause();sndAudio=null}sndCur=-1}
+function sndPlay(i){
+  if(sndCur===i&&sndAudio&&!sndAudio.paused){sndAudio.pause();renderSnd();return}
+  if(sndCur===i&&sndAudio){sndAudio.play();renderSnd();return}
+  sndStop();sndCur=i;sndAudio=new Audio(SOUNDS[i].url);
+  sndAudio.ontimeupdate=()=>{const e=document.querySelector(`.sndp .it[data-i="${i}"] small`);if(e&&sndAudio)e.textContent=fmtT(sndAudio.currentTime)+' / '+fmtT(sndAudio.duration)};
+  sndAudio.onended=()=>{sndCur=-1;sndAudio=null;renderSnd()};
+  sndAudio.play().catch(()=>toast('소리를 재생하지 못했어요',1));renderSnd();
+}
+const fmtT=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'-:--';
+function renderSnd(){
+  const slot=$('#sndSlot');if(!slot)return;
+  if(!SND_OPEN||!SOUNDS.length){slot.innerHTML='';return}
+  const b=$('#sndBtn').getBoundingClientRect();
+  slot.innerHTML=`<div class="sndp" data-noi18n style="left:${Math.max(8,Math.min(innerWidth-308,b.left+b.width/2-150))}px;bottom:${innerHeight-b.top+8}px">
+    <h4>${LANG==='en'?'Sounds in this PPT · tap to play / stop':'PPT 속 소리 · 누르면 재생 / 다시 누르면 멈춤'}<button id="sndX" aria-label="닫기">✕</button></h4>
+    ${SOUNDS.map((x,i)=>{const on=i===sndCur&&sndAudio&&!sndAudio.paused;return `<button class="it${on?' on':''}" data-i="${i}"><span class="pi">${on?'❚❚':'▶'}</span>${LANG==='en'?'Slide '+x.slide:x.slide+'번 슬라이드'}${SOUNDS.filter(y=>y.slide===x.slide).length>1?' · '+x.n:''}<small>${i===sndCur&&sndAudio?fmtT(sndAudio.currentTime)+' / '+fmtT(sndAudio.duration):''}</small></button>`}).join('')}</div>`;
+  $('#sndX').onclick=()=>{SND_OPEN=false;renderSnd()};
+  slot.querySelectorAll('.it').forEach(b=>b.onclick=()=>sndPlay(+b.dataset.i));
+}
 function deckWin(){const f=$('#deck');try{return f&&f.contentWindow&&f.contentWindow.aSlideShow?f.contentWindow:null}catch(e){return null}}
 // 마우스 휠로 슬라이드가 넘어가지 않게 막기
 function noWheel(){const f=$('#deck');try{const w=f.contentWindow;
@@ -660,6 +717,7 @@ async function uploadPPT(file){
   if(!/\.(pptx|ppt|ppsx|pps)$/i.test(file.name)){toast('PPT 파일(.pptx)만 올릴 수 있어요',1);return}
   if(!sb){toast('업로드 도구를 불러오지 못했어요. 새로고침 해주세요',1);return}
   if(file.size>50*1024*1024){toast('50MB 이하 PPT만 올릴 수 있어요',1);return}
+  readSounds(file);
   const fr=$('#frame');fr.innerHTML=`<div class="loading">PPT 올리는 중… <small style="opacity:.7">${esc(file.name)}</small></div>`;
   const ext=file.name.split('.').pop().toLowerCase();
   const path=`${ME.id}/${Date.now()}.${ext}`;
