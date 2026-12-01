@@ -172,6 +172,11 @@
   .toast.show{ opacity:1; } .toast.bad{ background:#C0262D; }
   /* v2: 언어 · 완료/미완료 · 휴가 · 명단 */
   .seg.lang{ margin-left:8px; } .seg.lang button{ padding:.35em .8em; font-size:12px; }
+  .st.ok{ background:var(--cc,var(--yel)); }
+  .st .cn{ font-style:normal; font-family:var(--en); font-weight:800; font-size:.92em; margin-right:5px; padding-right:5px; border-right:1.5px solid rgba(26,23,23,.35); }
+  .st.miss .cn{ border-color:rgba(255,255,255,.6); }
+  .ri{ border-left:7px solid var(--cc,var(--yel)) !important; }
+  .lg i.cl{ background:linear-gradient(90deg,#FFE08A 0 33%,#B9DCF7 33% 66%,#FFC4E1 66%); }
   .st.done{ background:var(--gray); border-color:var(--gray2); color:var(--soft); font-family:var(--en); }
   .st.miss{ background:var(--red); color:#fff; } .st.miss small{ color:#fff; }
   .day.vac{ background:repeating-linear-gradient(135deg,#F3F1EC 0 7px,#E9E6E0 7px 14px); }
@@ -183,7 +188,10 @@
   .stp.req{ background:#fff; border-style:dashed; } .stp.done{ background:var(--gray); } .stp.miss{ background:var(--red); color:#fff; }
   .stbar{ display:flex; gap:8px; align-items:center; justify-content:flex-end; flex-wrap:wrap; background:#fff; border:1.5px solid var(--blk); border-radius:12px; padding:8px 10px; }
   .stbar span{ margin-right:auto; font-size:12.5px; font-weight:700; color:var(--soft); }
-  .sidetab{ margin-left:0; align-self:stretch; display:grid !important; grid-template-columns:1fr 1fr; }
+  .side > *{ flex-shrink:0; }
+  .sidetab{ margin-left:0; align-self:stretch; display:grid !important; grid-template-columns:1fr 1fr; position:sticky; top:0; z-index:3; min-height:34px; box-shadow:0 -12px 0 var(--paper); }
+  .sidetab button{ padding:.55em 1em; }
+  .side > .stu{ flex:1 1 auto; min-height:240px; }
   .stu{ flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:12px 12px 10px; }
   .stu[hidden],#infoBox[hidden]{ display:none !important; }
   #stuHead{ display:flex; flex-direction:column; gap:8px; }
@@ -298,6 +306,11 @@ const dayMode=(tid,ds)=>{if(HOLIDAYS[ds]||vacOf(tid,ds))return 'no';if(!isNat(ti
   if(ME.role==='director'||ME.id===tid||!v||v==='ALL'||v===ME.id)return 'edit';return isNat(ME.id)?'no':'req'};
 const dayOk=(tid,ds)=>dayMode(tid,ds)==='edit';
 const apprOf=s=>s.appr||s.tid;
+// 반별 색 (같은 반은 어디서나 같은 색 · 빨강=미완료, 회색=완료와 겹치지 않게)
+const CPAL=['#FFE08A','#A9D2F5','#FFB8DA','#BDE8A8','#D4C2F5','#FFC69E','#A6E3DA','#E3EE9A','#C9D3E6','#F5D6A8','#E8B8F0','#B8EBC8'];
+let CLSIDX={};   // 반 이름 → 색 번호 (전체 반을 가나다순으로 정렬해 붙여서 모든 선생님 화면에서 같은 색)
+const buildCls=()=>{const all=[...new Set([...SLOTS.map(x=>x.cls),...ROSTER.map(x=>x.cls)].map(c=>String(c||'').trim().toUpperCase()).filter(Boolean))].sort();CLSIDX={};all.forEach((c,i)=>CLSIDX[c]=i)};
+const clsColor=c=>{c=String(c||'').trim().toUpperCase();if(!c)return '#FFE08A';const i=CLSIDX[c];return i==null?'#FFE08A':CPAL[i%CPAL.length]};
 const lvFromCls=c=>{const m=String(c).toUpperCase().match(/\)\s*([ING])\s*([1-4])/)||String(c).toUpperCase().match(/\b([ING])([1-4])\b/);return m?m[1]+m[2]:''};
 const fmtD=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()} (${L('일월화수목금토'[d.getDay()],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()])})`};
 
@@ -315,7 +328,7 @@ async function load(){
     SLOTS=(j.slots||[]).map(nSlot);
     const miss=JUST.filter(a=>!SLOTS.some(x=>x.id===a.id));if(miss.length){SLOTS.push(...miss);toast(L(`방금 넣은 ${miss.length}개가 시트 목록에 아직 안 보여요 · 잠시 뒤 새로고침해 주세요`,`${miss.length} new item(s) are not in the sheet list yet · please refresh in a moment`),1)}JUST=[];
     SCRIPTS={};(j.scripts||[]).forEach(s=>SCRIPTS[s.key]=s);
-    ROSTER=j.roster||[];BLOCKS=(j.blocks||[]).map(b=>({...b,from:nDate(b.from),to:nDate(b.to)}))}
+    ROSTER=j.roster||[];buildCls();BLOCKS=(j.blocks||[]).map(b=>({...b,from:nDate(b.from),to:nDate(b.to)}))}
   catch(e){toast(L('불러오지 못했어요: ','Could not load: ')+e.message,1)}
 }
 async function post(body){
@@ -359,9 +372,9 @@ function render(){
       html+=`<div class="day${shut?' hol':''}${vac?' vac':''}${own&&!vac?' kd':''}${nv==='ALL'&&!vac?' ad':''}${ds===today?' today':''}${md!=='no'?' can':''}${!shut&&md==='no'?' lock':''}${md==='req'?' rqd':''}" data-d="${ds}" ${own?`style="--kc:${KCOL[own]}"`:''}><div class="dh"><span>${d.getDate()}</span>${tag}</div>`;
       if(!shut)html+=TIMES[wd].map(t=>{const s=SLOTS.find(x=>x.tid===SEL&&x.date===ds&&x.time===t);
         if(!s)return `<div class="sl"><span class="t">${t}</span><div class="e" data-e="${ds}|${t}"></div></div>`;
-        const lab=s.st==='done'?L('완료 ✓','Done ✓'):`${esc(LANG==='en'?(s.en||s.ko):(s.en||s.ko))}<small>${esc(s.ko&&s.en?(LANG==='en'?'':s.ko):'')}</small>`;
+        const lab=s.st==='done'?L('완료 ✓','Done ✓'):`${s.cls?`<i class="cn">${esc(s.cls)}</i>`:''}${esc(s.en||s.ko)}<small>${esc(s.ko&&s.en&&LANG!=='en'?s.ko:'')}</small>`;
         const drag=ed&&(s.st==='ok'||s.st==='miss');
-        return `<div class="sl"><span class="t">${t}</span><div class="st ${s.st}" data-s="${esc(s.id)}" ${drag?'draggable="true"':''} title="${s.st==='done'?'':esc(s.cls+' '+s.ko+' '+s.en)}">${lab}</div></div>`}).join('');
+        return `<div class="sl"><span class="t">${t}</span><div class="st ${s.st}" style="--cc:${clsColor(s.cls)}" data-s="${esc(s.id)}" ${drag?'draggable="true"':''} title="${s.st==='done'?'':esc(s.cls+' '+s.ko+' '+s.en)}">${lab}</div></div>`}).join('');
       html+=`</div>`}
     html+=`</div>`}
   $('#cal').innerHTML=html;fitRows();
@@ -411,7 +424,7 @@ function renderStuList(){
   const all=myRoster(),q=RQ.trim().toLowerCase();
   const f=all.filter(r=>(!RSPK||r.spk===RSPK)&&(!q||(r.ko+' '+r.en+' '+r.cls).toLowerCase().includes(q)));
   const wait=f.filter(r=>!placedOf(r).length),done=f.filter(r=>placedOf(r).length);
-  const item=(r,pl)=>`<div class="ri${pl?' placed':''}" data-r="${esc(r.id)}" draggable="true" title="${L('끌어서 달력 빈칸에 놓기','Drag onto an empty slot')}">
+  const item=(r,pl)=>`<div class="ri${pl?' placed':''}" style="--cc:${clsColor(r.cls)}" data-r="${esc(r.id)}" draggable="true" title="${L('끌어서 달력 빈칸에 놓기','Drag onto an empty slot')}">
       <div class="rn"><b>${esc(LANG==='en'?(r.en||r.ko):(r.ko||r.en))}</b> <span>${esc(LANG==='en'?(r.en?r.ko:''):(r.ko?r.en:''))}</span></div>
       <div class="rm">${esc(r.cls)}${r.spk?` · <em>${esc(r.spk)}</em>`:''}${pl?` · ✓ ${tn(pl.tid)} ${fmtD(pl.date)} ${pl.time}`:''}</div></div>`;
   $('#stuList').innerHTML=!all.length?`<div class="sempty">${L('엑셀로 학생 명단을 올리면 여기에 쌓여요.<br>학생을 끌어서 왼쪽 달력 빈칸에 놓으면 들어가요 (다음 달도 자동).<br><br>순서: 스피킹탑 담당 · 반명 · 학생 이름(한글 영어) · 학생 폰 · 엄마 폰 · 아빠 폰<br>템플릿을 받아서 채워 주세요.','Upload your student list (Excel) and it stays here.<br>Drag a student onto an empty slot on the calendar to book them (next months too).<br><br>Columns: SPK TOP teacher · Class · Student name (Korean English) · Student phone · Mom phone · Dad phone<br>Download the template and fill it in.')}</div>`
@@ -429,7 +442,7 @@ function renderLegend(){
   const natLg=isNat(SEL)?(()=>{const m=NAT_DAYS[SEL]||{},by={};Object.entries(m).forEach(([d,v])=>{if(d.slice(0,7)===ym&&v!=='OFF')(by[v]=by[v]||[]).push(+d.slice(8))});
     const row=(k,lab,st)=>by[k]?`<div class="nl${k===ME.id?' mine':''}"><i style="${st}"></i><b>${lab}</b><span>${by[k].join(', ')}${L('일','')}</span></div>`:'';
     return `<div class="nlg"><div class="nlh">${L(`${tn(SEL)} 선생님 달력 · 이달 담당`,`${tn(SEL)}'s calendar · days this month`)}</div>${KOR.map(([id,n])=>row(id,n,`background:${KCOL[id]}`)).join('')}${row('ALL','Open to all','background:#fff;border-style:dashed')}</div>`})():'';
-  $('#lg').innerHTML=natLg+`<div><i></i>${L('예정된 학생 · 누르면 전화번호·노트·완료','Booked · click for phone, note, done')}</div><div><i class="rq"></i>${L('신청 중 (승인 기다림)','Requested (waiting for approval)')}</div>
+  $('#lg').innerHTML=natLg+`<div><i class="cl"></i>${L('예정된 학생 · 반마다 색이 달라요 · 누르면 전화번호·노트·완료','Booked · one color per class · click for phone, note, done')}</div><div><i class="rq"></i>${L('신청 중 (승인 기다림)','Requested (waiting for approval)')}</div>
     <div><i class="dn"></i>${L('완료','Done')}</div><div><i class="ms"></i>${L('미완료 · 끌어서 다른 시간으로','Missed · drag to reschedule')}</div><div><i class="vc"></i>${L('휴가로 막은 날','Vacation (blocked)')}</div>
     <div style="margin-top:6px">${L('· 다른 한국인 선생님 빈칸에는 <b>신청</b> → 그 선생님이 승인<br>· 원어민 달력: <b>내 날</b>·<b>Open to all</b>·담당 없는 날은 바로, <b>다른 선생님 날</b>은 신청 → 그 날 담당 한국인 선생님이 승인<br>· 스크립트는 Tina · Hazel · Ryan 선생님이 고쳐요',
       '· On another Korean teacher\'s page you send a <b>request</b> → they approve<br>· Native calendars: <b>your days</b>, <b>Open to all</b> and untagged days are added right away; <b>another teacher\'s day</b> → request → that Korean teacher approves<br>· Tina, Hazel and Ryan edit the scripts')}</div>`;
