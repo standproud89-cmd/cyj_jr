@@ -50,8 +50,11 @@ async function ensureTabs(token) {
   }
 }
 async function read(token, tab) {
-  const d = await call(`${base()}/values/${encodeURIComponent(`${tab}!A2:${COLS[tab]}`)}`, token);
-  return d.values || [];
+  const d = await call(`${base()}/values/${encodeURIComponent(`${tab}!A2:Z`)}`, token);
+  const rows = d.values || [];
+  if (tab !== SLOTS) return rows;
+  // 일정ID(S…-숫자)가 A열이 아닌 곳에 있으면(열이 밀려 저장된 줄) 제자리로 당겨 읽기
+  return rows.map((r) => { const k = r.findIndex((v) => /^S[a-z0-9]+-\d+$/.test(String(v || ''))); return k > 0 ? r.slice(k) : r; });
 }
 async function putRow(token, tab, idx, vals) {   // idx: 0부터 (2행부터 시작)
   await call(`${base()}/values/${encodeURIComponent(`${tab}!A${idx + 2}:${COLS[tab]}${idx + 2}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [vals] }) });
@@ -59,9 +62,14 @@ async function putRow(token, tab, idx, vals) {   // idx: 0부터 (2행부터 시
 async function clearRow(token, tab, idx) {
   await call(`${base()}/values/${encodeURIComponent(`${tab}!A${idx + 2}:${COLS[tab]}${idx + 2}`)}:clear`, token, { method: 'POST', body: '{}' });
 }
-async function append(token, tab, rows) {
+async function append(token, tab, rows) {   // 구글 append는 표를 잘못 짚으면 엉뚱한 열에 써요 → 마지막 줄 다음 칸을 직접 지정해서 씀
   if (!rows.length) return;
-  await call(`${base()}/values/${encodeURIComponent(`${tab}!A:${COLS[tab]}`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, token, { method: 'POST', body: JSON.stringify({ values: rows }) });
+  const d = await call(`${base()}/values/${encodeURIComponent(`${tab}!A1:Z`)}`, token);
+  const all = d.values || [];
+  let last = all.length; while (last > 0 && !(all[last - 1] || []).some((v) => String(v || '').trim())) last--;
+  const start = Math.max(last, 1) + 1;   // 1행은 머리글
+  const end = start + rows.length - 1;
+  await call(`${base()}/values/${encodeURIComponent(`${tab}!A${start}:${COLS[tab]}${end}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: rows }) });
 }
 const s = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
 const now = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
@@ -69,6 +77,8 @@ function normDate(v) {
   const t = String(v == null ? '' : v).trim();
   let m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
   if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = t.match(/^(\d{1,2})\D+(\d{1,2})\D+(\d{4})/);
+  if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
   if (/^\d{5}(\.\d+)?$/.test(t)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+t) * 864e5); return d.toISOString().slice(0, 10); }
   return t;
 }
@@ -104,6 +114,13 @@ module.exports = async (req, res) => {
     if (!SHEET_ID) throw new Error('GOOGLE_SHEET_ID 환경변수가 없어요');
     const token = await getAccessToken();
     await ensureTabs(token);
+    if (req.method === 'GET' && req.query && req.query.diag) {   // 점검용: 시트가 어떻게 읽히는지 (전화번호 가림)
+      const raw = await call(`${base()}/values/${encodeURIComponent(`${SLOTS}!A1:Z8`)}`, token);
+      const sl = await read(token, SLOTS);
+      return res.status(200).json({ rowsRead: sl.length, withId: sl.filter((r) => r[0]).length,
+        raw: (raw.values || []).map((r) => r.map((v, i) => (i === 8 && /\d{3}/.test(v) ? '***' : v))),
+        parsed: sl.filter((r) => r[0]).slice(0, 5).map(toSlot).map((x) => ({ id: x.id, tid: x.tid, date: x.date, time: x.time, st: x.st })) });
+    }
     if (req.method === 'GET') {
       const [sl, sc] = await Promise.all([read(token, SLOTS), read(token, SCRIPTS)]);
       return res.status(200).json({

@@ -254,7 +254,7 @@ async function readApi(r){const t=await r.text();let j=null;try{j=JSON.parse(t)}
   if(!j)throw new Error(r.status===404?'서버 파일(api/spktop.js)이 아직 배포되지 않았어요':`서버 오류 (${r.status})`);
   if(!r.ok)throw new Error(j.error||`서버 오류 (${r.status})`);return j}
 // 시트에서 온 날짜·시간 모양 맞추기 (07:50 → 7:50, 2026. 12. 1 → 2026-12-01)
-const nDate=v=>{const t=String(v??'').trim(),m=t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:t};
+const nDate=v=>{const t=String(v??'').trim();let m=t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=t.match(/^(\d{1,2})\D+(\d{1,2})\D+(\d{4})/);return m?`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`:t};
 const nTime=v=>{const t=String(v??'').trim(),m=t.match(/(\d{1,2}):(\d{2})/);return m?`${+m[1]}:${m[2]}`:t};
 const nSlot=x=>({...x,date:nDate(x.date),time:nTime(x.time)});
 let JUST=[];   // 방금 넣은 일정 (목록이 늦게 와도 바로 보이게)
@@ -299,6 +299,8 @@ function render(){
       html+=`</div>`}
     html+=`</div>`}
   $('#cal').innerHTML=html;fitRows();
+  const lost=SLOTS.filter(x=>x.tid===SEL&&!(/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&(TIMES[parse(x.date).getDay()]||[]).includes(x.time)));
+  if(lost.length)toast(`${NAME[SEL]} 선생님 일정 ${lost.length}개가 날짜·시간 모양이 달라 달력에 못 그렸어요 (예: ${lost[0].date} ${lost[0].time})`,1);
   document.querySelectorAll('.can [data-e]').forEach(e=>{const [d,t]=e.dataset.e.split('|');e.onclick=()=>openAdd(d,t);
     if(ed&&dayOk(SEL,d)){e.ondragover=v=>{if(DRAG){v.preventDefault();e.classList.add('over')}};e.ondragleave=()=>e.classList.remove('over');e.ondrop=v=>{v.preventDefault();e.classList.remove('over');moveTo(DRAG,d,t)}}});
   document.querySelectorAll('[data-s]').forEach(e=>{e.onclick=()=>openInfo(e.dataset.s);
