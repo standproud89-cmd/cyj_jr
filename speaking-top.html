@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정이조 주니어 | Speaking Top</title>
+<script>if(!sessionStorage.getItem('staff_id'))location.href='coupon-hub.html';</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap">
+<style>
+  /* 정이조 CI 톤 — For Staff 대문과 같은 값 */
+  :root{
+    --red:#FA3600; --mag:#F0008A; --yel:#FBB800; --blu:#0076CF; --blk:#1A1717;
+    --paper:#F6F5F2; --soft:#6E6A64; --gray:#E4E1DB; --gray2:#B9B4AC; --line:#D9D5CE;
+    --en:'Outfit','Pretendard',sans-serif;
+    --u:min(1vw,1.7vh);
+  }
+  *{ box-sizing:border-box; } [hidden]{ display:none !important; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{ font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif; background:var(--paper); color:var(--blk);
+    height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+  button,input,select,textarea{ font-family:inherit; color:inherit; }
+
+  /* 위쪽 줄 */
+  .topbar{ display:flex; align-items:center; gap:14px; padding:12px calc(var(--u)*3) 8px; flex-wrap:wrap; }
+  .pill{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; cursor:pointer; background:transparent;
+    font-weight:700; font-size:13px; color:var(--blk); padding:.55em 1.1em; border-radius:99px; border:1.5px solid var(--blk); white-space:nowrap; }
+  .pill:hover{ background:var(--blk); color:#fff; }
+  .brand{ font-family:var(--en); font-weight:800; font-size:22px; letter-spacing:-.01em; white-space:nowrap; }
+  .brand span{ color:var(--mag); }
+  .tchs{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-left:auto; }
+  .tchs .gl{ font-family:var(--en); font-weight:800; font-size:11px; letter-spacing:.12em; color:var(--soft); margin:0 2px 0 8px; }
+  .tch{ position:relative; border:1.5px solid var(--blk); background:#fff; border-radius:99px; padding:.42em .95em; font-family:var(--en); font-weight:700; font-size:13px; cursor:pointer; }
+  .tch.me{ box-shadow:2px 2px 0 var(--blk); }
+  .tch.on{ background:var(--blk); color:#fff; }
+  .tch.nat{ border-style:dashed; } .tch.nat.on{ border-style:solid; }
+  .tch .bd{ position:absolute; top:-7px; right:-6px; min-width:18px; height:18px; border-radius:9px; background:var(--red); color:#fff; font-size:11px; line-height:18px; text-align:center; padding:0 4px; font-family:var(--en); }
+
+  .main{ flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; padding:6px calc(var(--u)*3) 16px; }
+  .left{ min-height:0; display:flex; flex-direction:column; gap:10px; }
+  .bar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .bar h2{ margin:0; font-family:var(--en); font-weight:800; font-size:26px; letter-spacing:-.01em; }
+  .bar h2 small{ font-family:'Pretendard',sans-serif; font-size:14px; font-weight:700; color:var(--soft); margin-left:8px; }
+  .seg{ display:inline-flex; border:2px solid var(--blk); border-radius:99px; overflow:hidden; margin-left:auto; }
+  .seg button{ border:0; background:#fff; padding:.5em 1.1em; font-family:var(--en); font-weight:700; font-size:13px; cursor:pointer; }
+  .seg button+button{ border-left:2px solid var(--blk); } .seg button.on{ background:var(--blk); color:#fff; }
+  .mode{ font-size:12.5px; font-weight:700; padding:.4em .9em; border-radius:99px; border:1.5px solid var(--blk); background:#fff; }
+  .mode.edit{ background:var(--yel); } .mode.req{ background:#fff; border-style:dashed; } .mode.view{ background:var(--gray); border-color:var(--gray2); color:var(--soft); }
+
+  /* 달력 */
+  .cal{ flex:1; min-height:0; overflow:auto; border:2.5px solid var(--blk); border-radius:16px; box-shadow:4px 4px 0 var(--blk); background:#fff; display:flex; flex-direction:column; }
+  .dow{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); background:var(--blk); color:#fff; position:sticky; top:0; z-index:2; }
+  .dow div{ text-align:center; padding:7px 0; font-family:var(--en); font-weight:700; font-size:13px; letter-spacing:.08em; }
+  .wk{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); flex:1 0 auto; border-top:1.5px solid var(--blk); }
+  .wk:first-of-type{ border-top:0; }
+  .day{ border-left:1.5px solid var(--line); padding:4px 6px 5px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .day:first-child{ border-left:0; }
+  .day .dh{ display:flex; align-items:baseline; gap:6px; font-family:var(--en); font-weight:800; font-size:14px; line-height:1.2; }
+  .day .dh small{ font-family:'Pretendard',sans-serif; font-size:11px; font-weight:700; color:var(--soft); }
+  .day.out{ background:repeating-linear-gradient(135deg,#FAF9F6 0 8px,#F2F0EB 8px 16px); }
+  .day.out .dh{ color:var(--gray2); }
+  .day.hol{ background:var(--gray); } .day.hol .dh small{ color:var(--red); }
+  .day.kd{ background:color-mix(in srgb,var(--kc) 30%,#fff); }
+  .day.ad{ background:#FFFDF5; }
+  .day .dh .who{ font-style:normal; font-family:var(--en); font-size:11px; font-weight:800; background:var(--kc); border:1.5px solid var(--blk); border-radius:99px; padding:0 7px; line-height:15px; margin-left:auto; white-space:nowrap; }
+  .day .dh .who.all{ background:#fff; border-style:dashed; }
+  .day .dh .who.mine{ box-shadow:2px 2px 0 var(--blk); }
+  .day.lock .sl .e{ border-color:transparent!important; cursor:not-allowed; background:transparent!important; }
+  .day .dh small.nb0{ color:var(--soft); }
+  .nlg{ border-bottom:1.5px solid var(--line); padding-bottom:8px; margin-bottom:8px; display:flex; flex-direction:column; gap:3px; }
+  .nlh{ font-weight:800; font-size:12.5px; margin-bottom:2px; }
+  .nlg .nl{ display:grid; grid-template-columns:14px 78px minmax(0,1fr); gap:6px; align-items:center; font-size:12px; }
+  .nlg .nl i{ width:14px; height:14px; border:1.5px solid var(--blk); border-radius:4px; display:block; }
+  .nlg .nl b{ font-family:var(--en); font-weight:800; } .nlg .nl span{ font-family:var(--en); font-weight:600; color:var(--soft); font-variant-numeric:tabular-nums; }
+  .nlg .nl.mine{ background:#FFF6DB; border-radius:6px; }
+  .day.rqd .sl .e{ border-style:dashed; }
+  .can.rqd .sl .e:hover{ background:#fff; }
+  .day.today .dh span{ background:var(--mag); color:#fff; border-radius:6px; padding:0 6px; }
+  .sl{ display:grid; grid-template-columns:34px minmax(0,1fr); align-items:center; gap:4px; min-height:var(--rh,19px); }
+  .sl .t{ font-family:var(--en); font-weight:700; font-size:min(11px,calc(var(--rh,19px) - 5px)); color:var(--soft); font-variant-numeric:tabular-nums; }
+  .sl .e{ height:var(--rh,19px); border:1.5px dashed transparent; border-radius:6px; cursor:default; }
+  .can .sl .e{ border-color:#E2DED7; cursor:pointer; }
+  .can .sl .e:hover, .sl .e.over{ border-color:var(--blk); background:#FFF6DB; }
+  .st{ height:var(--rh,19px); border:1.5px solid var(--blk); border-radius:6px; background:var(--yel); padding:0 6px; font-size:min(12px,calc(var(--rh,19px) - 5px)); font-weight:700; line-height:calc(var(--rh,19px) - 3px);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+  .st small{ font-weight:600; opacity:.7; margin-left:4px; }
+  .st.req{ background:#fff; border-style:dashed; }
+  .st.drag{ opacity:.4; }
+  .st[draggable="true"]{ cursor:grab; }
+
+  /* 오른쪽 */
+  .side{ min-height:0; display:flex; flex-direction:column; gap:12px; overflow:auto; padding:0 4px 6px 0; }
+  .card{ position:relative; overflow:hidden; border:2.5px solid var(--blk); border-radius:14px; box-shadow:4px 4px 0 var(--blk); padding:14px 16px; background:#fff; }
+  .card.c-blu{ background:var(--blu); } .card.c-mag{ background:var(--mag); }
+  .card .px{ position:absolute; right:0; top:0; display:grid; grid-template-columns:repeat(2,16px); grid-auto-rows:16px; }
+  .card .px i{ display:block; } .card .px i:nth-child(1){ background:var(--p1); } .card .px i:nth-child(2){ background:var(--p2); } .card .px i.tri{ background:linear-gradient(135deg,transparent 50%,var(--p3) 50%); }
+  .c-blu{ --p1:var(--blk); --p2:var(--red); --p3:var(--yel); } .c-mag{ --p1:var(--yel); --p2:var(--red); --p3:var(--blk); }
+  .card h3{ margin:0 0 2px; font-family:var(--en); font-weight:800; font-size:19px; }
+  .card .ko{ font-size:12.5px; font-weight:600; opacity:.8; }
+  .card.btnc{ cursor:pointer; transition:transform .12s, box-shadow .12s; }
+  .card.btnc:hover{ transform:translateY(-3px); box-shadow:5px 7px 0 var(--blk); }
+  .cs{ font-size:12.5px; line-height:1.6; }
+  .cs .m{ font-family:var(--en); font-weight:800; font-size:13px; margin-top:8px; border-bottom:1.5px solid var(--blk); padding-bottom:2px; }
+  .cs .m:first-of-type{ margin-top:4px; }
+  .cs .r{ display:flex; justify-content:space-between; gap:8px; padding:2px 0; }
+  .cs .r b{ font-weight:700; } .cs .r span{ font-family:var(--en); font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .cs .r.hot b{ color:var(--red); }
+  .cs .nb{ font-size:11.5px; color:var(--soft); margin-top:6px; }
+  #lg{ overflow:auto; min-height:0; }
+  .lg{ font-size:12px; line-height:1.7; color:var(--soft); font-weight:600; }
+  .lg i{ display:inline-block; width:14px; height:12px; border:1.5px solid var(--blk); border-radius:3px; vertical-align:-1px; margin-right:5px; background:var(--yel); }
+  .lg i.rq{ background:#fff; border-style:dashed; }
+
+  /* 팝업 */
+  #pop{ position:fixed; inset:0; background:rgba(26,23,23,.6); z-index:30; display:flex; align-items:center; justify-content:center; padding:16px; }
+  #pop[hidden]{ display:none; }
+  .pin{ background:var(--paper); border:2.5px solid var(--blk); border-radius:18px; box-shadow:6px 6px 0 var(--blk); width:min(560px,96vw); max-height:92vh; overflow:auto; padding:20px 22px; display:flex; flex-direction:column; gap:12px; }
+  .pin.wide{ width:min(1100px,96vw); height:min(820px,92vh); }
+  .ph{ display:flex; align-items:flex-start; gap:10px; }
+  .ph h4{ margin:0; font-size:20px; font-weight:800; } .ph h4 small{ display:block; font-size:13px; font-weight:600; color:var(--soft); margin-top:3px; }
+  .ph .x{ margin-left:auto; border:0; background:none; font-size:20px; cursor:pointer; }
+  .fg{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .fg label{ display:flex; flex-direction:column; gap:4px; font-size:12.5px; font-weight:700; }
+  .fg label.w{ grid-column:1/-1; }
+  .fg input,.fg select,.fg textarea{ border:1.5px solid #C9C4BC; border-radius:10px; padding:9px 11px; font-size:15px; font-weight:600; background:#fff; }
+  .fg input:focus,.fg select:focus,.fg textarea:focus{ outline:none; border-color:var(--blk); box-shadow:0 0 0 3px rgba(240,0,138,.18); }
+  .rp{ background:#fff; border:1.5px solid var(--blk); border-radius:12px; padding:10px 12px; font-size:13px; }
+  .rp label{ display:flex; gap:8px; align-items:center; font-weight:700; cursor:pointer; }
+  .rp ul{ margin:6px 0 0; padding-left:22px; font-family:var(--en); font-weight:600; line-height:1.7; }
+  .rp li.mv{ color:var(--red); } .rp li.no{ color:var(--gray2); text-decoration:line-through; }
+  .pf{ display:flex; gap:8px; justify-content:flex-end; align-items:center; flex-wrap:wrap; }
+  .pf .err{ margin-right:auto; color:#C0262D; font-weight:700; font-size:13px; }
+  .btn{ display:inline-flex; align-items:center; gap:6px; border:2px solid var(--blk); background:var(--blk); color:#fff; border-radius:12px; padding:.62em 1.15em; font-weight:700; font-size:14px; cursor:pointer; box-shadow:3px 3px 0 rgba(26,23,23,.3); }
+  .btn.ghost{ background:#fff; color:var(--blk); }
+  .btn.red{ background:#fff; color:#C0262D; border-color:#C0262D; box-shadow:none; }
+  .btn.yel{ background:var(--yel); color:var(--blk); }
+  .info{ display:grid; grid-template-columns:96px 1fr; gap:6px 10px; background:#fff; border:1.5px solid var(--blk); border-radius:12px; padding:12px 14px; font-size:14px; }
+  .info dt{ color:var(--soft); font-weight:700; font-size:12.5px; padding-top:2px; } .info dd{ margin:0; font-weight:700; word-break:break-all; }
+  .info dd.tel{ font-family:var(--en); font-size:18px; display:flex; gap:8px; align-items:center; }
+  .info dd.tel button{ border:1.5px solid var(--blk); background:#fff; border-radius:8px; font-size:11.5px; padding:2px 8px; cursor:pointer; font-family:'Pretendard'; }
+  .reqs{ display:flex; flex-direction:column; gap:8px; }
+  .rq{ background:#fff; border:1.5px dashed var(--blk); border-radius:12px; padding:10px 12px; display:grid; grid-template-columns:1fr auto; gap:6px 10px; align-items:center; font-size:13.5px; }
+  .rq b{ font-size:15px; } .rq .d{ font-family:var(--en); font-weight:600; color:var(--soft); font-size:12.5px; }
+  .rq .a{ display:flex; gap:6px; }
+  /* 스크립트 · 노트 */
+  .sbox{ padding:14px 16px !important; }
+  .scv{ display:flex; flex-direction:column; gap:3px; white-space:normal; }
+  .scv.empty{ color:var(--soft); }
+  .scv .sh{ margin-top:12px; padding:3px 0 3px 10px; border-left:4px solid var(--mag); font-weight:600; font-size:13.5px; }
+  .scv .sh:first-child{ margin-top:0; } .scv .sh b{ font-family:var(--en); font-weight:800; }
+  .scv .sq{ font-weight:700; margin-top:4px; }
+  .scv .sa{ padding-left:14px; } .scv .sa i{ font-style:normal; font-family:var(--en); font-weight:800; color:var(--blu); margin-right:2px; }
+  .scv .slb{ font-family:var(--en); font-weight:800; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--red); margin-top:4px; }
+  .scv .sp{ padding-left:14px; }
+  .scv .sfq{ padding-left:18px; font-weight:600; color:var(--blk); }
+  .sv2{ display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:18px; align-items:start; }
+  .sv2 .tq{ margin-top:0; position:sticky; top:0; }
+  .tq{ margin-top:16px; border:2px solid var(--blk); border-radius:12px; padding:10px 12px; background:#FFF8E6; }
+  .tqh{ font-family:var(--en); font-weight:800; font-size:15px; margin-bottom:6px; } .tqh span{ font-family:'Pretendard',sans-serif; font-size:12px; font-weight:600; color:var(--soft); margin-left:6px; }
+  .tq .sh{ border-left-color:var(--yel); }
+  .lvs{ display:flex; flex-wrap:wrap; gap:6px; }
+  .lvs button{ border:1.5px solid var(--blk); background:#fff; border-radius:99px; padding:.4em .9em; font-family:var(--en); font-weight:700; font-size:13px; cursor:pointer; }
+  .lvs button.on{ background:var(--blk); color:#fff; }
+  .lvs button.has::after{ content:'•'; color:var(--mag); margin-left:4px; }
+  .two{ flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .pane{ display:flex; flex-direction:column; gap:6px; min-height:0; }
+  .pane .pl{ font-weight:800; font-size:13px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .pane textarea, .pane .ro{ flex:1; min-height:220px; border:1.5px solid var(--blk); border-radius:12px; padding:12px 14px; font-size:14.5px; line-height:1.65; background:#fff; resize:none; white-space:pre-wrap; overflow:auto; }
+  .pane .ro{ background:#FBFAF7; color:#333; }
+  .pane .ro.empty{ color:var(--gray2); }
+  .toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--blk); color:#fff; padding:12px 20px; border-radius:12px; font-weight:600; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:40; }
+  .toast.show{ opacity:1; } .toast.bad{ background:#C0262D; }
+  /* v2: 언어 · 완료/미완료 · 휴가 · 명단 */
+  .seg.lang{ margin-left:8px; } .seg.lang button{ padding:.35em .8em; font-size:12px; }
+  .st.done{ background:var(--gray); border-color:var(--gray2); color:var(--soft); font-family:var(--en); }
+  .st.miss{ background:var(--red); color:#fff; } .st.miss small{ color:#fff; }
+  .day.vac{ background:repeating-linear-gradient(135deg,#F3F1EC 0 7px,#E9E6E0 7px 14px); }
+  .day .dh .who.vac{ background:#fff; border-color:var(--soft); color:var(--soft); }
+  .lg i.dn{ background:var(--gray); border-color:var(--gray2); } .lg i.ms{ background:var(--red); } .lg i.vc{ background:repeating-linear-gradient(135deg,#F3F1EC 0 3px,#D9D5CE 3px 6px); }
+  .btn.sm{ padding:.38em .8em; font-size:12.5px; border-radius:10px; box-shadow:none; }
+  .btn.done{ background:var(--blu); border-color:var(--blk); } .btn.miss{ background:var(--red); border-color:var(--blk); }
+  .stp{ display:inline-block; vertical-align:3px; margin-left:8px; font-size:12px; font-weight:800; padding:.15em .7em; border-radius:99px; border:1.5px solid var(--blk); background:var(--yel); }
+  .stp.req{ background:#fff; border-style:dashed; } .stp.done{ background:var(--gray); } .stp.miss{ background:var(--red); color:#fff; }
+  .stbar{ display:flex; gap:8px; align-items:center; justify-content:flex-end; flex-wrap:wrap; background:#fff; border:1.5px solid var(--blk); border-radius:12px; padding:8px 10px; }
+  .stbar span{ margin-right:auto; font-size:12.5px; font-weight:700; color:var(--soft); }
+  .sidetab{ margin-left:0; align-self:stretch; display:grid !important; grid-template-columns:1fr 1fr; }
+  .stu{ flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:12px 12px 10px; }
+  .stu[hidden],#infoBox[hidden]{ display:none !important; }
+  #stuHead{ display:flex; flex-direction:column; gap:8px; }
+  #stuHead h3{ margin:0; font-family:var(--en); font-weight:800; font-size:17px; }
+  .sbtn{ display:flex; gap:6px; } .sflt{ display:flex; gap:6px; }
+  .sflt input,.sflt select{ flex:1; min-width:0; border:1.5px solid #C9C4BC; border-radius:9px; padding:6px 9px; font-size:13px; font-weight:600; background:#fff; }
+  #stuList{ flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:5px; padding-right:2px; }
+  .rcnt{ font-size:12px; font-weight:700; color:var(--soft); }
+  .lnk{ border:0; background:none; padding:0; font:inherit; color:var(--blu); text-decoration:underline; cursor:pointer; }
+  .ri{ border:1.5px solid var(--blk); border-radius:10px; padding:6px 9px; background:#FFFDF5; cursor:grab; }
+  .ri:hover{ background:#FFF6DB; } .ri.drag{ opacity:.4; }
+  .ri .rn{ font-size:13.5px; } .ri .rn b{ font-weight:800; } .ri .rn span{ font-family:var(--en); font-weight:600; color:var(--soft); }
+  .ri .rm{ font-size:11.5px; color:var(--soft); font-weight:600; font-family:var(--en); } .ri .rm em{ font-style:normal; color:var(--blk); }
+  .ri.placed{ background:#fff; border-color:var(--gray2); opacity:.75; }
+  .sempty{ font-size:12.5px; line-height:1.6; color:var(--soft); font-weight:600; padding:6px 2px; }
+  body.placing .can .sl .e{ border-color:var(--blu); background:#EEF6FD; }
+  .tbl{ overflow:auto; min-height:0; flex:1; background:#fff; border:1.5px solid var(--blk); border-radius:12px; }
+  .tbl table{ border-collapse:collapse; width:100%; font-size:13px; } .tbl th,.tbl td{ padding:6px 9px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  .tbl th{ position:sticky; top:0; background:var(--blk); color:#fff; font-weight:700; }
+  .vl{ background:#fff; border:1.5px solid var(--blk); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
+  .vr{ display:flex; align-items:center; gap:8px; font-family:var(--en); font-weight:700; font-size:13.5px; } .vr span{ flex:1; }
+  .main{ grid-template-columns:minmax(0,1fr) 320px !important; }
+  @media (max-width:1100px){ .main{ grid-template-columns:1fr; } .side{ display:none; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="pill" href="staff-home.html">← For Staff</a>
+  <span class="brand">Speaking Top<span>.</span></span>
+  <div class="seg lang" id="lang"></div>
+  <div class="tchs" id="tchs"></div>
+</div>
+
+<div class="main">
+  <div class="left">
+    <div class="bar">
+      <h2 id="ttl">-</h2>
+      <span class="mode" id="mode"></span>
+      <button class="pill" id="vacBtn" hidden></button>
+      <div class="seg" id="months"></div>
+    </div>
+    <div class="cal" id="cal"></div>
+  </div>
+  <div class="side">
+    <div class="card c-blu btnc" id="scBtn"><span class="px"><i></i><i></i><i></i><i class="tri"></i></span>
+      <h3>Scripts</h3><div class="ko" id="scSub"></div></div>
+    <div class="seg sidetab" id="sideTab"></div>
+    <div class="card stu" id="stuCard"><div id="stuHead"></div><div id="stuList"></div></div>
+    <div id="infoBox" hidden style="display:flex;flex-direction:column;gap:12px">
+      <div class="card"><h3 id="csTtl"></h3><div class="cs" id="cs"></div></div>
+      <div class="card lg" id="lg"></div>
+    </div>
+  </div>
+</div>
+<input type="file" id="upFile" accept=".xlsx,.xls,.csv" hidden>
+<div id="pop" hidden></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ME={id:sessionStorage.getItem('staff_id')||'',name:sessionStorage.getItem('staff_name')||'',role:sessionStorage.getItem('staff_role')||''};
+const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t,bad){const e=$('#toast');e.textContent=t;e.classList.toggle('bad',!!bad);e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),bad?3600:2200)}
+
+/* ===== 고정 설정 (학기마다 여기만 바꾸면 돼요) ===== */
+const KOR=[['cyjdj00','Tina'],['cyjdj02','Ryan'],['cyjdj03','Chloe'],['cyjdj04','Lily'],['cyjdj05','Hazel'],['cyjdj06','Rachel'],['cyjdj07','Carla'],['cyjdj08','Justin']];
+const NAT=[['cyjdj09','Ella'],['cyjdj10','Robin'],['cyjdj11','Tiaan']];   // 원어민 선생님
+const NAME=Object.fromEntries([...KOR,...NAT]);
+const isNat=id=>NAT.some(([i])=>i===id);
+const SCRIPT_EDITORS=['cyjdj00','cyjdj02','cyjdj05'];                      // 스크립트 고치기: Tina · Ryan · Hazel
+const TERM={name:'2026 Winter',months:['2026-12','2027-01','2027-02']};     // 기본 3개월
+// 원어민 선생님 날짜별 담당 한국인 선생님 (원어민 스케줄 엑셀 색칠 기준) · ALL = 누구나 · OFF = 쉬는 날 · 없는 날 = 담당 없음(누구나)
+const NAT_DAYS={"cyjdj09":{"2026-12-07":"cyjdj05","2026-12-08":"cyjdj05","2026-12-09":"cyjdj05","2026-12-10":"cyjdj05","2026-12-11":"cyjdj07","2026-12-14":"cyjdj05","2026-12-15":"cyjdj07","2026-12-16":"cyjdj07","2026-12-17":"cyjdj07","2026-12-18":"cyjdj03","2026-12-21":"cyjdj03","2026-12-22":"ALL","2026-12-23":"ALL","2026-12-24":"ALL","2026-12-25":"OFF","2026-12-31":"OFF","2027-01-01":"OFF","2027-01-04":"cyjdj05","2027-01-05":"cyjdj05","2027-01-06":"cyjdj05","2027-01-07":"cyjdj05","2027-01-08":"cyjdj07","2027-01-11":"cyjdj07","2027-01-12":"cyjdj07","2027-01-13":"cyjdj07","2027-01-14":"cyjdj07","2027-01-15":"cyjdj03","2027-01-18":"cyjdj03","2027-01-19":"ALL","2027-01-20":"ALL","2027-01-21":"ALL","2027-01-28":"cyjdj05","2027-01-29":"cyjdj05","2027-02-01":"cyjdj05","2027-02-02":"cyjdj05","2027-02-03":"cyjdj05","2027-02-04":"cyjdj07","2027-02-05":"cyjdj07","2027-02-08":"OFF","2027-02-09":"OFF","2027-02-10":"cyjdj07","2027-02-11":"cyjdj07","2027-02-12":"cyjdj03","2027-02-15":"cyjdj03","2027-02-16":"ALL","2027-02-17":"ALL","2027-02-18":"ALL","2027-02-19":"ALL"},"cyjdj11":{"2026-12-07":"cyjdj03","2026-12-08":"cyjdj03","2026-12-09":"cyjdj03","2026-12-10":"cyjdj07","2026-12-11":"cyjdj07","2026-12-14":"cyjdj07","2026-12-15":"cyjdj06","2026-12-16":"cyjdj06","2026-12-17":"cyjdj04","2026-12-18":"cyjdj04","2026-12-21":"cyjdj08","2026-12-22":"cyjdj08","2026-12-23":"cyjdj02","2026-12-24":"cyjdj02","2026-12-25":"OFF","2026-12-31":"OFF","2027-01-01":"OFF","2027-01-04":"cyjdj03","2027-01-05":"cyjdj03","2027-01-06":"cyjdj03","2027-01-07":"cyjdj07","2027-01-08":"cyjdj07","2027-01-11":"cyjdj07","2027-01-12":"cyjdj06","2027-01-13":"cyjdj06","2027-01-14":"cyjdj04","2027-01-15":"cyjdj04","2027-01-18":"cyjdj08","2027-01-19":"cyjdj08","2027-01-20":"cyjdj02","2027-01-21":"cyjdj02","2027-01-22":"ALL","2027-01-28":"cyjdj03","2027-01-29":"cyjdj03","2027-02-01":"cyjdj03","2027-02-02":"cyjdj07","2027-02-03":"cyjdj07","2027-02-04":"cyjdj07","2027-02-05":"cyjdj04","2027-02-08":"OFF","2027-02-09":"OFF","2027-02-10":"cyjdj04","2027-02-11":"cyjdj04","2027-02-12":"cyjdj02","2027-02-15":"cyjdj02","2027-02-16":"cyjdj06","2027-02-17":"cyjdj06"},"cyjdj10":{"2026-12-07":"cyjdj06","2026-12-08":"cyjdj06","2026-12-09":"cyjdj06","2026-12-10":"cyjdj06","2026-12-11":"cyjdj04","2026-12-14":"cyjdj04","2026-12-15":"cyjdj04","2026-12-16":"cyjdj02","2026-12-17":"cyjdj02","2026-12-18":"cyjdj08","2026-12-21":"cyjdj08","2026-12-22":"ALL","2026-12-23":"ALL","2026-12-24":"ALL","2026-12-25":"OFF","2026-12-31":"OFF","2027-01-01":"OFF","2027-01-04":"cyjdj06","2027-01-05":"cyjdj06","2027-01-06":"cyjdj06","2027-01-07":"cyjdj06","2027-01-08":"cyjdj04","2027-01-11":"cyjdj04","2027-01-12":"cyjdj04","2027-01-13":"cyjdj02","2027-01-14":"cyjdj02","2027-01-15":"cyjdj08","2027-01-18":"cyjdj08","2027-01-19":"ALL","2027-01-20":"ALL","2027-01-21":"ALL","2027-01-22":"ALL","2027-01-28":"cyjdj06","2027-01-29":"cyjdj06","2027-02-01":"cyjdj06","2027-02-02":"cyjdj06","2027-02-03":"cyjdj04","2027-02-04":"cyjdj04","2027-02-05":"cyjdj04","2027-02-08":"OFF","2027-02-09":"OFF","2027-02-10":"cyjdj02","2027-02-11":"cyjdj02","2027-02-12":"cyjdj08","2027-02-15":"cyjdj08","2027-02-16":"ALL","2027-02-17":"ALL","2027-02-18":"ALL"}};
+// 한국인 선생님 색 (원어민 달력에서 그날 담당 표시)
+const KCOL={cyjdj00:'#E4E1DA',cyjdj02:'#FFCDB8',cyjdj03:'#CBE3F7',cyjdj04:'#DDD0F4',cyjdj05:'#C8EEBE',cyjdj06:'#FBCDE3',cyjdj07:'#FFE6A1',cyjdj08:'#BCE5E3'};
+const HOLIDAYS={'2026-12-25':['성탄절','Christmas'],'2026-12-31':['휴일','Holiday'],'2027-01-01':['신정',"New Year's Day"],'2027-02-08':['설 연휴','Lunar New Year'],'2027-02-09':['설 연휴','Lunar New Year']};
+const TIMES={1:['7:30','7:40','7:50','8:00','8:10','8:20'],3:['7:30','7:40','7:50','8:00','8:10','8:20'],5:['7:30','7:40','7:50','8:00','8:10','8:20'],
+             2:['7:50','8:00','8:10','8:20'],4:['7:50','8:00','8:10','8:20','8:30','8:40','8:50']};   // 10분 단위 (월수금 6칸 · 화 4칸 · 목 7칸)
+const LEVELS=['I1','I2','I3','I4','N1','N2','N3','N4','G1','G2','G3','G4'];
+const LVN={I:'Island',N:'Nation',G:'Globe'};const lvName=l=>l?LVN[l[0]]+' '+l[1]:'-';
+const COUNSEL=[ // 상담 기한 (정보만 — 예약을 막지 않음)  [한글, English, 기간, 강조]
+  {m:'December',rows:[['개강 상담','Start-of-term counseling','11/30 – 12/7'],['완전 신규 1차 성적 상담','New students: 1st progress counseling','12/4 – 12/9'],['2차 성적 상담 + SPK TOP','2nd progress counseling + SPK TOP','12/7 – 12/24',1],['원어민 SPK TOP','Native SPK TOP','12/7 – 12/28']]},
+  {m:'January',rows:[['성적 상담 + SPK TOP (원어민 포함)','Progress counseling + SPK TOP (incl. native)','1/4 – 1/22',1]]},
+  {m:'February',rows:[['원어민 & 한국인 SPK TOP','Native & Korean SPK TOP','1/28 – 2/19',1],['마무리 상담','End-of-term counseling','2/15 – 2/23']]}];
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+/* ===== 언어 (원어민 선생님은 처음부터 영어 · 위의 KOR/ENG로 바꿈) ===== */
+let LANG=(()=>{try{return localStorage.getItem('spk_lang')}catch(e){return null}})()||(isNat(ME.id)?'en':'ko');
+const L=(ko,en)=>LANG==='en'?en:ko;
+const tn=id=>NAME[id]||id;                                   // 선생님 이름
+const T=n=>LANG==='en'?`${n}`:`${n} 선생님`;                  // "Ryan 선생님" / "Ryan"
+
+/* ===== 상태 ===== */
+// 기본 스크립트 (2026 Winter 통합본 · 한국인·원어민 공통) — 시트에 저장한 내용이 있으면 그게 우선
+const BASE_SCRIPTS={"G1|2026-12": "[Part 1] (책 질문: When You Trap a Tiger)\nQ. Briefly describe the characters you have read about in When You Trap a Tiger so far.\nThink about the following things:\n• What is their name?\n• What is their personality like?\n• What has happened to them so far?\nPrompts\n• Lily: The main character. Korean-American. Quiet and thoughtful. Loves Halmoni very much. Starts seeing a magical tiger.\n• Sam: Lily’s older sister. Cool and confident, doesn’t understand Lily. Doesn’t believe in magic.\n• Halmoni: Lily and Sam’s grandmother. Tells Korean folktales and stories. Kind and strong, but is sick. Seems to be hiding a secret from the past.\n[Part 2] (책 질문: When You Trap a Tiger)\nQ. In When You Trap a Tiger, Lily and her family move to a new city to take care of Halmoni. How would you feel if your family moved to a new city?\nSample Answer\nS1: I would feel happy if my family moved to a new city, because it would be a fresh start.\nS2: I would feel nervous and sad if my family moved to a new city. I would have to leave my friends behind, and I wouldn’t know what to expect.\n[Part 3] Role-playing (역할놀이)\nQ. You are at a restaurant. You dropped your fork. Ask the waiter for another one.\nSample Answer\nS1: Excuse me. May I have another fork?\nS2: Excuse me. I dropped my fork. Could you bring me another one?\n[Part 4] What am I? <marshmallow>\nSample Answer\nS1: I am soft, sweet, and squishy. I am usually white, but sometimes I come in colors too. People like to roast me over a fire until I’m golden and gooey. Others drop me into hot chocolate to make it warm and creamy. You can eat me on your own or in a yummy treat. What am I?\n[Part 5] Long Response (긴 대답)\nQ. Where would you like to go for your next vacation? Explain.\nSample Answer\nS1: I would like to go to Australia for my next vacation. My cousin lives there, and I have not seen him in a long time.\nS2: I would like to stay at home during my next vacation. I’m very busy during the school year, so I want to relax and do nothing.", "G1|2027-01": "[Part 1] (책 질문: When You Trap a Tiger)\nQ. In When You Trap a Tiger, stories are trapped inside ‘star jars’. These seem to be sad stories. If you could trap a happy story from your life inside a star jar, what would it be?\nSample Answer\nS1: If I could trap a happy story from my life inside a star jar, I would choose the time I first met my best friend. We had so much fun that day, and meeting him/her changed my life for the better.\nS2: If I could trap a happy story from my life inside a star jar, I would choose the time I went on vacation to Jeju Island with my family. It is one of my happiest memories.\n[Part 2] (책 질문: When You Trap a Tiger)\nQ. In chapters 23–24 of When You Trap a Tiger, Halmoni’s condition is getting worse. Think of a time in your life when you were sick. How did someone take care of you?\nSample Answer\nS1: When I had a cold, my mom gave me medicine and cooked me healthy meals.\nS2: When I had the flu, my grandma stayed by my side and kept my head cool with a cold towel.\n[Part 3] Role-playing (역할놀이)\nQ. You are at the bus stop, and you are not sure which bus to take. Ask for help.\nSample Answer\nS1: Excuse me. Do you know which bus goes to the library?\nS2: Hello! I want to go to the library, but I’m not sure which bus to take. Could you help me?\n[Part 4] What am I? <moth>\nSample Answer\nS1: I flutter quietly through the night, drawn to the glow of light. Unlike my colorful cousin, the butterfly, I prefer the dark and rest during the day. I start life as a caterpillar and change inside a cocoon before I spread my wings. What am I?\n[Part 5] Long Response (긴 대답)\nQ. Would you rather spend a weekend camping or at a hotel? Why?\nSample Answer\nS1: I would rather spend a weekend camping because I love being outdoors. I want to tell stories around a campfire, roast marshmallows, and sleep under the stars.\nS2: I’d rather spend a weekend at a hotel. I don’t enjoy being outdoors, so I prefer the comfort of a cozy room. Hotels usually have soft beds and offer a delicious breakfast, which makes the stay even better.", "G1|2027-02": "[Part 1] (책 질문: When You Trap a Tiger)\nQ. Towards the end of When You Trap a Tiger, we learn that the library is the tiger’s safe space. What is your safe space?\nSample Answer\nS1: My safe space is my grandma’s house. I go there whenever I feel stressed. Spending time with my grandma always calms me down.\nS2: My safe space is my bedroom. When I feel sad or anxious, I like to block out the world and do something I love in my room.\n[Part 2] (책 질문: When You Trap a Tiger)\nQ. Lily’s journey in When You Trap a Tiger teaches us that we all have different ways of being brave. Tell me about a time when you or someone you know did something brave.\nSample Answer\nS1: My friend did something brave when he saw our classmate being bullied. He told the teacher after class, and the bullying stopped.\nS2: My brother did something brave when we went on vacation. Even though he was afraid of heights, he rode the zipline.\n[Part 3] Role-playing (역할놀이)\nQ. You find your friend crying in the playground. Ask them what’s wrong.\nSample Answer\nS1: Hi, (friend’s name). What happened? You know you can tell me anything!\nS2: Are you okay, (friend’s name)? Is there anything I can do to help?\n[Part 4] What am I? <witch>\nSample Answer\nS1: I wear a long cloak and sometimes a tall, pointed hat. I mix strange potions, say magic words, and fly through the night on a broomstick. Some people say I have a black cat and a big pot where I cook magical spells. I can be friendly or frightening, but I always use magic. Children often read about me in spooky Halloween stories. Many believe I live in a quiet house deep in the forest. What am I?\n[Part 5] Long Response (긴 대답)\nQ. Would you rather have the ability to fly or the ability to see the future?\nSample Answer\nS1: I would rather have the ability to fly. Flying would let me travel anywhere in the world quickly and for free. I could visit my family, explore new countries, and see beautiful places from the sky. It would also be exciting and peaceful to fly above the clouds. I think it would make life more fun and full of adventure.\nS2: I would rather have the ability to see the future. Knowing what will happen could help me make better choices in life. I could avoid mistakes, prepare for problems, and help others by warning them. It might be scary sometimes, but I believe it would be very powerful and useful.", "G2|2026-12": "[Part 1] (책 질문: Because of Winn-Dixie)\nQ. Briefly describe the characters you have read about in Because of Winn-Dixie so far.\nThink about the following things:\n• What is their name?\n• What is their personality like?\n• What has happened to them so far?\nPrompts\n• India “Opal” Buloni: The main character. 10 years old. Curious. Kind. Lonely. Brave. Searching for connection.\n• Winn-Dixie: A dog Opal finds. Goofy. Loyal. Comforting. Brings joy to India’s life.\n• The Preacher (Opal’s father): Quiet. Reserved. Caring. Deeply loves his daughter.\n[Part 2] (책 질문: Because of Winn-Dixie)\nQ. In chapter 4 of Because of Winn-Dixie, Opal writes a list of ten things to remember her mother. What are five things you would write to describe your mother or father?\nSample Answer\nS1: My mother is kind, caring, warm, loving, and loves arts and crafts.\nS2: My father is generous, thoughtful, energetic, funny, and loves to take me to the park to play soccer on the weekends.\n[Part 3] Role-playing (역할놀이)\nQ. You are at a friend’s house and your phone has run out of battery. Ask your friend for help.\nSample Answer\nS1: Hey, (friend’s name). Do you have a charger?\nS2: Hey, (friend’s name). My phone just died. Can I borrow your charger?\n[Part 4] What am I? <cloud>\nSample Answer\nS1: I float high above the ground, ever-changing in shape and size. Sometimes I’m fluffy and white, other times dark and heavy with rain. I drift with the wind and can paint pictures in the sky. I block the sun, bring shade, and sometimes, I cry. What am I?\n[Part 5] Long Response (긴 대답)\nQ. What would you do if you could control your dreams?\nSample Answer\nS1: If I could control my dreams, I would fly around the world and visit every country I’ve ever wanted to. First, I would fly to the United States. I would fly to the top of the Statue of Liberty and watch the world below me.\nS2: If I could control my dreams, I would go into one of my favorite video games. I would choose to enter the world of Minecraft and fight the Ender Dragon.", "G2|2027-01": "[Part 1] (책 질문: The Report Card)\nQ. Briefly describe the characters you have read about in The Report Card so far.\nThink about the following things:\n• What is their name?\n• What is their personality like?\n• What has happened to them so far?\nPrompts\n• Nora Rose Rowley: The main character. A secret genius. Kind. Thoughtful. Hides her intelligence to avoid attention.\n• Stephen Curtis: Nora’s best friend. Struggles with his grades. Feels that Nora is better than him.\n• Mrs. Byrne: Nora’s teacher. Tries to help Nora when she gets a bad report card.\n• Nora’s parents: Supportive. Understanding. Shocked when their intelligent daughter gets low grades.\n[Part 2] (책 질문: The Report Card)\nQ. In chapter 3 of The Report Card, Nora, though she is smart enough to get good grades, chooses to get all Ds on her report card to make her friend feel better. What would you do if your friend was sad about failing their tests?\nSample Answer\nS1: If my friend felt sad about failing their tests, I would study with them and help them do better.\nS2: If my friend felt bad about failing their tests, I would take them to do something fun and try to cheer them up.\n[Part 3] Role-playing (역할놀이)\nQ. You are walking around the city and start to feel sick. Go to a pharmacy and ask for help.\nSample Answer\nS1: Excuse me, I’m not feeling well. Do you have any medicine for a headache?\nS2: Excuse me, I have a stomachache. Do you have anything that might help?\n[Part 4] What am I? <night sky>\nSample Answer\nS1: I wear a blanket of deep blue and black, sprinkled with tiny diamonds that twinkle from afar. The moon is my silent companion, casting silver light as I watch over the world below. I come alive when the sun goes to sleep. Dreams often begin when I appear. What am I?\n[Part 5] Long Response (긴 대답)\nQ. If you could have dinner with any person, past or present, who would you choose?\nSample Answer\nS1: If I could have dinner with anyone, past or present, I would choose King Sejong. I would ask him what life was like back then, how he created hangul, and what he thinks about modern-day Korea.\nS2: If I could have dinner with anyone, past or present, I would choose IVE. I would ask what the best and worst parts of being an idol are, and how I can become an idol, too!", "G2|2027-02": "[Part 1] (책 질문: The Report Card)\nQ. Towards the end of The Report Card, Nora begins to think that grades aren’t so important. Do you think grades are important/unimportant? Why?\nSample Answer\nS1: I think grades are important because getting good grades makes our parents proud and helps us get into a good university.\nS2: I think other things in life are more important than getting good grades. It can be stressful trying to get good scores all the time.\n[Part 2] (책 질문: The Report Card)\nQ. Do you agree or disagree with Nora’s decision to get bad grades so her friend feels better. Why?\nSample Answer\nS1: I agree with Nora’s decision. I think it was brave of her to do this, and that friendship is more important than doing well in school.\nS2: I disagree with Nora’s decision. I think she could have found other ways to make her friend feel better.\n[Part 3] Role-playing (역할놀이)\nQ. You received the wrong order at a cafe. Ask for a new drink.\nSample Answer\n(원본에 모범답안 없음)\n[Part 4] What am I? <milkshake>\nSample Answer\nS1: I’m cold, sweet, and creamy. You can sip me through a straw or enjoy me with a spoon. I’m often made with ice cream and milk, and I come in flavors like chocolate, vanilla, or strawberry. Sometimes I’m topped with whipped cream, sprinkles, or even a cherry. I’m the perfect treat on a hot day. What am I?\n[Part 5] Long Response (긴 대답)\nQ. What do you think is more important – love or money?\nSample Answer\nS1: I think love is more important than money. We need people around us to love and care for us. If we feel lonely or sad, money won’t cheer us up, but people will.\nS2: I think money is more important than love. We need money in order to live a good life. Love is important, but it can’t pay for food or a good house.", "G3|2026-12": "[Introduction] (자기소개)\nQ. Briefly introduce yourself and tell me about your favorite book.\nSample Answer\nMy name is _____. My favorite book is _____ because _____. My favorite character in the book is _____ because _____. My least favorite character is _____.\n[Part 1] What am I? <bibimbap>\nSample Answer\nI am Korean food. When people visit Korea, I am usually one of the first dishes they try. I am particularly famous in Jeonju. I typically consist of rice, egg, vegetables, and spicy sauce, and I am served in a bowl. People mix me and then eat me with a spoon. What am I?\n[Part 2] Long Response (긴 대답)\nQ. Describe your favorite movie. What's the title? When did you see it? What's it about?\nSample Answer", "I1|2026-12": "[Introduction] (자기소개)\nQ1. What is your name?\nQ2. What is your favorite book?\nA. My name is _____. My favorite book is _____.\n[Part 1] Repetition (따라말하기)\nThey are having a birthday party.\n[Part 2] Picture Description (그림설명)\nQ. What is this?\nA. It's an old car.\n[Part 3] Short Response (짧은 대답)\nQ. Can you play soccer?\nA. No, I can't, but I can play baseball.\n[Part 4] Classroom English (교실영어)\nQ. You are thirsty. You want to get some water. What do you ask your teacher?\nS1: I'm thirsty. May I get some water, please?", "I1|2027-01": "[Introduction] (자기소개)\nQ. What is your favorite fruit?\nA. My favorite fruit is _____.\n[Part 1] Repetition (따라말하기)\nLily loves her ring.\n[Part 2] Picture Description (그림설명)\nQ. What is this?\nA. It's a coin.\n[Part 3] Short Response (짧은 대답)\nQ. Do you like to read books?\nS1: Yes, I do. I like to read storybooks.\nS2: No, I don't, but I like to read comic books.\n[Part 4] Classroom English (교실영어)\nQ. You are late to class. What do you say to the teacher?\nA. I'm sorry I'm late.", "I1|2027-02": "[Introduction] (자기소개)\nQ. What time do you go to sleep?\nA. I go to sleep at _____.\n[Part 1] Repetition (따라말하기)\nThe pig is eating food.\n[Part 2] Picture Description (그림설명)\nQ. What are they?\nA. They are leaves.\n[Part 3] Short Response (짧은 대답)\nQ. What color do you like?\nS1: I like blue.\nS2: I like the color blue.\n[Part 4] Classroom English (교실영어)\nQ. You forgot to do your homework. What do you say?\nS1: Sorry. I didn't do my homework.\nS2: I'm sorry. I forgot.", "I2|2026-12": "[Introduction] (자기소개)\nQ1. What is your name?\nQ2. What is your favorite book?\nQ3. What is it about?\nA. My name is _____. My favorite book is _____. It's about _____.\n[Part 1] Repetition (따라말하기)\nThat's not his father.\n[Part 2] Picture Description (그림설명)\nQ. What is this?\nA. it's a toothbrush.\n[Part 3] Short Response (짧은 대답)\nQ. Where do you live?\nA. I live in Seoul, Korea.\n[Part 4] Classroom English (교실영어)\nQ. You want to go to the bathroom. What do you ask your teacher?\nA. May I go to the bathroom?", "I2|2027-01": "[Introduction] (자기소개)\nQ. What is your favorite kind of ice cream?\nA. My favorite kind of ice cream is _____ ice cream.\n[Part 1] Repetition (따라말하기)\nThere are three little dogs.\n[Part 2] Picture Description (그림설명)\nQ. What is she doing?\nA. She is drinking a glass of milk.\n[Part 3] Short Response (짧은 대답)\nQ. What food do you like the best?\nA. I like pizza the best.\n[Part 4] Classroom English (교실영어)\nQ. When a classmate asks you \"Why were you absent last time?\" What do you say?\nS1: I was sick.\nS2: I went on vacation.", "I2|2027-02": "[Introduction] (자기소개)\nQ. What time do you finish school?\nA. I finish school at _____.\n[Part 1] Repetition (따라말하기)\nWow, that fish swims very fast!\n[Part 2] Picture Description (그림설명)\nQ. What is her job?\nA. She is a firefighter.\n[Part 3] Short Response (짧은 대답)\nQ. What do you usually do on Sundays?\nA. I usually go to the park.\n[Part 4] Classroom English (교실영어)\nQ. You didn't bring your homework. What do you say?\nS1: I left my homework at home.\nS2: I don't have my homework today.\nS3: Sorry. I didn't bring my homework.", "I3|2026-12": "[Introduction] (자기소개)\nQ1. What is your name?\nQ2. What is your favorite book?\nQ3. What is it about?\nQ4. Who is your favorite character?\nA. My name is _____. My favorite book is _____. It's about _____. My favorite character is _____.\n[Part 1] Repetition (따라말하기)\nWhose umbrella is this?\n[Part 2] Picture Description (그림설명)\nQ. Where are the letters?\nA. They are on the desk.\n[Part 3] Short Response (짧은 대답)\nQ. What are you going to do after this Speaking TOP?\nA. I'm going to do my homework.\n[Part 4] Classroom English (교실영어)\nQ. You are going to give a presentation. You forgot to memorize your lines. What do you say to your teacher?\nA. I forgot to memorize my lines.", "I3|2027-01": "[Introduction] (자기소개)\nQ. What is your favorite TV show? Why do you like it?\nA. My favorite TV show is _____. I like it because _____.\n[Part 1] Repetition (따라말하기)\nPaul has a nice face.\n[Part 2] Picture Description (그림설명)\nQ. What is he doing?\nA. He's reading a newspaper.\n[Part 3] Short Response (짧은 대답)\nQ. What do you usually do after school?\nA. I always go to piano class.\n[Part 4] Classroom English (교실영어)\nQ. You are going to be absent on Friday. What do you say to your teacher?\nS1: I won't be in class on Friday.\nS2: I will be absent on Friday.", "I3|2027-02": "[Introduction] (자기소개)\nQ. Who is your favorite movie star?\nA. My favorite movie star is _____.\n[Part 1] Repetition (따라말하기)\nLet's ride a boat at the lake!\n[Part 2] Picture Description (그림설명)\nQ. What are they doing?\nA. They are watching TV.\n[Part 3] Short Response (짧은 대답)\nQ. How often do you clean your room?\nA. I clean my room once a week.\n[Part 4] Classroom English (교실영어)\nQ. You didn't finish your homework. What do you say to your teacher?\nS1: Sorry. I couldn't finish my homework.\nS2: Sorry. I didn't finish my homework.", "I4|2026-12": "[Introduction] (자기소개)\nQ1. What is your name?\nQ2. What is your favorite book?\nQ3. What is it about?\nQ4. Why do you like it?\nA. My name is _____. My favorite book is _____. It's about _____. I like it because _____.\n[Part 1] Repetition (따라말하기)\nI like lemons and rice.\n[Part 2] Picture Description (그림설명)\nQ. What are the girls doing?\nA. They are singing.\n[Part 3] Short Response (짧은 대답)\nQ. What do you do on your birthday?\nS1: I have a birthday party with my friends.\nS2: I eat birthday cake.\n[Part 4] Classroom English (교실영어)\nQ. You should record something. Ask your teacher how many times you should do it.\nA. How many times should I record this?", "I4|2027-01": "[Introduction] (자기소개)\nQ. What is your favorite holiday? What do you do on that day?\nA. My favorite holiday is _____. On that day, I _____.\n[Part 1] Repetition (따라말하기)\nThey are voting for their best friend.\n[Part 2] Picture Description (그림설명)\nQ. What are the girls doing?\nA. They are playing baseball.\n[Part 3] Short Response (짧은 대답)\nQ. How long does it take to do your English homework?\nA. It takes about three hours to finish my English homework.\n[Part 4] Classroom English (교실영어)\nQ. You need one more copy of today's handout. What do you say to your teacher?\nS1: I need one more copy.\nS2: Could you give me one more copy, please?", "I4|2027-02": "[Introduction] (자기소개)\nQ. What is your favorite season? Why?\nA. My favorite season is _____. I like it because _____.\n[Part 1] Repetition (따라말하기)\nLet's read books at the library!\n[Part 2] Picture Description (그림설명)\nQ. When does he get up?\nA. He gets up at 9 o'clock.\n[Part 3] Short Response (짧은 대답)\nQ. What do you want to be when you grow up?\nA. I want to be a chef when I grow up. I like cooking.\n[Part 4] Classroom English (교실영어)\nQ. You don't know what page the homework was on. What do you ask?\nA. What page was the homework on?", "N1|2026-12": "[Introduction] (자기소개)\nQ. Briefly introduce yourself and your favorite book.\nA. My name is _____. My favorite book is _____. It's about _____.\n[Part 1] English-English Word (영영단어)\nQ. Tell me in English what a gate is.\nA. A gate is an opening in a fence.\n[Part 2] Picture Description (그림설명)\nQ. How much is this jacket?\nS1: It is twenty-five dollars.\nS2: It costs twenty-five dollars.\n[Part 3] Role-playing (역할놀이)\nQ. You are at the market to buy some potatoes, but you can't find them. Ask the clerk for help.\nS1: I am looking for potatoes. Where can I find them?\nS2: I want to buy some potatoes, but I can't find them. Could you tell me where they are?\n[Part 4] Long Response (긴 대답)\nQ. What do you usually do on Sundays? Explain.\nA. On Sundays, I usually sleep late in the morning. In the afternoon, I usually clean my room and do my homework. In the evening, I relax and watch TV.", "N1|2027-01": "[Introduction] (자기소개)\nQ. How do you go to school?\nA. I _____ to school.\n[Part 1] English-English Word (영영단어)\nQ. Tell me in English what a bill is.\nA. A bill is paper money.\n[Part 2] Picture Description (그림설명)\nQ. How many gifts do you think she has?\nA. I think she has fourteen gifts.\n[Part 3] Role-playing (역할놀이)\nQ. You are lost and want to go to Mokdong Elementary School. Ask someone where it is.\nS1: Excuse me. Where is Mokdong Elementary School?\nS2: Excuse me. How can I get to Mokdong Elementary School?\n[Part 4] Long Response (긴 대답)\nQ. Where is your favorite place to meet your friends?\nA. I like to meet my friends at the movie theater because we like watching movies together.", "N1|2027-02": "[Introduction] (자기소개)\nQ. Which class is the easiest at CYJ Jr.?\nA. The easiest class at CYJ Jr. is _____.\n[Part 1] English-English Word (영영단어)\nQ. Tell me in English what a cab is.\nA. A cab is a car that takes people where they want to go. People must pay to ride in it.\n[Part 2] Picture Description (그림설명)\nQ. What time does she wake up?\nA. She wakes up at 8:00 in the morning.\n[Part 3] Role-playing (역할놀이)\nQ. Someone has called you but dialed the wrong number. Kindly explain that this person is mistaken.\nA. I'm sorry, but you have the wrong number.\n[Part 4] Long Response (긴 대답)\nQ. What is your favorite vegetable? Explain.\nA. I like carrots the best because they taste great raw or cooked.", "N2|2026-12": "[Introduction] (자기소개)\nQ. Briefly introduce yourself and tell about your favorite book.\nA. My name is _____. My favorite book is _____. It's about _____. I like this book because _____.\n[Part 1] English-English Word (영영단어)\nQ. Tell me in English what a gift is.\nA. The word \"gift\" is another word for \"present.\" It is something you give to someone, usually for a birthday or a holiday.\n[Part 2] Picture Description (그림설명)\nQ. Where is the boy going?\nA. He is going to school with his friend.\n[Part 3] Role-playing (역할놀이)\nQ. Your friend didn't come to school today. Call your friend and ask why.\nS1: Hi. It's me, Mina. What's wrong? Are you sick?\nS2: Hello, Roger. It's Mina. Why didn't you come to school today?\n[Part 4] Long Response (긴 대답)\nQ. What is your favorite kind of weather? Why?\nA. I like cold weather the best because when it's cold, I don't sweat. I don't like to sweat.", "N2|2027-01": "[Introduction] (자기소개)\nQ. What time does your last academy finish?\nA. My last academy finishes at _____.\n[Part 1] English-English Word (영영단어)\nQ. Tell me in English what a bottle is.\nA. A bottle is a container with a narrow neck and no handle.\n[Part 2] Picture Description (그림설명)\nQ. Where is the family?\nA. They are at a park. They are having a picnic.\n[Part 3] Role-playing (역할놀이)\nQ. You are on the way home from school. A man asks you where Seoul Station is. Give him directions.\nA. Go straight and turn left at the corner. Then keep going to the end of the street.\n[Part 4] Long Response (긴 대답)\nQ. Who is your favorite celebrity? Why do you like this person?\nA. I like Song Kang-ho the best because he is very good at acting.", "N2|2027-02": "[Introduction] (자기소개)\nQ. When you grow up, what kind of job do you want?\nA. When I grow up, I want to be a _____.\n[Part 1] English-English Word (영영단어)\nQ. Tell me in English what a carnation is.\nA. A carnation is a flower. It can be red, pink, or white.\n[Part 2] Picture Description (그림설명)\nQ. How does she look?\nS1: She has long hair in pigtails.\nS2: She looks happy because she is playing tennis.\n[Part 3] Role-playing (역할놀이)\nQ. You don't feel well. You want to go home early. Ask your teacher if you can.\nS1: Teacher, is it okay if I go home early?\nS2: Teacher, I don't feel well. May I go home early?\n[Part 4] Long Response (긴 대답)\nQ. Do you like sports? Why or why not?\nS1: Yes, I like sports because playing sports is good exercise. I can also spend time with my friends.\nS2: No, I don't like sports. I am not good at playing them, and I don't like watching them.", "N3|2026-12": "[Introduction] (자기소개)\nQ. Briefly introduce yourself and tell about your favorite book.\nA. My name is _____. My favorite book is _____. It's about _____. My favorite character in the book is _____. I like this book because _____.\n[Part 1] English-English Word (영영단어)\nQ. Tell me in English what a garden is.\nA. A garden is a place where you can grow flowers or plants.\n[Part 2] Picture Description (그림설명)\nQ. What did the woman do?\nA. She baked a pie for dessert.\n[Part 3] Role-playing (역할놀이)\nQ. You see a woman getting off the bus. She has left her bag on the seat. Tell her she has forgotten it.\nS1: Excuse me. You forgot your bag.\nS2: Excuse me. I think you left your bag on the seat. Is it yours?\n[Part 4] Long Response (긴 대답)\nQ. Would you like to live in another country? Explain your answer.\nS1: I would like to live in another country because I like to learn about other cultures.\nS2: I would not like to live in another country. I would rather just visit.", "N3|2027-01": "[Introduction] (자기소개)\nQ. What is the last thing you do before going to bed?\nA. Before going to bed, I _____.\n[Part 1] English-English Word (영영단어)\nQ. Tell me in English what a bookcase is.\nA. A bookcase is a piece of furniture where books are placed.\n[Part 2] Picture Description (그림설명)\nQ. Why is he crying?\nA. He's crying because he broke his toy.\n[Part 3] Role-playing (역할놀이)\nQ. You are not feeling well. Call your friend and tell him you cannot meet.\nS1: Hi. It's me Tommy. I don't feel well. Let's meet this weekend.\nS2: Hi, Bill. It's Tommy. I am sick and can't meet. Can we meet when I feel better?\n[Part 4] Long Response (긴 대답)\nQ. Which do you like better, eating at home or eating out? Why?\nS1: I prefer eating at home because it saves money.\nS2: I prefer eating out because it is more fun.", "N3|2027-02": "[Introduction] (자기소개)\nQ. When you grow up, what is one job that you don't want?\nA. When I grow up, I don't want to be a _____.\n[Part 1] English-English Word (영영단어)\nQ. Tell me in English what a castle is.\nA. A castle is a huge, fancy building where a king or queen lives.\n[Part 2] Picture Description (그림설명)\nQ. What was he doing at 2:55?\nA. He was studying hard at 2:55.\n[Part 3] Role-playing (역할놀이)\nQ. You are meeting your friend. You are late. Call your friend and tell her.\nA. Hello. It's me, Sandy. I am running late. I'll be there in ten minutes.\n[Part 4] Long Response (긴 대답)\nQ. What is your favorite season? Why?\nA. My favorite season is winter. The reason I like winter the best is Christmas. I also like to play in the snow with my friends.", "N4|2026-12": "[Part 1] (짧은 대답)\nQ. Tell me about something that made you happy this week.\nS1: Something that made me happy this week was spending time with my grandpa. I hadn't seen him in a long time, so it was really nice to spend time with him.\nS2: Something that made me happy this week was going to the movie theater with my family. It's something we don't get to do often, and we always have a good time.\n[Part 2] (긴 대답)\nQ. What is your favorite place to relax? Why?\nS1: My favorite place to relax is my bedroom. It's cozy, and I can read or listen to music without any distractions. I like turning on soft lights to make it feel even more peaceful. It's the perfect place for me to unwind after a long day. It's where I feel most comfortable. I often end up spending hours there without even noticing the time.\n[Part 3] Role-playing (역할놀이)\nQ. You are in class. Your friend is sick and doesn’t know how to tell the teacher in English. Help them.\nS1: Teacher, (name) is trying to tell you he/she doesn't feel well.\nS2: Teacher, (name) told me that they have a bad stomachache. Can they go to the office for a minute to call their mom?\n[Part 4] Picture Description (그림설명)\nQ. How might the boy in the picture be feeling? Can you think of a reason why he might feel this way?\nS1: The boy in the picture looks angry. He might be angry because he just had an argument with one of his friends.\n[Part 5] (너의 생각)\nQ. Do you think having a creative hobby is important? Why or why not?\nS1: Yes, I think having a creative hobby is very important. It helps me relax and reduce stress after a long day at school. When I do something creative, like painting or making crafts, I feel proud of what I have made. Creative hobbies also give me a chance to spend my free time in a fun and meaningful way.\nS2: I don’t think having a creative hobby is always necessary. Some people enjoy hobbies that are not creative, like playing sports, exercising, or collecting things, and these activities can be just as valuable. Hobbies like these can help improve health, teamwork, or concentration. I think it is more important to have a hobby that makes you happy and relaxed, whether it is creative or not.", "N4|2027-01": "[Part 1] (짧은 대답)\nQ. Tell me something you like about your best friend.\nS1: One thing I like about my best friend is how funny he is. He makes me laugh every day and always cheers me up when I’m sad.\nS2: One thing I like about my best friend is how thoughtful she is. She takes me out for my favorite food whenever I need cheering up.\n[Part 2] (긴 대답)\nQ. Do you like to wake up early or sleep in on the weekend?\nS1: I like to wake up early on the weekend. It feels good having some time to myself in the morning to do what I want. I usually play games on my Switch after eating breakfast.\nS2: I like to sleep in on the weekend. Since I don’t usually have anywhere to go, I turn off my alarm and just sleep until my body naturally wakes me up, which is usually around 11 o’clock.\n[Part 3] Role-playing (역할놀이)\nQ. You didn't bring your NS book to class. Tell your teacher.\nS1: Sorry teacher, I didn't bring my NS book today. Should I go and make a copy?\nS2: Sorry teacher, I don't have my book with me today. What should I do?\n[Part 4] Picture Description (그림설명)\nQ. What is happening in the picture? What would you do if it were happening to you?\nS1: The boy in the picture is getting annoyed because his friend is copying the answers from his test. If this were happening to me, I would talk to my friend after class and ask them to stop doing it.\n[Part 5] (너의 생각)\nQ. Do you think it is better to have a job that you love or a job that pays a lot of money? Explain.\nS1: I think it is better to have a job that you love. Since you spend most of your life working, it is better to do something that you enjoy, even if you don't earn a lot of money. Happiness is always more important than money.\nS2: I think it is better to have a job that pays a lot of money. Even if you hate your job, you would still be able to afford the things you need to live a comfortable life. However, the best option would be to find something you enjoy doing that also pays well.", "N4|2027-02": "[Part 1] (짧은 대답)\nQ. Which animal scares you the most?\nS1: I think the scariest animals are sharks. I’ve seen videos of people diving in the water near them, and it looks terrifying.\nS2: I think the scariest animals are dogs. A lot of people think dogs are cute and keep them as pets, but I don’t want one because they can bite.\n[Part 2] (긴 대답)\nQ. Tell me about the strangest dream you’ve had.\nS1: One of the strangest dreams I’ve had was about my school suddenly turning into a giant maze. When I walked through the halls, the doors kept moving to different places, so I could never find my classroom. I remember hearing my friends’ voices, but I couldn’t figure out where they were coming from. At one point, I opened a door and ended up in the cafeteria, even though I was sure I had been on the second floor. It wasn’t scary, just really confusing, and when I woke up, I kept thinking about how real it felt.\n[Part 3] Role-playing (역할놀이)\nQ. Pretend you’re at a movie theater and you’re buying a ticket for the movie you want to see. (Choose your own movie name)\nS1: Hi! Can I get one ticket for (movie name), please!\n[Part 4] Picture Description (그림설명)\nQ. What do you think the boy is doing?\nS1: I think the boy is helping his grandma buy something online.\nS2: I think the boy is showing his grandma how to use her new laptop.\n[Part 5] (너의 생각)\nQ. Would you rather be a dog or a cat for a day? Explain.\nS1: I would rather be a dog for one day. Dogs can run and play outside all day, and they get a lot of attention from people. I think it would be fun to feel the wind while running and to be able to play fetch. Dogs also seem very happy and carefree, which I would like to experience for a day.\nS2: I would rather be a cat for one day. Cats can sleep almost anywhere and explore quietly without being noticed. I think it would be interesting to climb to high places and see the world from a cat's perspective. Cats also seem very independent, and I would like to enjoy that freedom for a day."};
+const TAILQ={"N1": "[Introduction] Briefly introduce yourself.\n  → What is your favorite subject in school?\n  → Why?\n[Part 1] Tell me in English what a desert is.\n  → Which season is really hot?\n  → What kind of weather do you like?\n  → Why?\n[Part 2] What is this? How much is it?\n  → If you had 15 dollars, what would you buy?\n[Part 3] You are at a shoe store. You want to try on a pair of shoes. Ask the clerk to help you.\n  → Tell me about your favorite pair of shoes.\n[Part 4] What is your favorite thing to do on Saturday? Why do you like doing that?\n  → Which day do you think is the best day of the week and why?", "N2": "[Introduction] Briefly introduce yourself.\n  → What is your favorite subject in school?\n[Part 1] Tell me in English what a doctor is.\n  → When was the last time you went to the doctor? Why?\n[Part 2] What is the cat doing in the picture?\n  → Do you have a pet at home?\n  → What is it? / Would you like to get one?\n[Part 3] In a restaurant, you ordered a burger, but the waiter gave you pasta. Tell him what’s wrong.\n  → If you went to a restaurant, what would you order?\n[Part 4] What is your favorite thing to do with your friends? Why?\n  → What is your favorite thing to do with your family?", "N3": "[Introduction] Briefly introduce yourself.\n  → What is your favorite subject in school?\n[Part 1] Tell me in English what a dictionary is.\n  → What is your favorite English word?\n[Part 2] What did the boy do in the picture?\n  → How many times do you brush your teeth a day?\n  → What is something else you do every day?\n[Part 3] You didn’t bring your English book to school. Ask your friend if you can share his.\n  → Do you have a friend in your class you could share your book with? What is their name?\n[Part 4] Which is better, riding in a car or walking? Why?\n  → Where is somewhere you would like to visit?", "N4": "[Part 1] What is the best thing you ate this week?\n  → What is your favorite food?\n  → Why?\n[Part 2] Tell me about your week. Was it good or bad? Why?\n  → What is your favorite day of the week?\n[Part 3] You are late to class. Explain to your teacher why.\n  → Have you ever been late to class?\n  → What happened?\n  → Do you think it is important to be on time?\n[Part 4] The girl looks confused. Why do you think this is?\n[Part 5] Do you think homework is good or bad? Explain.\n  → When do you usually do homework?\n  → What is your favorite subject at school?", "G1": "[Part 1] Briefly describe the characters you have read about in The Lemonade War so far.\n  → What is your favorite book?\n  → What is your favorite character from that book?\n[Part 2] In chapter one of Lemonade War, Jessie is struggling to understand why her brother is upset with her. Can you think of a time when a friend or family member was upset with you? How did you resolve the situation?\n  → What makes you become upset?\n[Part 3] You see a girl who looks lost. Ask her if she needs help.\n  → Have you ever been lost before?\n  → What happened?\n[Part 4] What was the best thing you did last week?\n[Part 5] What do you think makes a good friend?\n  → Do you think you are a good friend?\n  → Why?", "G2": "[Part 1] Briefly describe the characters you have read about in The Chocolate Touch so far.\n  → Who is your favorite character so far? Why?\n[Part 2] In The Chocolate Touch, John Midas is obsessed with chocolate. If you had to pick only ONE sweet treat to eat for the rest of your life, what would you choose?\n  → What snack do you not like?\n[Part 3] You are in class and you’re unsure how to say something in English. Ask your teacher if you can speak Korean.\n  → Do you like learning English? Why?\n[Part 4] Are you a morning or an evening person?\n  → Do you think it is healthier to wake up early or sleep in late?\n[Part 5] Do you prefer working alone or in a group? Why?"};
+let SEL=NAME[ME.id]?ME.id:KOR[0][0], MI=0, SLOTS=[], SCRIPTS={}, ROSTER=[], BLOCKS=[], DRAG=null, DRAGR=null, SIDE='stu', SHOWPLACED=false, RQ='', RSPK='';
+(()=>{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');const i=TERM.months.indexOf(k);if(i>=0)MI=i})();
+const pad=n=>String(n).padStart(2,'0'), ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const holName=ds=>HOLIDAYS[ds]?L(...HOLIDAYS[ds]):'';
+// 권한: 본인 · 원어민 페이지는 한국인 선생님 모두 · 원장님
+const canEdit=tid=>ME.id===tid||ME.role==='director'||(isNat(tid)&&!isNat(ME.id));
+const canRequest=tid=>!canEdit(tid)&&!isNat(ME.id)&&!isNat(tid);
+const vacOf=(tid,ds)=>BLOCKS.find(b=>b.tid===tid&&b.from<=ds&&ds<=b.to);   // 휴가로 막은 날
+const natDay=(tid,ds)=>isNat(tid)?((NAT_DAYS[tid]||{})[ds]||''):'';          // '' = 담당 없음(누구나)
+const dayOwner=(tid,ds)=>{const v=natDay(tid,ds);return v&&v!=='ALL'&&v!=='OFF'?v:''};
+// 칸: edit(바로 넣기) · req(담당 선생님께 신청) · no(못 넣음)
+const dayMode=(tid,ds)=>{if(HOLIDAYS[ds]||vacOf(tid,ds))return 'no';if(!isNat(tid))return canEdit(tid)?'edit':canRequest(tid)?'req':'no';
+  const v=natDay(tid,ds);if(v==='OFF')return 'no';
+  if(isNat(ME.id)&&ME.id!==tid&&ME.role!=='director')return 'no';     // 원어민은 다른 원어민 달력에 못 넣음
+  if(ME.role==='director'||ME.id===tid||!v||v==='ALL'||v===ME.id)return 'edit';return isNat(ME.id)?'no':'req'};
+const dayOk=(tid,ds)=>dayMode(tid,ds)==='edit';
+const apprOf=s=>s.appr||s.tid;
+const lvFromCls=c=>{const m=String(c).toUpperCase().match(/\)\s*([ING])\s*([1-4])/)||String(c).toUpperCase().match(/\b([ING])([1-4])\b/);return m?m[1]+m[2]:''};
+const fmtD=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()} (${L('일월화수목금토'[d.getDay()],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()])})`};
+
+/* ===== 서버 ===== */
+async function readApi(r){const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
+  if(!j)throw new Error(r.status===404?L('서버 파일(api/spktop.js)이 아직 배포되지 않았어요','The server file (api/spktop.js) is not deployed yet'):L('서버 오류','Server error')+` (${r.status})`);
+  if(!r.ok)throw new Error(j.error||L('서버 오류','Server error')+` (${r.status})`);return j}
+// 시트에서 온 날짜·시간 모양 맞추기 (07:50 → 7:50, 2026. 12. 1 → 2026-12-01)
+const nDate=v=>{const t=String(v??'').trim();let m=t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=t.match(/^(\d{1,2})\D+(\d{1,2})\D+(\d{4})/);return m?`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`:t};
+const nTime=v=>{const t=String(v??'').trim(),m=t.match(/(\d{1,2}):(\d{2})/);return m?`${+m[1]}:${m[2]}`:t};
+const nSlot=x=>({...x,date:nDate(x.date),time:nTime(x.time)});
+let JUST=[];   // 방금 넣은 일정 (목록이 늦게 와도 바로 보이게)
+async function load(){
+  try{const j=await readApi(await fetch('/api/spktop?t='+Date.now(),{cache:'no-store'}));
+    SLOTS=(j.slots||[]).map(nSlot);
+    const miss=JUST.filter(a=>!SLOTS.some(x=>x.id===a.id));if(miss.length){SLOTS.push(...miss);toast(L(`방금 넣은 ${miss.length}개가 시트 목록에 아직 안 보여요 · 잠시 뒤 새로고침해 주세요`,`${miss.length} new item(s) are not in the sheet list yet · please refresh in a moment`),1)}JUST=[];
+    SCRIPTS={};(j.scripts||[]).forEach(s=>SCRIPTS[s.key]=s);
+    ROSTER=j.roster||[];BLOCKS=(j.blocks||[]).map(b=>({...b,from:nDate(b.from),to:nDate(b.to)}))}
+  catch(e){toast(L('불러오지 못했어요: ','Could not load: ')+e.message,1)}
+}
+async function post(body){
+  const r=await fetch('/api/spktop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,me:ME.id,meName:ME.name,role:ME.role})});
+  return readApi(r);
+}
+
+/* ===== 화면 ===== */
+function staticText(){
+  document.documentElement.lang=LANG==='en'?'en':'ko';
+  $('#lang').innerHTML=`<button class="${LANG==='ko'?'on':''}" data-lang="ko">KOR</button><button class="${LANG==='en'?'on':''}" data-lang="en">ENG</button>`;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('spk_lang',LANG)}catch(e){}staticText();render();renderCounsel()});
+  $('#scSub').textContent=L('레벨별 스크립트 · Island ~ Globe 1–4 · 한 달에 하나','Scripts by level · Island – Globe 1–4 · one per month');
+  $('#csTtl').textContent=L('상담 기한','Deadlines');
+}
+function render(){
+  $('#tchs').innerHTML=`<span class="gl">KOREAN</span>${KOR.map(chip).join('')}<span class="gl">NATIVE</span>${NAT.map(chip).join('')}`;
+  function chip([id,n]){const rq=new Set(SLOTS.filter(s=>s.st==='req'&&apprOf(s)===id).map(s=>s.series||s.id)).size;
+    return `<button class="tch${id===SEL?' on':''}${id===ME.id?' me':''}${isNat(id)?' nat':''}" data-t="${id}">${n}${rq&&id===ME.id?`<span class="bd">${rq}</span>`:''}</button>`}
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{SEL=b.dataset.t;render()});
+  const ym=TERM.months[MI],[Y,M]=ym.split('-').map(Number);
+  $('#ttl').innerHTML=`${tn(SEL)}<small>${MON[M-1]} ${Y}</small>`;
+  $('#months').innerHTML=TERM.months.map((k,i)=>{const [y,m]=k.split('-').map(Number);return `<button class="${i===MI?'on':''}" data-m="${i}">${MON[m-1].slice(0,3)} ${y}</button>`}).join('');
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{MI=+b.dataset.m;render()});
+  const ed=canEdit(SEL),rq=canRequest(SEL);
+  $('#mode').className='mode '+(ed?'edit':rq?'req':'view');
+  $('#mode').textContent=ed?(SEL===ME.id?L('내 페이지 · 빈칸을 눌러 넣기 · 끌어서 옮기기','My page · click an empty slot to add · drag to move')
+      :(ME.role==='director'?L('원어민 선생님 페이지 · 어느 날이든 넣기 가능','Native teacher page · you can add on any day'):L('원어민 선생님 페이지 · 내 날은 바로 · 다른 선생님 날은 신청','Native teacher page · your days: add · other days: request')))
+    :rq?L('빈칸을 누르면 신청 → 선생님이 승인','Click an empty slot to request → the teacher approves'):L('보기만 가능','View only');
+  const vb=$('#vacBtn');vb.hidden=!(SEL===ME.id||ME.role==='director');vb.textContent=L('휴가로 막기','Block vacation');
+  // 달력: 월~금, 주 단위
+  const first=new Date(Y,M-1,1),last=new Date(Y,M,0);
+  const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
+  const today=ymd(new Date());let html=`<div class="dow">${['MON','TUE','WED','THU','FRI'].map(d=>`<div>${d}</div>`).join('')}</div>`;
+  for(let w=new Date(start);w<=last;w.setDate(w.getDate()+7)){
+    html+=`<div class="wk">`;
+    for(let k=0;k<5;k++){const d=new Date(w);d.setDate(w.getDate()+k);const ds=ymd(d),inM=d.getMonth()===M-1,hol=holName(ds),wd=d.getDay();
+      if(!inM){html+=`<div class="day out"><div class="dh">${d.getDate()}</div></div>`;continue}
+      const nv=natDay(SEL,ds),own=dayOwner(SEL,ds),md=dayMode(SEL,ds),vac=vacOf(SEL,ds),shut=hol||nv==='OFF';
+      const tag=hol?`<small>${hol}</small>`:nv==='OFF'?'<small>OFF</small>':vac?`<em class="who vac">${L('휴가','Vacation')}${vac.memo?' · '+esc(vac.memo):''}</em>`:nv==='ALL'?'<em class="who all">Open to all</em>':own?`<em class="who${own===ME.id?' mine':''}" style="--kc:${KCOL[own]}">${tn(own)}</em>`:'';
+      html+=`<div class="day${shut?' hol':''}${vac?' vac':''}${own&&!vac?' kd':''}${nv==='ALL'&&!vac?' ad':''}${ds===today?' today':''}${md!=='no'?' can':''}${!shut&&md==='no'?' lock':''}${md==='req'?' rqd':''}" data-d="${ds}" ${own?`style="--kc:${KCOL[own]}"`:''}><div class="dh"><span>${d.getDate()}</span>${tag}</div>`;
+      if(!shut)html+=TIMES[wd].map(t=>{const s=SLOTS.find(x=>x.tid===SEL&&x.date===ds&&x.time===t);
+        if(!s)return `<div class="sl"><span class="t">${t}</span><div class="e" data-e="${ds}|${t}"></div></div>`;
+        const lab=s.st==='done'?L('완료 ✓','Done ✓'):`${esc(LANG==='en'?(s.en||s.ko):(s.en||s.ko))}<small>${esc(s.ko&&s.en?(LANG==='en'?'':s.ko):'')}</small>`;
+        const drag=ed&&(s.st==='ok'||s.st==='miss');
+        return `<div class="sl"><span class="t">${t}</span><div class="st ${s.st}" data-s="${esc(s.id)}" ${drag?'draggable="true"':''} title="${s.st==='done'?'':esc(s.cls+' '+s.ko+' '+s.en)}">${lab}</div></div>`}).join('');
+      html+=`</div>`}
+    html+=`</div>`}
+  $('#cal').innerHTML=html;fitRows();
+  const lost=SLOTS.filter(x=>x.tid===SEL&&!(/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&(TIMES[parse(x.date).getDay()]||[]).includes(x.time)));
+  if(lost.length)toast(L(`${tn(SEL)} 선생님 일정 ${lost.length}개가 날짜·시간 모양이 달라 달력에 못 그렸어요 (예: ${lost[0].date} ${lost[0].time})`,`${lost.length} of ${tn(SEL)}'s bookings could not be drawn (e.g. ${lost[0].date} ${lost[0].time})`),1);
+  // 빈칸: 누르면 넣기 · 학생 끌어 놓기 · 일정 옮기기
+  document.querySelectorAll('.can [data-e]').forEach(e=>{const [d,t]=e.dataset.e.split('|');e.onclick=()=>openAdd(d,t);
+    const okMove=ed&&dayOk(SEL,d);
+    e.ondragover=v=>{if(DRAGR||(DRAG&&okMove)){v.preventDefault();e.classList.add('over')}};
+    e.ondragleave=()=>e.classList.remove('over');
+    e.ondrop=v=>{v.preventDefault();e.classList.remove('over');if(DRAGR)placeRoster(DRAGR,d,t);else if(DRAG&&okMove)moveTo(DRAG,d,t)}});
+  document.querySelectorAll('[data-s]').forEach(e=>{e.onclick=()=>openInfo(e.dataset.s);
+    e.ondragstart=v=>{DRAG=e.dataset.s;e.classList.add('drag');v.dataTransfer.effectAllowed='move';v.dataTransfer.setData('text/plain','s')};e.ondragend=()=>{DRAG=null;e.classList.remove('drag')}});
+  renderSide();
+}
+function fitRows(){ // 한 화면에 달력이 다 들어가게 칸 높이를 맞춤 (14~20px)
+  const cal=$('#cal'),wks=cal.querySelectorAll('.wk').length||5,avail=cal.clientHeight-(cal.querySelector('.dow')||{offsetHeight:30}).offsetHeight-4;
+  const rh=Math.max(14,Math.min(20,Math.floor(((avail/wks)-26)/7)-2));cal.style.setProperty('--rh',rh+'px');
+}
+addEventListener('resize',()=>fitRows());
+function renderCounsel(){
+  $('#cs').innerHTML=`<div style="font-weight:700;color:var(--soft);font-size:12px">${TERM.name}</div>`+COUNSEL.map(g=>`<div class="m">${g.m}</div>${g.rows.map(([a,e,b,h])=>`<div class="r${h?' hot':''}"><b>${L(a,e)}</b><span>${b}</span></div>`).join('')}`).join('')+
+    `<div class="nb">${L('한국인 SPK TOP은 마무리 상담 때 같이 진행해도 돼요','Korean SPK TOP can be done together with end-of-term counseling')}</div>`;
+}
+
+/* ===== 오른쪽: 내 학생 명단 · 안내 ===== */
+const myRoster=()=>ROSTER.filter(r=>r.owner===ME.id);
+const placedOf=r=>SLOTS.filter(s=>s.ros===r.id).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+function renderSide(){
+  $('#sideTab').innerHTML=`<button class="${SIDE==='stu'?'on':''}" data-side="stu">${L('내 학생','My students')}</button><button class="${SIDE==='info'?'on':''}" data-side="info">${L('기한 · 안내','Deadlines · Guide')}</button>`;
+  document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{SIDE=b.dataset.side;renderSide()});
+  $('#stuCard').hidden=SIDE!=='stu';$('#infoBox').hidden=SIDE!=='info';
+  if(SIDE==='stu')renderStu();else renderLegend();
+}
+function renderStu(){
+  const all=myRoster(),spks=[...new Set(all.map(r=>r.spk).filter(Boolean))];
+  if(RSPK&&!spks.includes(RSPK))RSPK='';
+  $('#stuHead').innerHTML=`<h3>${L('내 학생 명단','My students')}</h3>
+    <div class="sbtn"><button class="btn sm" id="upBtn">${L('엑셀 올리기','Upload Excel')}</button><button class="btn sm ghost" id="tpBtn">${L('템플릿','Template')}</button></div>
+    ${all.length?`<div class="sflt"><input id="rq" placeholder="${L('이름·반 찾기','Search name · class')}" value="${esc(RQ)}">${spks.length>1?`<select id="rspk"><option value="">${L('담당 전체','All teachers')}</option>${spks.map(x=>`<option ${x===RSPK?'selected':''}>${esc(x)}</option>`).join('')}</select>`:''}</div>`:''}`;
+  $('#upBtn').onclick=()=>$('#upFile').click();$('#tpBtn').onclick=downloadTemplate;
+  if($('#rq'))$('#rq').oninput=e=>{RQ=e.target.value;renderStuList()};
+  if($('#rspk'))$('#rspk').onchange=e=>{RSPK=e.target.value;renderStuList()};
+  renderStuList();
+}
+function renderStuList(){
+  const all=myRoster(),q=RQ.trim().toLowerCase();
+  const f=all.filter(r=>(!RSPK||r.spk===RSPK)&&(!q||(r.ko+' '+r.en+' '+r.cls).toLowerCase().includes(q)));
+  const wait=f.filter(r=>!placedOf(r).length),done=f.filter(r=>placedOf(r).length);
+  const item=(r,pl)=>`<div class="ri${pl?' placed':''}" data-r="${esc(r.id)}" draggable="true" title="${L('끌어서 달력 빈칸에 놓기','Drag onto an empty slot')}">
+      <div class="rn"><b>${esc(LANG==='en'?(r.en||r.ko):(r.ko||r.en))}</b> <span>${esc(LANG==='en'?(r.en?r.ko:''):(r.ko?r.en:''))}</span></div>
+      <div class="rm">${esc(r.cls)}${r.spk?` · <em>${esc(r.spk)}</em>`:''}${pl?` · ✓ ${tn(pl.tid)} ${fmtD(pl.date)} ${pl.time}`:''}</div></div>`;
+  $('#stuList').innerHTML=!all.length?`<div class="sempty">${L('엑셀로 학생 명단을 올리면 여기에 쌓여요.<br>학생을 끌어서 왼쪽 달력 빈칸에 놓으면 들어가요 (다음 달도 자동).<br><br>순서: 스피킹탑 담당 · 반명 · 학생 이름(한글 영어) · 학생 폰 · 엄마 폰 · 아빠 폰<br>템플릿을 받아서 채워 주세요.','Upload your student list (Excel) and it stays here.<br>Drag a student onto an empty slot on the calendar to book them (next months too).<br><br>Columns: SPK TOP teacher · Class · Student name (Korean English) · Student phone · Mom phone · Dad phone<br>Download the template and fill it in.')}</div>`
+    :`<div class="rcnt">${L(`배치 전 ${wait.length}명`,`${wait.length} to place`)} · <button class="lnk" id="tgP">${SHOWPLACED?L('배치됨 숨기기','Hide placed'):L(`배치됨 ${done.length}명 보기`,`Show placed (${done.length})`)}</button></div>`+
+      (wait.map(r=>item(r)).join('')||`<div class="sempty">${L('모두 달력에 넣었어요 👍','Everyone is on the calendar')}</div>`)+
+      (SHOWPLACED?done.map(r=>item(r,placedOf(r)[0])).join(''):'');
+  if($('#tgP'))$('#tgP').onclick=()=>{SHOWPLACED=!SHOWPLACED;renderStuList()};
+  document.querySelectorAll('[data-r]').forEach(e=>{
+    e.ondragstart=v=>{DRAGR=e.dataset.r;e.classList.add('drag');v.dataTransfer.effectAllowed='copy';v.dataTransfer.setData('text/plain','r');document.body.classList.add('placing')};
+    e.ondragend=()=>{DRAGR=null;e.classList.remove('drag');document.body.classList.remove('placing')};
+    e.onclick=()=>openRoster(e.dataset.r)});
+}
+function renderLegend(){
+  const ym=TERM.months[MI];
+  const natLg=isNat(SEL)?(()=>{const m=NAT_DAYS[SEL]||{},by={};Object.entries(m).forEach(([d,v])=>{if(d.slice(0,7)===ym&&v!=='OFF')(by[v]=by[v]||[]).push(+d.slice(8))});
+    const row=(k,lab,st)=>by[k]?`<div class="nl${k===ME.id?' mine':''}"><i style="${st}"></i><b>${lab}</b><span>${by[k].join(', ')}${L('일','')}</span></div>`:'';
+    return `<div class="nlg"><div class="nlh">${L(`${tn(SEL)} 선생님 달력 · 이달 담당`,`${tn(SEL)}'s calendar · days this month`)}</div>${KOR.map(([id,n])=>row(id,n,`background:${KCOL[id]}`)).join('')}${row('ALL','Open to all','background:#fff;border-style:dashed')}</div>`})():'';
+  $('#lg').innerHTML=natLg+`<div><i></i>${L('예정된 학생 · 누르면 전화번호·노트·완료','Booked · click for phone, note, done')}</div><div><i class="rq"></i>${L('신청 중 (승인 기다림)','Requested (waiting for approval)')}</div>
+    <div><i class="dn"></i>${L('완료','Done')}</div><div><i class="ms"></i>${L('미완료 · 끌어서 다른 시간으로','Missed · drag to reschedule')}</div><div><i class="vc"></i>${L('휴가로 막은 날','Vacation (blocked)')}</div>
+    <div style="margin-top:6px">${L('· 다른 한국인 선생님 빈칸에는 <b>신청</b> → 그 선생님이 승인<br>· 원어민 달력: <b>내 날</b>·<b>Open to all</b>·담당 없는 날은 바로, <b>다른 선생님 날</b>은 신청 → 그 날 담당 한국인 선생님이 승인<br>· 스크립트는 Tina · Hazel · Ryan 선생님이 고쳐요',
+      '· On another Korean teacher\'s page you send a <b>request</b> → they approve<br>· Native calendars: <b>your days</b>, <b>Open to all</b> and untagged days are added right away; <b>another teacher\'s day</b> → request → that Korean teacher approves<br>· Tina, Hazel and Ryan edit the scripts')}</div>`;
+}
+
+/* ===== 명단 엑셀 ===== */
+let XLSXP=null;
+const loadXLSX=()=>XLSXP||(XLSXP=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{XLSXP=null;no(new Error(L('엑셀 도구를 불러오지 못했어요','Could not load the Excel tool')))};document.head.appendChild(s)}));
+const TPL_HEAD=['SPK TOP 담당 / Teacher','반명 / Class','학생 이름 / Student (한글 English)','학생 폰 / Student phone','엄마 폰 / Mom phone','아빠 폰 / Dad phone'];
+async function downloadTemplate(){
+  try{const X=await loadXLSX();const ws=X.utils.aoa_to_sheet([TPL_HEAD,[tn(ME.id),'M(F)I4-A','김하늘 Sky','010-0000-0000','010-0000-0000','010-0000-0000']]);
+    ws['!cols']=[{wch:18},{wch:14},{wch:26},{wch:16},{wch:16},{wch:16}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Students');X.writeFile(wb,'SpeakingTop_student_list.xlsx')}
+  catch(e){toast(e.message,1)}
+}
+const fmtPh=v=>{let d=String(v??'').replace(/\D/g,'');if(!d)return String(v??'').trim();if(d.length===10&&d[0]==='1')d='0'+d;
+  return d.length===11?`${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`:d.length===10?`${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`:String(v).trim()};
+function splitName(v){const t=String(v??'').trim();const ko=(t.match(/[가-힣]+/g)||[]).join(' ');const en=t.replace(/[가-힣]+/g,' ').replace(/[()\/,]/g,' ').replace(/\s+/g,' ').trim();return {ko,en}}
+function parseRoster(rows){
+  rows=rows.filter(r=>r&&r.some(v=>String(v??'').trim()));if(!rows.length)return [];
+  const hi=rows.findIndex(r=>r.some(v=>/담당|teacher|반명|class|이름|name/i.test(String(v??''))));
+  const head=hi>=0?rows[hi].map(v=>String(v??'').toLowerCase()):[];const body=hi>=0?rows.slice(hi+1):rows;
+  const col=(re,def)=>{const i=head.findIndex(h=>re.test(h));return i>=0?i:def};
+  const cSpk=col(/담당|teacher/,0),cCls=col(/반|class/,1),cKo=head.findIndex(h=>/한글|korean/.test(h)&&!/english|영어/.test(h)),cEn=head.findIndex(h=>/영어|english/.test(h)&&!/한글|korean/.test(h)),
+    cName=col(/이름|name|학생명/,2),cS=col(/학생\s*폰|학생\s*전화|student\s*phone|본인/,3),cM=col(/엄마|모|mom|mother/,4),cD=col(/아빠|부|dad|father/,5);
+  return body.map(r=>{const g=i=>i>=0?String(r[i]??'').trim():'';let ko,en;
+      if(cKo>=0||cEn>=0){ko=g(cKo);en=g(cEn)}else({ko,en}=splitName(g(cName)));
+      const cls=g(cCls);return {spk:g(cSpk),cls,ko,en,sph:fmtPh(g(cS)),mph:fmtPh(g(cM)),dph:fmtPh(g(cD)),lv:lvFromCls(cls)}})
+    .filter(x=>x.ko||x.en);
+}
+$('#upFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const X=await loadXLSX();const wb=X.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];
+    const list=parseRoster(X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}));
+    if(!list.length)return toast(L('학생을 못 찾았어요 · 템플릿 순서를 확인해 주세요','No students found · please check the template columns'),1);
+    pop(`<div class="ph"><h4>${L(`학생 ${list.length}명 올리기`,`Upload ${list.length} students`)}<small>${esc(f.name)} · ${L('같은 반·같은 이름은 건너뛰어요','same class + name is skipped')}</small></h4><button class="x" aria-label="close">✕</button></div>
+      <div class="tbl"><table><tr><th>${L('담당','Teacher')}</th><th>${L('반','Class')}</th><th>${L('이름','Name')}</th><th>${L('학생 폰','Student')}</th><th>${L('엄마 폰','Mom')}</th><th>${L('아빠 폰','Dad')}</th></tr>
+        ${list.slice(0,60).map(x=>`<tr><td>${esc(x.spk)}</td><td>${esc(x.cls)}</td><td><b>${esc(x.ko)}</b> ${esc(x.en)}</td><td>${esc(x.sph)}</td><td>${esc(x.mph)}</td><td>${esc(x.dph)}</td></tr>`).join('')}</table>
+        ${list.length>60?`<div class="lg" style="padding:6px 2px">${L(`… 외 ${list.length-60}명`,`… and ${list.length-60} more`)}</div>`:''}</div>
+      <div class="pf"><span class="err" id="uErr"></span><button class="btn ghost" id="uX">${L('취소','Cancel')}</button><button class="btn" id="uGo">${L('명단에 넣기','Add to my list')}</button></div>`,true);
+    $('#uX').onclick=closePop;
+    $('#uGo').onclick=async()=>{const b=$('#uGo');b.disabled=true;
+      try{let added=0,dup=0;for(let i=0;i<list.length;i+=150){const j=await post({action:'roster_add',items:list.slice(i,i+150)});added+=j.added;dup+=j.dup}
+        closePop();SIDE='stu';await load();render();toast(L(`${added}명 넣었어요${dup?` · ${dup}명은 이미 있어 건너뜀`:''}`,`Added ${added}${dup?` · ${dup} already on the list`:''}`))}
+      catch(er){b.disabled=false;$('#uErr').textContent=er.message}};
+  }catch(er){toast(er.message,1)}
+};
+function openRoster(rid){
+  const r=ROSTER.find(x=>x.id===rid);if(!r)return;const pl=placedOf(r);
+  pop(`<div class="ph"><h4>${esc(r.en||r.ko)} ${r.en&&r.ko?`<span style="font-weight:600;color:var(--soft)">${esc(r.ko)}</span>`:''}<small>${esc(r.cls)} · ${lvName(r.lv)}${r.spk?' · SPK TOP '+esc(r.spk):''}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <dl class="info">${phoneRows(r.sph,r.mph,r.dph)}<dt>${L('달력','Calendar')}</dt><dd>${pl.length?pl.map(s=>`${tn(s.tid)} ${fmtD(s.date)} ${s.time}`).join('<br>'):L('아직 안 넣음 · 끌어서 달력 빈칸에 놓으세요','Not booked yet · drag onto an empty slot')}</dd></dl>
+    <div class="pf"><span class="err" id="rErr"></span><button class="btn red" id="rDel">${L('명단에서 빼기','Remove from list')}</button><button class="btn ghost" id="rX">${L('닫기','Close')}</button></div>`);
+  bindCopy();$('#rX').onclick=closePop;
+  $('#rDel').onclick=async()=>{try{await post({action:'roster_del',id:r.id});closePop();await load();render();toast(L('명단에서 뺐어요','Removed from the list'))}catch(e){$('#rErr').textContent=e.message}};
+}
+// 명단 학생을 달력 칸에 놓기 → 다음 달도 같은 주·요일·시간 (휴일·휴가·찬 칸은 한 주 앞/뒤)
+async function placeRoster(rid,date,time){
+  const r=ROSTER.find(x=>x.id===rid);if(!r)return;
+  const md=dayMode(SEL,date);if(md==='no')return toast(L('이 날은 넣을 수 없어요','You cannot book this day'),1);
+  const appr=md==='req'&&isNat(SEL)?dayOwner(SEL,date):'',who=appr||SEL;
+  const ps=plan(date,time,appr).filter(p=>!p.skip);
+  try{const j=await post({action:'add',appr,items:ps.map(p=>({cls:r.cls,ko:r.ko,en:r.en,phone:r.sph,mph:r.mph,dph:r.dph,lv:r.lv||lvFromCls(r.cls),ros:r.id,tid:SEL,tname:tn(SEL),date:p.date,time:p.time}))});
+    JUST=(j.slots||[]).map(nSlot);
+    if(!j.added)throw new Error(L('그 시간에 이미 다른 학생이 있어요','That slot is already taken'));
+    toast(j.pending?L(`${r.ko||r.en} 신청했어요 · ${tn(who)} 선생님 승인 기다리는 중`,`Requested ${r.en||r.ko} · waiting for ${tn(who)}`):L(`${r.ko||r.en} → ${fmtD(date)} ${time} 외 ${j.added-1}개`,`${r.en||r.ko} → ${fmtD(date)} ${time} (+${j.added-1} more)`));
+    await load();render()}
+  catch(e){toast(e.message,1)}
+}
+
+/* ===== 팝업 ===== */
+function pop(html,wide){const p=$('#pop');p.innerHTML=`<div class="pin${wide?' wide':''}">${html}</div>`;p.hidden=false;const x=p.querySelector('.x');if(x)x.onclick=closePop;p.onclick=e=>{if(e.target===p)closePop()}}
+function closePop(){$('#pop').hidden=true}
+function nthWeekday(y,m,wd,n){const f=new Date(y,m-1,1);let d=1+((wd-f.getDay()+7)%7)+(n-1)*7;const last=new Date(y,m,0).getDate();while(d>last)d-=7;return new Date(y,m-1,d)}
+function plan(date,time,appr){
+  const d0=parse(date),wd=d0.getDay(),n=Math.ceil(d0.getDate()/7),from=TERM.months.indexOf(date.slice(0,7));const out=[{date,time,note:''}];
+  const fit=x=>appr?dayMode(SEL,ymd(x))==='req'&&dayOwner(SEL,ymd(x))===appr:dayMode(SEL,ymd(x))===dayMode(SEL,date);
+  const why=x=>{const k=ymd(x);return HOLIDAYS[k]?holName(k):vacOf(SEL,k)?L('휴가','vacation'):!fit(x)?(appr?L(`${tn(appr)} 선생님 날이 아니라`,`not ${tn(appr)}'s day`):L('내 날이 아니라','not your day')):L('그 시간이 차 있어','slot taken')};
+  for(let i=from+1;i<TERM.months.length;i++){const [y,m]=TERM.months[i].split('-').map(Number);let d=nthWeekday(y,m,wd,n),note='';
+    const bad=x=>HOLIDAYS[ymd(x)]||x.getMonth()!==m-1||!fit(x)||SLOTS.some(s=>s.tid===SEL&&s.date===ymd(x)&&s.time===time);
+    if(bad(d)){const a=new Date(d);a.setDate(a.getDate()-7);const z=new Date(d);z.setDate(z.getDate()+7);
+      if(!bad(a)){note=why(d)+L(' 한 주 앞으로',' → one week earlier');d=a}
+      else if(!bad(z)){note=why(d)+L(' 한 주 뒤로',' → one week later');d=z}
+      else{out.push({date:ymd(d),time,note:L('넣을 수 있는 날이 없어 빠짐','no free day, skipped'),skip:true});continue}}
+    out.push({date:ymd(d),time,note})}
+  return out;
+}
+function openAdd(date,time,edit){
+  const s=edit||{},md=edit?'edit':dayMode(SEL,date),appr=md==='req'&&isNat(SEL)?dayOwner(SEL,date):'',req=!edit&&md==='req',who=appr||SEL;
+  if(!edit&&md==='no')return;
+  pop(`<div class="ph"><h4>${edit?L('학생 정보 고치기','Edit student'):req?(appr?L(`${tn(appr)} 선생님 날 신청`,`Request on ${tn(appr)}'s day`):L(`${tn(SEL)} 선생님 칸 신청`,`Request a slot from ${tn(SEL)}`)):L('학생 넣기','Add student')}<small>${fmtD(edit?s.date:date)} · ${edit?s.time:time} · ${T(tn(SEL))}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <div class="fg">
+      <label>${L('반명','Class')}<input id="fCls" value="${esc(s.cls)}" placeholder="M(F)I4-A"></label>
+      <label>${L('레벨 (스크립트)','Level (script)')}<select id="fLv"><option value="">${L('반명에서 자동','Auto from class')}</option>${LEVELS.map(l=>`<option value="${l}" ${s.lv===l?'selected':''}>${lvName(l)}</option>`).join('')}</select></label>
+      <label>${L('학생 이름 (한글)','Student name (Korean)')}<input id="fKo" value="${esc(s.ko)}" placeholder="김하늘"></label>
+      <label>${L('학생 이름 (영어)','Student name (English)')}<input id="fEn" value="${esc(s.en)}" placeholder="Sky"></label>
+      <label>${L('학생 폰','Student phone')}<input id="fPh" value="${esc(s.phone)}" placeholder="010-0000-0000" inputmode="tel"></label>
+      <label>${L('엄마 폰','Mom phone')}<input id="fMp" value="${esc(s.mph)}" placeholder="010-0000-0000" inputmode="tel"></label>
+      <label>${L('아빠 폰','Dad phone')}<input id="fDp" value="${esc(s.dph)}" placeholder="010-0000-0000" inputmode="tel"></label>
+      <label>${L('특이사항','Notes')}<input id="fMemo" value="${esc(s.memo)}" placeholder="${L('예: 엄마 번호로 연락','e.g. call mom\'s phone')}"></label>
+    </div>
+    ${edit?'':`<div class="rp"><label><input type="checkbox" id="fRep" ${MI<TERM.months.length-1?'checked':''} ${MI>=TERM.months.length-1?'disabled':''}> ${L('다음 달에도 같은 주 · 같은 요일 · 같은 시간에 자동으로 넣기','Repeat next month (same week, weekday and time)')}</label><ul id="fPlan"></ul></div>`}
+    ${req?'<div class="lg">'+(appr?L(`이 날은 ${tn(SEL)} 선생님 달력의 <b>${tn(appr)} 선생님 날</b>이에요. `,`This is <b>${tn(appr)}'s day</b> on ${tn(SEL)}'s calendar. `):'')+L(`신청하면 ${tn(who)} 선생님이 Speaking Top에 들어올 때 알림이 떠요. 승인되면 확정돼요.`,`${tn(who)} gets a notice next time they open Speaking Top. It is booked once approved.`)+'</div>':''}
+    <div class="pf"><span class="err" id="fErr"></span><button class="btn ghost" id="fX">${L('취소','Cancel')}</button><button class="btn" id="fGo">${edit?L('고치기','Save'):req?L('신청하기','Request'):L('넣기','Add')}</button></div>`);
+  $('#fX').onclick=closePop;
+  const showPlan=()=>{const ul=$('#fPlan');if(!ul)return;const on=$('#fRep').checked;
+    ul.innerHTML=(on?plan(date,time,appr):[{date,time}]).map(p=>`<li class="${p.skip?'no':p.note?'mv':''}">${fmtD(p.date)} ${p.time}${p.note?' — '+p.note:''}</li>`).join('')};
+  if($('#fRep')){$('#fRep').onchange=showPlan;showPlan()}
+  $('#fGo').onclick=async()=>{
+    const f={cls:$('#fCls').value.trim(),ko:$('#fKo').value.trim(),en:$('#fEn').value.trim(),phone:$('#fPh').value.trim(),mph:$('#fMp').value.trim(),dph:$('#fDp').value.trim(),memo:$('#fMemo').value.trim()};
+    f.lv=$('#fLv').value||lvFromCls(f.cls);
+    if(!f.ko&&!f.en)return $('#fErr').textContent=L('학생 이름을 적어주세요','Please enter the student name');
+    const btn=$('#fGo');btn.disabled=true;
+    try{
+      if(edit){await post({action:'update',id:s.id,fields:f});toast(L('고쳤어요','Saved'))}
+      else{const ps=($('#fRep')&&$('#fRep').checked?plan(date,time,appr):[{date,time}]).filter(p=>!p.skip);
+        const j=await post({action:'add',items:ps.map(p=>({...f,tid:SEL,tname:tn(SEL),date:p.date,time:p.time})),appr});
+        JUST=(j.slots||[]).map(nSlot);
+        if(!j.added)throw new Error(j.skipped&&j.skipped.length?L('그 시간에 이미 다른 학생이 있어요 · 새로고침해 보세요','That slot is already taken · please refresh'):L('넣지 못했어요 · 날짜·시간을 다시 골라주세요','Could not add · please pick another slot'));
+        toast(j.pending?L(`신청했어요 · ${tn(who)} 선생님 승인 기다리는 중`,`Requested · waiting for ${tn(who)}`):L(`${j.added}개 넣었어요`,`Added ${j.added}`)+(j.skipped.length?L(` · ${j.skipped.length}개는 빠짐`,` · ${j.skipped.length} skipped`):''))}
+      closePop();await load();render();
+    }catch(e){btn.disabled=false;$('#fErr').textContent=e.message}
+  };
+  setTimeout(()=>($('#fKo')||{}).focus&&$(edit?'#fKo':'#fCls').focus(),30);
+}
+function phoneRows(sp,mp,dp){const row=(lab,v)=>v?`<dt>${lab}</dt><dd class="tel">${esc(v)} <button data-cp="${esc(v)}">${L('복사','Copy')}</button></dd>`:'';
+  return (row(L('학생 폰','Student'),sp)+row(L('엄마 폰','Mom'),mp)+row(L('아빠 폰','Dad'),dp))||`<dt>${L('전화번호','Phone')}</dt><dd>-</dd>`}
+function bindCopy(){document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.cp).then(()=>toast(L('번호를 복사했어요','Number copied'))).catch(()=>toast(L('복사하지 못했어요','Could not copy'),1))})}
+const stName=st=>({ok:L('예정','Booked'),req:L('신청 중','Requested'),done:L('완료','Done'),miss:L('미완료','Missed')}[st]||st);
+function openInfo(id){
+  const s=SLOTS.find(x=>x.id===id);if(!s)return;const ed=canEdit(s.tid),mine=s.st==='req'&&s.rid===ME.id;
+  pop(`<div class="ph"><h4>${esc(s.en||s.ko)} ${s.en&&s.ko?`<span style="font-weight:600;color:var(--soft)">${esc(s.ko)}</span>`:''}<span class="stp ${s.st}">${stName(s.st)}</span><small>${fmtD(s.date)} · ${s.time} · ${T(esc(s.tname||tn(s.tid)))}${s.st==='req'?` · <b style="color:var(--red)">${L(`${esc(s.rname)} 선생님 신청 → ${esc(tn(apprOf(s)))} 선생님 승인 기다림`,`requested by ${esc(s.rname)} → waiting for ${esc(tn(apprOf(s)))}`)}</b>`:''}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <dl class="info"><dt>${L('반명','Class')}</dt><dd>${esc(s.cls)||'-'}</dd><dt>${L('레벨','Level')}</dt><dd>${lvName(s.lv)}</dd>
+      ${phoneRows(s.phone,s.mph,s.dph)}<dt>${L('특이사항','Notes')}</dt><dd style="white-space:pre-wrap">${esc(s.memo)||'-'}</dd></dl>
+    ${ed&&s.st!=='req'?`<div class="stbar">${s.st==='ok'?`<button class="btn miss" id="sMiss">${L('미완료 (못 받음)','Missed')}</button><button class="btn done" id="sDone">${L('완료','Done')} ✓</button>`
+      :s.st==='miss'?`<span>${L('다른 시간으로 끌어서 옮기면 다시 예정이 돼요','Drag to another slot to reschedule')}</span><button class="btn ghost" id="sUndo">${L('되돌리기','Undo')}</button><button class="btn done" id="sDone">${L('완료','Done')} ✓</button>`
+      :`<span>${L('완료한 통화예요','This call is done')}</span><button class="btn ghost" id="sUndo">${L('되돌리기','Undo')}</button>`}</div>`:''}
+    <div class="pf"><span class="err" id="iErr"></span>
+      ${ed||mine?`<button class="btn red" id="iDel">${L('지우기','Delete')}</button>`:''}
+      ${ed?`<button class="btn ghost" id="iEd">${L('고치기','Edit')}</button>`:''}
+      ${ed||mine?`<button class="btn yel" id="iNote">${L('노트 열기','Open note')}</button>`:''}
+      ${s.st==='req'&&(apprOf(s)===ME.id||ME.role==='director')?`<button class="btn red" id="iNo">${L('거절','Decline')}</button><button class="btn" id="iOk">${L('승인','Approve')}</button>`:''}</div>`);
+  bindCopy();
+  const dec=async ok=>{try{await post({action:'decide',id:s.id,approve:ok});toast(ok?L('승인했어요','Approved'):L('거절했어요','Declined'));closePop();await load();render()}catch(e){$('#iErr').textContent=e.message}};
+  if($('#iOk')){$('#iOk').onclick=()=>dec(true);$('#iNo').onclick=()=>dec(false)}
+  const setSt=async st=>{const old=s.st;s.st=st;render();closePop();
+    try{await post({action:'status',id:s.id,st});toast(st==='done'?L('완료했어요','Marked as done'):st==='miss'?L('미완료로 표시했어요','Marked as missed'):L('되돌렸어요','Undone'))}catch(e){s.st=old;render();toast(e.message,1)}};
+  if($('#sDone'))$('#sDone').onclick=()=>setSt('done');if($('#sMiss'))$('#sMiss').onclick=()=>setSt('miss');if($('#sUndo'))$('#sUndo').onclick=()=>setSt('ok');
+  if($('#iEd'))$('#iEd').onclick=()=>openAdd(s.date,s.time,s);
+  if($('#iNote'))$('#iNote').onclick=()=>openNote(s.id);
+  if($('#iDel'))$('#iDel').onclick=()=>{
+    const more=SLOTS.filter(x=>x.series&&x.series===s.series&&x.date>s.date).length;
+    $('.pf').innerHTML=`<span class="err">${L('지울까요?','Delete?')}</span><button class="btn ghost" id="dNo">${L('아니요','No')}</button><button class="btn red" id="dOne">${L('이 날만','This day only')}</button>${more?`<button class="btn red" id="dAll">${L(`이 날부터 다음 달까지 (${more+1}개)`,`This day and later (${more+1})`)}</button>`:''}`;
+    $('#dNo').onclick=()=>openInfo(id);
+    const go=async scope=>{try{await post({action:'delete',id:s.id,scope});closePop();toast(L('지웠어요','Deleted'));await load();render()}catch(e){toast(e.message,1)}};
+    $('#dOne').onclick=()=>go('one');if($('#dAll'))$('#dAll').onclick=()=>go('after');
+  };
+}
+async function moveTo(id,date,time){
+  const s=SLOTS.find(x=>x.id===id);if(!s||(s.date===date&&s.time===time))return;
+  if(!dayOk(s.tid,date))return toast(L(`${fmtD(date)}에는 바로 옮길 수 없어요`,`You cannot move to ${fmtD(date)}`),1);
+  const old={date:s.date,time:s.time,st:s.st};s.date=date;s.time=time;if(s.st==='miss')s.st='ok';render();
+  try{await post({action:'update',id,fields:{date,time}});toast(L(`${fmtD(date)} ${time}로 옮겼어요`,`Moved to ${fmtD(date)} ${time}`))}
+  catch(e){Object.assign(s,old);render();toast(e.message,1)}
+}
+/* ===== 휴가 ===== */
+function openVac(){
+  const mine=BLOCKS.filter(b=>b.tid===SEL).sort((a,b)=>a.from.localeCompare(b.from));
+  const min=TERM.months[0]+'-01',[ly,lm]=TERM.months[TERM.months.length-1].split('-').map(Number),max=ymd(new Date(ly,lm,0));
+  pop(`<div class="ph"><h4>${L('휴가로 막기','Block vacation')}<small>${T(tn(SEL))} · ${L('이 기간에는 아무도 학생을 넣을 수 없어요','Nobody can book your slots in this period')}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <div class="fg"><label>${L('시작일','From')}<input type="date" id="vF" min="${min}" max="${max}"></label><label>${L('끝일','To')}<input type="date" id="vT" min="${min}" max="${max}"></label>
+      <label class="w">${L('메모 (선택)','Memo (optional)')}<input id="vM" placeholder="${L('예: 휴가','e.g. vacation')}"></label></div>
+    <div class="lg" id="vWarn"></div>
+    ${mine.length?`<div class="vl"><div class="nlh">${L('막아 둔 기간','Blocked periods')}</div>${mine.map(b=>`<div class="vr"><span>${fmtD(b.from)} – ${fmtD(b.to)}${b.memo?' · '+esc(b.memo):''}</span><button class="btn sm red" data-vd="${esc(b.id)}">${L('풀기','Remove')}</button></div>`).join('')}</div>`:''}
+    <div class="pf"><span class="err" id="vErr"></span><button class="btn ghost" id="vX">${L('닫기','Close')}</button><button class="btn" id="vGo">${L('막기','Block')}</button></div>`);
+  $('#vX').onclick=closePop;
+  const chk=()=>{const f=$('#vF').value,t=$('#vT').value||f;if(f&&!$('#vT').value)$('#vT').value=f;
+    const n=f?SLOTS.filter(s=>s.tid===SEL&&s.date>=f&&s.date<=t&&s.st!=='done').length:0;
+    $('#vWarn').innerHTML=n?`<b style="color:var(--red)">${L(`이 기간에 학생 ${n}명이 있어요 · 막은 뒤에도 그대로 남으니 다른 시간으로 옮겨 주세요`,`${n} student(s) are booked in this period · they stay, so please move them`)}</b>`:''};
+  $('#vF').onchange=chk;$('#vT').onchange=chk;
+  $('#vGo').onclick=async()=>{const f=$('#vF').value,t=$('#vT').value||f;if(!f)return $('#vErr').textContent=L('시작일을 골라주세요','Pick a start date');
+    if(t<f)return $('#vErr').textContent=L('끝일이 시작일보다 빨라요','End date is before start date');
+    try{await post({action:'block_add',tid:SEL,from:f,to:t,memo:$('#vM').value.trim()});await load();render();openVac();toast(L('막았어요','Blocked'))}catch(e){$('#vErr').textContent=e.message}};
+  document.querySelectorAll('[data-vd]').forEach(b=>b.onclick=async()=>{try{await post({action:'block_del',id:b.dataset.vd});await load();render();openVac();toast(L('풀었어요','Removed'))}catch(e){$('#vErr').textContent=e.message}});
+}
+/* ===== 스크립트 · 노트 ===== */
+function scriptOf(lv,month){const k=lv+'|'+month;return SCRIPTS[k]?SCRIPTS[k].text:(BASE_SCRIPTS[k]||'')}
+function tailOf(lv){return TAILQ[lv]||''}
+const enOnly=t=>t.replace(/\s*\([^)]*[가-힣][^)]*\)/g,'').replace('(원본에 모범답안 없음)','(No sample answer in the original)');
+function fmtScript(t){
+  return t.split('\n').filter(x=>x.trim()).map(l=>{if(LANG==='en')l=enOnly(l);const e=esc(l.trim());if(!e)return '';
+    if(/^\[/.test(l))return `<div class="sh">${e.replace(/^(\[[^\]]+\])/,'<b>$1</b>')}</div>`;
+    if(/^Q\d*\./.test(l))return `<div class="sq">${e}</div>`;
+    if(/^(A\.|S\d:)/.test(l))return `<div class="sa">${e.replace(/^(A\.|S\d:)/,'<i>$1</i>')}</div>`;
+    if(/^(Sample Answer|Prompts|Think about)/.test(l))return `<div class="slb">${e}</div>`;
+    if(/^\s*→/.test(l))return `<div class="sfq">${e}</div>`;
+    return `<div class="sp">${e}</div>`}).join('')}
+function scriptView(lv,month,side){const sc=scriptOf(lv,month),tl=tailOf(lv);
+  return (side&&tl?'<div class="sv2"><div class="sv2a">':'')+(sc?`<div class="scv">${fmtScript(sc)}</div>`:`<div class="scv empty">${L('아직 이 레벨·이 달 스크립트가 없어요','No script for this level and month yet')}</div>`)+
+    (tl?`${side?'</div>':''}<div class="tq"><div class="tqh">Follow-up <span>${L(`꼬리질문 예시 · ${lvName(lv)} 공통 · 이렇게 이어서 물어봐요`,`example follow-up questions · ${lvName(lv)}`)}</span></div><div class="scv">${fmtScript(tl)}</div></div>`:'')+(side&&tl?'</div>':'')}
+function openNote(id){
+  const s=SLOTS.find(x=>x.id===id);if(!s)return;const month=s.date.slice(0,7),sc=scriptOf(s.lv,month),[y,m]=month.split('-').map(Number);
+  pop(`<div class="ph"><h4>${esc(s.en||s.ko)} ${L('노트','note')}<small>${esc(s.cls)} · ${lvName(s.lv)} · ${MON[m-1]} ${L('스크립트','script')} · ${fmtD(s.date)} ${s.time}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <div class="two">
+      <div class="pane"><div class="pl">${lvName(s.lv)} · ${MON[m-1]} ${L('스크립트','script')} <button class="btn ghost" id="nIns" style="padding:.35em .8em;font-size:12.5px" ${sc?'':'disabled'}>${L('노트에 붙이기 →','Paste into note →')}</button></div>
+        <div class="ro sbox">${s.lv?scriptView(s.lv,month):`<div class="scv empty">${L('반명에서 레벨을 못 찾았어요 · 학생 정보 고치기에서 레벨을 골라주세요','Level not found from the class name · pick a level in Edit student')}</div>`}</div></div>
+      <div class="pane"><div class="pl">${L('선생님 노트','Teacher note')} <span style="font-weight:600;color:var(--soft);font-size:12px">${L('스크립트 + 추가 질문 + 메모','script + follow-ups + memo')}</span></div>
+        <textarea id="nTx" placeholder="${L('스크립트를 붙이고, 추가 질문과 학생 답·메모를 적어요','Paste the script, then add follow-ups, answers and memos')}">${esc(s.note)}</textarea></div>
+    </div>
+    <div class="pf"><span class="err" id="nErr"></span><button class="btn ghost" id="nX">${L('닫기','Close')}</button><button class="btn" id="nSave">${L('저장','Save')}</button></div>`,true);
+  $('#nX').onclick=closePop;
+  $('#nIns').onclick=()=>{const t=$('#nTx'),add=LANG==='en'?sc.split('\n').map(enOnly).join('\n'):sc;t.value=add+(t.value?'\n\n'+t.value:'');t.focus()};
+  $('#nSave').onclick=async()=>{try{await post({action:'note',id:s.id,note:$('#nTx').value});s.note=$('#nTx').value;toast(L('노트를 저장했어요','Note saved'));closePop()}catch(e){$('#nErr').textContent=e.message}};
+}
+function openScripts(lv,mi,edit){
+  lv=lv||'I1';mi=mi??MI;const month=TERM.months[mi],ed=SCRIPT_EDITORS.includes(ME.id),cur=SCRIPTS[lv+'|'+month],txt=scriptOf(lv,month);edit=ed&&edit;
+  pop(`<div class="ph"><h4>Scripts${L(' · 레벨별 스크립트','')}<small>${TERM.name} · ${L('한국인·원어민 선생님 공통 · 레벨과 달을 골라 보세요','Same scripts for all teachers · pick a level and month')}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <div class="lvs">${LEVELS.map(l=>`<button class="${l===lv?'on':''}${TERM.months.some(mm=>scriptOf(l,mm))?' has':''}" data-lv="${l}">${lvName(l)}</button>`).join('')}</div>
+    <div class="seg" style="margin-left:0;align-self:flex-start">${TERM.months.map((k,i)=>{const [y,m]=k.split('-').map(Number),d=['Days 1–8','Days 9–16','Days 17–24'][i];return `<button class="${i===mi?'on':''}" data-sm="${i}">${MON[m-1]} <small style="font-weight:600;opacity:.7">${d}</small></button>`}).join('')}</div>
+    <div class="pane" style="flex:1;min-height:0"><div class="pl">${lvName(lv)} · ${MON[+month.slice(5)-1]}${cur?`<span style="font-weight:600;color:var(--soft);font-size:12px">${L(`${esc(tn(cur.by))} 고침`,`edited by ${esc(tn(cur.by))}`)} · ${esc(cur.at)}</span>`:''}</div>
+      ${edit?`<textarea id="sTx" placeholder="${L('스크립트를 붙여넣어요','Paste the script')}">${esc(txt)}</textarea>`:`<div class="ro sbox">${scriptView(lv,month,1)}</div>`}</div>
+    <div class="pf"><span class="err" id="sErr"></span><button class="btn ghost" id="sX">${L('닫기','Close')}</button>${ed?(edit?`<button class="btn ghost" id="sCancel">${L('취소','Cancel')}</button><button class="btn" id="sSave">${L('저장','Save')}</button>`:`<button class="btn" id="sEdit">${L('고치기','Edit')}</button>`):''}</div>`,true);
+  const dirty=()=>edit&&$('#sTx').value!==txt;
+  const go=(l,i)=>{if(dirty()&&!confirmLeave())return;openScripts(l,i)};
+  document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>go(b.dataset.lv,mi));
+  document.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>go(lv,+b.dataset.sm));
+  $('#sX').onclick=closePop;
+  if(ed&&!edit)$('#sEdit').onclick=()=>openScripts(lv,mi,true);
+  if(edit){$('#sCancel').onclick=()=>go(lv,mi);
+    $('#sSave').onclick=async()=>{try{await post({action:'script',lv,month,text:$('#sTx').value});SCRIPTS[lv+'|'+month]={key:lv+'|'+month,lv,month,text:$('#sTx').value,by:ME.id,at:L('방금','just now')};toast(L('스크립트를 저장했어요','Script saved'));openScripts(lv,mi)}catch(e){$('#sErr').textContent=e.message}}}
+  function confirmLeave(){$('#sErr').textContent=L('저장하지 않은 내용이 있어요 · 저장하거나 다시 눌러 버리기','Unsaved changes · save, or click again to discard');if(confirmLeave.t){confirmLeave.t=0;return true}confirmLeave.t=1;setTimeout(()=>confirmLeave.t=0,3000);return false}
+}
+// 들어올 때: 나에게 들어온 신청을 팝업으로
+function showRequests(){
+  const rq=SLOTS.filter(s=>s.st==='req'&&apprOf(s)===ME.id);if(!rq.length)return;
+  const groups={};rq.forEach(s=>(groups[s.series||s.id]=groups[s.series||s.id]||[]).push(s));
+  pop(`<div class="ph"><h4>${L(`새 신청 ${Object.keys(groups).length}건`,`${Object.keys(groups).length} new request(s)`)}<small>${L('다른 선생님이 내 칸(또는 원어민 달력의 내 날)에 학생을 신청했어요','Other teachers requested your slots (or your days on a native calendar)')}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <div class="reqs">${Object.entries(groups).map(([k,g])=>{const s=g[0];return `<div class="rq"><div><b>${esc(s.en||s.ko)} ${s.en&&s.ko?esc(s.ko):''}</b> · ${esc(s.cls)}<br>${L(`${esc(s.rname)} 선생님 신청`,`from ${esc(s.rname)}`)}${s.tid!==ME.id?` · <b>${L(`${esc(tn(s.tid))} 선생님 달력`,`${esc(tn(s.tid))}'s calendar`)}</b>`:''}
+      <div class="d">${g.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>fmtD(x.date)+' '+x.time).join(' · ')}</div></div>
+      <div class="a"><button class="btn red" data-no="${esc(s.id)}">${L('거절','Decline')}</button><button class="btn" data-ok="${esc(s.id)}">${L('승인','Approve')}</button></div></div>`}).join('')}</div>
+    <div class="pf"><button class="btn ghost" id="rX">${L('나중에','Later')}</button></div>`);
+  $('#rX').onclick=closePop;
+  const go=async(id,approve)=>{try{await post({action:'decide',id,approve});toast(approve?L('승인했어요','Approved'):L('거절했어요','Declined'));await load();render();
+      SLOTS.some(s=>s.st==='req'&&apprOf(s)===ME.id)?showRequests():closePop()}catch(e){toast(e.message,1)}};
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>go(b.dataset.ok,true));
+  document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>go(b.dataset.no,false));
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+$('#scBtn').onclick=()=>openScripts();
+$('#vacBtn').onclick=openVac;
+staticText();renderCounsel();
+(async()=>{render();await load();render();showRequests()})();
+</script>
+</body>
+</html>
