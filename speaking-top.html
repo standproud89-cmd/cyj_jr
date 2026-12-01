@@ -73,6 +73,8 @@
   .nlg .nl i{ width:14px; height:14px; border:1.5px solid var(--blk); border-radius:4px; display:block; }
   .nlg .nl b{ font-family:var(--en); font-weight:800; } .nlg .nl span{ font-family:var(--en); font-weight:600; color:var(--soft); font-variant-numeric:tabular-nums; }
   .nlg .nl.mine{ background:#FFF6DB; border-radius:6px; }
+  .day.rqd .sl .e{ border-style:dashed; }
+  .can.rqd .sl .e:hover{ background:#fff; }
   .day.today .dh span{ background:var(--mag); color:#fff; border-radius:6px; padding:0 6px; }
   .sl{ display:grid; grid-template-columns:34px minmax(0,1fr); align-items:center; gap:4px; min-height:var(--rh,19px); }
   .sl .t{ font-family:var(--en); font-weight:700; font-size:min(11px,calc(var(--rh,19px) - 5px)); color:var(--soft); font-variant-numeric:tabular-nums; }
@@ -237,8 +239,13 @@ const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 const canEdit=tid=>ME.id===tid||ME.role==='director'||(isNat(tid)&&!isNat(ME.id));
 const canRequest=tid=>!canEdit(tid)&&!isNat(ME.id)&&!isNat(tid);
 // 원어민 페이지: 그날 담당 선생님(또는 누구나 날)만 넣고 옮길 수 있어요 · 원장님은 어디든
-const natDay=(tid,ds)=>isNat(tid)?((NAT_DAYS[tid]||{})[ds]||'NONE'):'';
-const dayOk=(tid,ds)=>{const v=natDay(tid,ds);if(!v)return true;if(v==='OFF'||v==='NONE')return false;return ME.role==='director'||ME.id===tid||v==='ALL'||v===ME.id};
+const natDay=(tid,ds)=>isNat(tid)?((NAT_DAYS[tid]||{})[ds]||''):'';                // '' = 담당 없음(누구나)
+const dayOwner=(tid,ds)=>{const v=natDay(tid,ds);return v&&v!=='ALL'&&v!=='OFF'?v:''};    // 그날 담당 한국인 선생님
+// 원어민 달력 칸: edit(바로 넣기) · req(담당 선생님께 신청) · no(못 넣음)
+const dayMode=(tid,ds)=>{if(!isNat(tid))return 'edit';const v=natDay(tid,ds);if(v==='OFF')return 'no';
+  if(ME.role==='director'||ME.id===tid||!v||v==='ALL'||v===ME.id)return 'edit';return isNat(ME.id)?'no':'req'};
+const dayOk=(tid,ds)=>dayMode(tid,ds)==='edit';
+const apprOf=s=>s.appr||s.tid;                                                           // 신청을 승인할 선생님
 const lvFromCls=c=>{const m=String(c).toUpperCase().match(/\)\s*([ING])\s*([1-4])/)||String(c).toUpperCase().match(/\b([ING])([1-4])\b/);return m?m[1]+m[2]:''};
 
 /* ===== 서버 ===== */
@@ -258,9 +265,9 @@ async function post(body){
 
 /* ===== 화면 ===== */
 function render(){
-  const myReq=SLOTS.filter(s=>s.st==='req'&&s.tid===ME.id);
+  const myReq=SLOTS.filter(s=>s.st==='req'&&apprOf(s)===ME.id);
   $('#tchs').innerHTML=`<span class="gl">KOREAN</span>${KOR.map(chip).join('')}<span class="gl">NATIVE</span>${NAT.map(chip).join('')}`;
-  function chip([id,n]){const rq=new Set(SLOTS.filter(s=>s.st==='req'&&s.tid===id).map(s=>s.series||s.id)).size;   // 신청 건수(묶음 단위)
+  function chip([id,n]){const rq=new Set(SLOTS.filter(s=>s.st==='req'&&apprOf(s)===id).map(s=>s.series||s.id)).size;   // 신청 건수(묶음 단위)
     return `<button class="tch${id===SEL?' on':''}${id===ME.id?' me':''}${isNat(id)?' nat':''}" data-t="${id}" title="${id===ME.id?'내 페이지':''}">${n}${rq&&id===ME.id?`<span class="bd">${rq}</span>`:''}</button>`}
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{SEL=b.dataset.t;render()});
   const ym=TERM.months[MI],[Y,M]=ym.split('-').map(Number);
@@ -269,7 +276,7 @@ function render(){
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{MI=+b.dataset.m;render()});
   const ed=canEdit(SEL),rq=canRequest(SEL);
   $('#mode').className='mode '+(ed?'edit':rq?'req':'view');
-  $('#mode').textContent=ed?(SEL===ME.id?'내 페이지 · 빈칸을 눌러 넣기 · 끌어서 옮기기':(ME.role==='director'?'원어민 선생님 페이지 · 어느 날이든 넣기 가능':'원어민 선생님 페이지 · 내 이름 날과 Open to all 날에 넣기')):rq?'빈칸을 누르면 신청 → 선생님이 승인':'보기만 가능';
+  $('#mode').textContent=ed?(SEL===ME.id?'내 페이지 · 빈칸을 눌러 넣기 · 끌어서 옮기기':(ME.role==='director'?'원어민 선생님 페이지 · 어느 날이든 넣기 가능':'원어민 선생님 페이지 · 내 날은 바로 · 다른 선생님 날은 신청')):rq?'빈칸을 누르면 신청 → 선생님이 승인':'보기만 가능';
   // 달력: 월~금, 주 단위
   const first=new Date(Y,M-1,1),last=new Date(Y,M,0);
   const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));   // 그 주 월요일
@@ -278,9 +285,9 @@ function render(){
     html+=`<div class="wk">`;
     for(let k=0;k<5;k++){const d=new Date(w);d.setDate(w.getDate()+k);const ds=ymd(d),inM=d.getMonth()===M-1,hol=HOLIDAYS[ds],wd=d.getDay();
       if(!inM){html+=`<div class="day out"><div class="dh">${d.getDate()}</div></div>`;continue}
-      const nv=natDay(SEL,ds),own=nv&&nv!=='ALL'&&nv!=='OFF'&&nv!=='NONE'?nv:'',ok=dayOk(SEL,ds),shut=hol||nv==='OFF'||nv==='NONE';
-      const tag=hol?`<small>${hol}</small>`:nv==='OFF'?'<small>OFF</small>':nv==='NONE'?'<small class="nb0">SPK TOP 없음</small>':nv==='ALL'?'<em class="who all">Open to all</em>':own?`<em class="who${own===ME.id?' mine':''}" style="--kc:${KCOL[own]}">${NAME[own]}</em>`:'';
-      html+=`<div class="day${shut?' hol':''}${own?' kd':''}${nv==='ALL'?' ad':''}${ds===today?' today':''}${(ed||rq)&&!shut&&ok?' can':''}${!shut&&!ok?' lock':''}" data-d="${ds}" ${own?`style="--kc:${KCOL[own]}"`:''}><div class="dh"><span>${d.getDate()}</span>${tag}</div>`;
+      const nv=natDay(SEL,ds),own=dayOwner(SEL,ds),md=dayMode(SEL,ds),ok=md!=='no',shut=hol||nv==='OFF';
+      const tag=hol?`<small>${hol}</small>`:nv==='OFF'?'<small>OFF</small>':nv==='ALL'?'<em class="who all">Open to all</em>':own?`<em class="who${own===ME.id?' mine':''}" style="--kc:${KCOL[own]}">${NAME[own]}</em>`:'';
+      html+=`<div class="day${shut?' hol':''}${own?' kd':''}${nv==='ALL'?' ad':''}${ds===today?' today':''}${(ed||rq)&&!shut&&ok?' can':''}${!shut&&!ok?' lock':''}${md==='req'&&!shut?' rqd':''}" data-d="${ds}" ${own?`style="--kc:${KCOL[own]}"`:''}><div class="dh"><span>${d.getDate()}</span>${tag}</div>`;
       if(!shut)html+=TIMES[wd].map(t=>{const s=SLOTS.find(x=>x.tid===SEL&&x.date===ds&&x.time===t);
         return `<div class="sl"><span class="t">${t}</span>${s?`<div class="st${s.st==='req'?' req':''}" data-s="${esc(s.id)}" ${ed&&s.st==='ok'?'draggable="true"':''} title="${esc(s.cls)} ${esc(s.ko)} ${esc(s.en)}">${esc(s.en||s.ko)}<small>${esc(s.ko&&s.en?s.ko:'')}</small></div>`:`<div class="e" data-e="${ds}|${t}"></div>`}</div>`}).join('');
       html+=`</div>`}
@@ -294,7 +301,7 @@ function render(){
     const row=(k,lab,st)=>by[k]?`<div class="nl${k===ME.id?' mine':''}"><i style="${st}"></i><b>${lab}</b><span>${by[k].join(', ')}일</span></div>`:'';
     return `<div class="nlg"><div class="nlh">${NAME[SEL]} 선생님 달력 · 이달 담당</div>${KOR.map(([id,n])=>row(id,n,`background:${KCOL[id]}`)).join('')}${row('ALL','Open to all','background:#fff;border-style:dashed')}</div>`})():'';
   $('#lg').innerHTML=natLg+`<div><i></i>확정된 학생 · 누르면 전화번호·특이사항·노트</div><div><i class="rq"></i>신청 중 (선생님 승인 기다림)</div>
-    <div style="margin-top:6px">· 한국인 선생님은 다른 한국인 선생님 빈칸에 <b>신청</b>할 수 있어요<br>· 원어민 선생님 달력은 <b>색칠된 내 날</b>과 <b>Open to all</b> 날에만 넣을 수 있어요<br>· 스크립트는 Tina · Hazel · Ryan 선생님이 고쳐요</div>`;
+    <div style="margin-top:6px">· 한국인 선생님은 다른 한국인 선생님 빈칸에 <b>신청</b>할 수 있어요<br>· 원어민 달력: <b>내 날</b>·<b>Open to all</b>·담당 없는 날은 바로 넣고, <b>다른 선생님 날</b>은 신청 → 그 날 담당 한국인 선생님이 승인<br>· 스크립트는 Tina · Hazel · Ryan 선생님이 고쳐요</div>`;
 }
 function fitRows(){ // 한 화면에 달력이 다 들어가게 칸 높이를 맞춤 (14~20px)
   const cal=$('#cal'),wks=cal.querySelectorAll('.wk').length||5,avail=cal.clientHeight-(cal.querySelector('.dow')||{offsetHeight:30}).offsetHeight-4;
@@ -311,21 +318,21 @@ function pop(html,wide){const p=$('#pop');p.innerHTML=`<div class="pin${wide?' w
 function closePop(){$('#pop').hidden=true}
 // 같은 학생을 다음 달에도: 같은 "몇째 주 무슨 요일" → 쉬는 날이면 한 주 앞으로(안 되면 한 주 뒤로)
 function nthWeekday(y,m,wd,n){const f=new Date(y,m-1,1);let d=1+((wd-f.getDay()+7)%7)+(n-1)*7;const last=new Date(y,m,0).getDate();while(d>last)d-=7;return new Date(y,m-1,d)}
-function plan(date,time){
+function plan(date,time,appr){
   const d0=parse(date),wd=d0.getDay(),n=Math.ceil(d0.getDate()/7),from=TERM.months.indexOf(date.slice(0,7));const out=[{date,time,note:''}];
   for(let i=from+1;i<TERM.months.length;i++){const [y,m]=TERM.months[i].split('-').map(Number);let d=nthWeekday(y,m,wd,n),note='';
-    const bad=x=>HOLIDAYS[ymd(x)]||x.getMonth()!==m-1||!dayOk(SEL,ymd(x))||SLOTS.some(s=>s.tid===SEL&&s.date===ymd(x)&&s.time===time);
+    const bad=x=>HOLIDAYS[ymd(x)]||x.getMonth()!==m-1||!(appr?dayMode(SEL,ymd(x))==='req'&&dayOwner(SEL,ymd(x))===appr:dayOk(SEL,ymd(x)))||SLOTS.some(s=>s.tid===SEL&&s.date===ymd(x)&&s.time===time);
     if(bad(d)){const a=new Date(d);a.setDate(a.getDate()-7);const z=new Date(d);z.setDate(z.getDate()+7);
-      if(!bad(a)){note=HOLIDAYS[ymd(d)]?`${HOLIDAYS[ymd(d)]}라 한 주 앞으로`:!dayOk(SEL,ymd(d))?'내 날이 아니라 한 주 앞으로':'그 시간이 차 있어 한 주 앞으로';d=a}
-      else if(!bad(z)){note=HOLIDAYS[ymd(d)]?`${HOLIDAYS[ymd(d)]}라 한 주 뒤로`:!dayOk(SEL,ymd(d))?'내 날이 아니라 한 주 뒤로':'그 시간이 차 있어 한 주 뒤로';d=z}
+      if(!bad(a)){note=HOLIDAYS[ymd(d)]?`${HOLIDAYS[ymd(d)]}라 한 주 앞으로`:!(appr?dayOwner(SEL,ymd(d))===appr:dayOk(SEL,ymd(d)))?(appr?`${NAME[appr]} 선생님 날이 아니라 한 주 앞으로`:'내 날이 아니라 한 주 앞으로'):'그 시간이 차 있어 한 주 앞으로';d=a}
+      else if(!bad(z)){note=HOLIDAYS[ymd(d)]?`${HOLIDAYS[ymd(d)]}라 한 주 뒤로`:!(appr?dayOwner(SEL,ymd(d))===appr:dayOk(SEL,ymd(d)))?(appr?`${NAME[appr]} 선생님 날이 아니라 한 주 뒤로`:'내 날이 아니라 한 주 뒤로'):'그 시간이 차 있어 한 주 뒤로';d=z}
       else{out.push({date:ymd(d),time,note:'넣을 수 있는 날이 없어 빠짐',skip:true});continue}}
     out.push({date:ymd(d),time,note})}
   return out;
 }
 const fmtD=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`};
 function openAdd(date,time,edit){
-  const req=!canEdit(SEL),s=edit||{};
-  pop(`<div class="ph"><h4>${edit?'학생 정보 고치기':req?`${NAME[SEL]} 선생님 칸 신청`:'학생 넣기'}<small>${fmtD(edit?s.date:date)} · ${edit?s.time:time} · ${NAME[SEL]} 선생님</small></h4><button class="x" aria-label="닫기">✕</button></div>
+  const s=edit||{},appr=!edit&&dayMode(SEL,date)==='req'?dayOwner(SEL,date):'',req=!edit&&(!canEdit(SEL)||!!appr),who=appr||SEL;
+  pop(`<div class="ph"><h4>${edit?'학생 정보 고치기':req?(appr?`${NAME[appr]} 선생님 날 신청`:`${NAME[SEL]} 선생님 칸 신청`):'학생 넣기'}<small>${fmtD(edit?s.date:date)} · ${edit?s.time:time} · ${NAME[SEL]} 선생님</small></h4><button class="x" aria-label="닫기">✕</button></div>
     <div class="fg">
       <label>반명<input id="fCls" value="${esc(s.cls)}" placeholder="M(F)I4-A"></label>
       <label>레벨 (스크립트)<select id="fLv"><option value="">반명에서 자동</option>${LEVELS.map(l=>`<option value="${l}" ${s.lv===l?'selected':''}>${lvName(l)}</option>`).join('')}</select></label>
@@ -335,11 +342,11 @@ function openAdd(date,time,edit){
       <label class="w">특이사항<textarea id="fMemo" rows="2" placeholder="예: 엄마 번호로 연락 · 화요일은 학원 끝나고 바로">${esc(s.memo)}</textarea></label>
     </div>
     ${edit?'':`<div class="rp"><label><input type="checkbox" id="fRep" ${MI<TERM.months.length-1?'checked':''} ${MI>=TERM.months.length-1?'disabled':''}> 다음 달에도 같은 주 · 같은 요일 · 같은 시간에 자동으로 넣기</label><ul id="fPlan"></ul></div>`}
-    ${req?'<div class="lg">신청하면 '+NAME[SEL]+' 선생님이 Speaking Top에 들어올 때 알림이 떠요. 승인되면 확정돼요.</div>':''}
+    ${req?'<div class="lg">'+(appr?`이 날은 ${NAME[SEL]} 선생님 달력의 <b>${NAME[appr]} 선생님 날</b>이에요. `:'')+'신청하면 '+NAME[who]+' 선생님이 Speaking Top에 들어올 때 알림이 떠요. 승인되면 확정돼요.</div>':''}
     <div class="pf"><span class="err" id="fErr"></span><button class="btn ghost" id="fX">취소</button><button class="btn" id="fGo">${edit?'고치기':req?'신청하기':'넣기'}</button></div>`);
   $('#fX').onclick=closePop;
   const showPlan=()=>{const ul=$('#fPlan');if(!ul)return;const on=$('#fRep').checked;
-    ul.innerHTML=(on?plan(date,time):[{date,time}]).map(p=>`<li class="${p.skip?'no':p.note?'mv':''}">${fmtD(p.date)} ${p.time}${p.note?' — '+p.note:''}</li>`).join('')};
+    ul.innerHTML=(on?plan(date,time,appr):[{date,time}]).map(p=>`<li class="${p.skip?'no':p.note?'mv':''}">${fmtD(p.date)} ${p.time}${p.note?' — '+p.note:''}</li>`).join('')};
   if($('#fRep')){$('#fRep').onchange=showPlan;showPlan()}
   $('#fGo').onclick=async()=>{
     const f={cls:$('#fCls').value.trim(),ko:$('#fKo').value.trim(),en:$('#fEn').value.trim(),phone:$('#fPh').value.trim(),memo:$('#fMemo').value.trim()};
@@ -348,10 +355,10 @@ function openAdd(date,time,edit){
     const btn=$('#fGo');btn.disabled=true;
     try{
       if(edit){await post({action:'update',id:s.id,fields:f});toast('고쳤어요')}
-      else{const ps=($('#fRep')&&$('#fRep').checked?plan(date,time):[{date,time}]).filter(p=>!p.skip);
-        const j=await post({action:'add',items:ps.map(p=>({...f,tid:SEL,tname:NAME[SEL],date:p.date,time:p.time}))});
+      else{const ps=($('#fRep')&&$('#fRep').checked?plan(date,time,appr):[{date,time}]).filter(p=>!p.skip);
+        const j=await post({action:'add',items:ps.map(p=>({...f,tid:SEL,tname:NAME[SEL],date:p.date,time:p.time})),appr});
         if(!j.added)throw new Error(j.skipped&&j.skipped.length?'그 시간에 이미 다른 학생이 있어요 · 새로고침해 보세요':'넣지 못했어요 · 날짜·시간을 다시 골라주세요');
-        toast(j.pending?`신청했어요 · ${NAME[SEL]} 선생님 승인 기다리는 중`:`${j.added}개 넣었어요${j.skipped.length?` · ${j.skipped.length}개는 이미 차 있어 빠짐`:''}`)}
+        toast(j.pending?`신청했어요 · ${NAME[who]} 선생님 승인 기다리는 중`:`${j.added}개 넣었어요${j.skipped.length?` · ${j.skipped.length}개는 이미 차 있어 빠짐`:''}`)}
       closePop();await load();render();
     }catch(e){btn.disabled=false;$('#fErr').textContent=e.message}
   };
@@ -359,13 +366,16 @@ function openAdd(date,time,edit){
 }
 function openInfo(id){
   const s=SLOTS.find(x=>x.id===id);if(!s)return;const ed=canEdit(s.tid),mine=s.st==='req'&&s.rid===ME.id;
-  pop(`<div class="ph"><h4>${esc(s.en||s.ko)} ${s.en&&s.ko?`<span style="font-weight:600;color:var(--soft)">${esc(s.ko)}</span>`:''}<small>${fmtD(s.date)} · ${s.time} · ${esc(s.tname)} 선생님${s.st==='req'?` · <b style="color:var(--red)">${esc(s.rname)} 선생님 신청 중</b>`:''}</small></h4><button class="x" aria-label="닫기">✕</button></div>
+  pop(`<div class="ph"><h4>${esc(s.en||s.ko)} ${s.en&&s.ko?`<span style="font-weight:600;color:var(--soft)">${esc(s.ko)}</span>`:''}<small>${fmtD(s.date)} · ${s.time} · ${esc(s.tname)} 선생님${s.st==='req'?` · <b style="color:var(--red)">${esc(s.rname)} 선생님 신청 중 → ${esc(NAME[apprOf(s)]||'')} 선생님 승인 기다림</b>`:''}</small></h4><button class="x" aria-label="닫기">✕</button></div>
     <dl class="info"><dt>반명</dt><dd>${esc(s.cls)||'-'}</dd><dt>레벨</dt><dd>${lvName(s.lv)}</dd>
       <dt>전화번호</dt><dd class="tel">${esc(s.phone)||'-'}${s.phone?' <button id="cp">복사</button>':''}</dd><dt>특이사항</dt><dd style="white-space:pre-wrap">${esc(s.memo)||'-'}</dd></dl>
     <div class="pf"><span class="err" id="iErr"></span>
       ${ed||mine?`<button class="btn red" id="iDel">지우기</button>`:''}
       ${ed?`<button class="btn ghost" id="iEd">고치기</button>`:''}
-      ${ed||mine?`<button class="btn yel" id="iNote">노트 열기</button>`:''}</div>`);
+      ${ed||mine?`<button class="btn yel" id="iNote">노트 열기</button>`:''}
+      ${s.st==='req'&&(apprOf(s)===ME.id||ME.role==='director')?`<button class="btn red" id="iNo">거절</button><button class="btn" id="iOk">승인</button>`:''}</div>`);
+  const dec=async ok=>{try{await post({action:'decide',id:s.id,approve:ok});toast(ok?'승인했어요':'거절했어요');closePop();await load();render()}catch(e){$('#iErr').textContent=e.message}};
+  if($('#iOk')){$('#iOk').onclick=()=>dec(true);$('#iNo').onclick=()=>dec(false)}
   if($('#cp'))$('#cp').onclick=()=>{navigator.clipboard.writeText(s.phone).then(()=>toast('번호를 복사했어요')).catch(()=>toast('복사하지 못했어요',1))};
   if($('#iEd'))$('#iEd').onclick=()=>openAdd(s.date,s.time,s);
   if($('#iNote'))$('#iNote').onclick=()=>openNote(s.id);
@@ -379,7 +389,7 @@ function openInfo(id){
 }
 async function moveTo(id,date,time){
   const s=SLOTS.find(x=>x.id===id);if(!s||(s.date===date&&s.time===time))return;
-  if(!dayOk(s.tid,date))return toast(`${fmtD(date)}은 ${natDay(s.tid,date)==='OFF'||natDay(s.tid,date)==='NONE'?'SPK TOP이 없는 날':NAME[natDay(s.tid,date)]+' 선생님 날'}이에요`,1);
+  if(!dayOk(s.tid,date))return toast(`${fmtD(date)}은 ${natDay(s.tid,date)==='OFF'?'쉬는 날':NAME[dayOwner(s.tid,date)]+' 선생님 날 (신청으로 넣어주세요)'}이에요`,1);
   const old={date:s.date,time:s.time};s.date=date;s.time=time;render();   // 먼저 화면에서 옮기고
   try{await post({action:'update',id,fields:{date,time}});toast(`${fmtD(date)} ${time}로 옮겼어요`)}
   catch(e){s.date=old.date;s.time=old.time;render();toast(e.message,1)}
@@ -432,16 +442,16 @@ function openScripts(lv,mi,edit){
 }
 // 들어올 때: 나에게 들어온 신청을 팝업으로
 function showRequests(){
-  const rq=SLOTS.filter(s=>s.st==='req'&&s.tid===ME.id);if(!rq.length)return;
+  const rq=SLOTS.filter(s=>s.st==='req'&&apprOf(s)===ME.id);if(!rq.length)return;
   const groups={};rq.forEach(s=>(groups[s.series||s.id]=groups[s.series||s.id]||[]).push(s));
-  pop(`<div class="ph"><h4>새 신청 ${Object.keys(groups).length}건<small>다른 선생님이 내 Speaking Top 빈칸에 학생을 신청했어요</small></h4><button class="x" aria-label="닫기">✕</button></div>
-    <div class="reqs">${Object.entries(groups).map(([k,g])=>{const s=g[0];return `<div class="rq"><div><b>${esc(s.en||s.ko)} ${s.en&&s.ko?esc(s.ko):''}</b> · ${esc(s.cls)}<br>${esc(s.rname)} 선생님 신청
+  pop(`<div class="ph"><h4>새 신청 ${Object.keys(groups).length}건<small>다른 선생님이 내 칸(또는 원어민 달력의 내 날)에 학생을 신청했어요</small></h4><button class="x" aria-label="닫기">✕</button></div>
+    <div class="reqs">${Object.entries(groups).map(([k,g])=>{const s=g[0];return `<div class="rq"><div><b>${esc(s.en||s.ko)} ${s.en&&s.ko?esc(s.ko):''}</b> · ${esc(s.cls)}<br>${esc(s.rname)} 선생님 신청${s.tid!==ME.id?` · <b>${esc(s.tname)} 선생님 달력</b>`:''}
       <div class="d">${g.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>fmtD(x.date)+' '+x.time).join(' · ')}</div></div>
       <div class="a"><button class="btn red" data-no="${esc(s.id)}">거절</button><button class="btn" data-ok="${esc(s.id)}">승인</button></div></div>`}).join('')}</div>
     <div class="pf"><button class="btn ghost" id="rX">나중에</button></div>`);
   $('#rX').onclick=closePop;
   const go=async(id,approve)=>{try{await post({action:'decide',id,approve});toast(approve?'승인했어요':'거절했어요');await load();render();
-      SLOTS.some(s=>s.st==='req'&&s.tid===ME.id)?showRequests():closePop()}catch(e){toast(e.message,1)}};
+      SLOTS.some(s=>s.st==='req'&&apprOf(s)===ME.id)?showRequests():closePop()}catch(e){toast(e.message,1)}};
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>go(b.dataset.ok,true));
   document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>go(b.dataset.no,false));
 }

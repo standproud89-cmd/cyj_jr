@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 // Speaking Top(전화영어) API — 구글시트 탭 2개 (없으면 자동으로 만들어요)
-//  SpkSlots   : A일정ID B선생님ID C선생님 D날짜 E시간 F반명 G학생(한글) H학생(영어) I전화번호 J특이사항 K상태(ok/req) L신청ID M신청자 N묶음ID O노트 P수정시각 Q레벨
+//  SpkSlots   : A일정ID B선생님ID C선생님 D날짜 E시간 F반명 G학생(한글) H학생(영어) I전화번호 J특이사항 K상태(ok/req) L신청ID M신청자 N묶음ID O노트 P수정시각 Q레벨 R승인할선생님ID
 //  SpkScripts : A키(레벨|월) B레벨 C월 D스크립트 E수정ID F수정시각
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
 const SLOTS = 'SpkSlots', SCRIPTS = 'SpkScripts';
@@ -36,15 +36,15 @@ async function call(url, token, opt = {}) {
   return data;
 }
 const HEAD = {
-  [SLOTS]: ['일정ID', '선생님ID', '선생님', '날짜', '시간', '반명', '학생(한글)', '학생(영어)', '전화번호', '특이사항', '상태', '신청ID', '신청자', '묶음ID', '노트', '수정시각', '레벨'],
+  [SLOTS]: ['일정ID', '선생님ID', '선생님', '날짜', '시간', '반명', '학생(한글)', '학생(영어)', '전화번호', '특이사항', '상태', '신청ID', '신청자', '묶음ID', '노트', '수정시각', '레벨', '승인할선생님ID'],
   [SCRIPTS]: ['키', '레벨', '월', '스크립트', '수정ID', '수정시각'],
 };
-const COLS = { [SLOTS]: 'Q', [SCRIPTS]: 'F' };
+const COLS = { [SLOTS]: 'R', [SCRIPTS]: 'F' };
 async function ensureTabs(token) {
   const meta = await call(`${base()}?fields=sheets.properties.title`, token);
   const have = new Set((meta.sheets || []).map((x) => x.properties.title));
   for (const t of [SLOTS, SCRIPTS]) {
-    if (have.has(t)) continue;
+    if (have.has(t)) { if (t === SLOTS) await call(`${base()}/values/${encodeURIComponent(`${t}!R1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [['승인할선생님ID']] }) }); continue; }
     await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: t } } }] }) });
     await call(`${base()}/values/${encodeURIComponent(`${t}!A1:${COLS[t]}1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) });
   }
@@ -66,8 +66,8 @@ async function append(token, tab, rows) {
 const s = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
 const now = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 const toSlot = (r) => ({ id: r[0], tid: r[1] || '', tname: r[2] || '', date: r[3] || '', time: r[4] || '', cls: r[5] || '', ko: r[6] || '', en: r[7] || '',
-  phone: r[8] || '', memo: r[9] || '', st: r[10] || 'ok', rid: r[11] || '', rname: r[12] || '', series: r[13] || '', note: r[14] || '', at: r[15] || '', lv: r[16] || '' });
-const fromSlot = (o) => [o.id, o.tid, o.tname, o.date, o.time, o.cls, o.ko, o.en, o.phone, o.memo, o.st, o.rid, o.rname, o.series, o.note, now(), o.lv];
+  phone: r[8] || '', memo: r[9] || '', st: r[10] || 'ok', rid: r[11] || '', rname: r[12] || '', series: r[13] || '', note: r[14] || '', at: r[15] || '', lv: r[16] || '', appr: r[17] || '' });
+const fromSlot = (o) => [o.id, o.tid, o.tname, o.date, o.time, o.cls, o.ko, o.en, o.phone, o.memo, o.st, o.rid, o.rname, o.series, o.note, now(), o.lv, o.appr || ''];
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d), isTime = (t) => /^\d{1,2}:\d{2}$/.test(t);
 function clean(b) {
   return { tid: s(b.tid, 30), tname: s(b.tname, 30), date: s(b.date, 10), time: s(b.time, 5), cls: s(b.cls, 30), ko: s(b.ko, 30), en: s(b.en, 40),
@@ -105,14 +105,16 @@ module.exports = async (req, res) => {
     if (b.action === 'add') {   // 여러 달 한꺼번에 (같은 묶음ID) — 본인/권한 있는 페이지는 바로, 아니면 '신청'
       const list = (Array.isArray(b.items) ? b.items : []).slice(0, 6).map(clean);
       if (!list.length) return res.status(400).json({ error: '넣을 일정이 없어요' });
-      const tid = list[0].tid, direct = canEdit(me, role, tid);
+      const tid = list[0].tid, appr = s(b.appr, 30);
+      // 원어민 달력에서 다른 한국인 선생님 날이면 → 그 선생님께 신청 (원장님은 바로)
+      const direct = canEdit(me, role, tid) && !(appr && appr !== me && role !== 'director');
       if (!direct && NATIVES.includes(me)) return res.status(403).json({ error: '다른 선생님 일정은 신청할 수 없어요' });
       const series = 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const out = [], skipped = [];
       list.forEach((o, i) => {
         if (!isDate(o.date) || !isTime(o.time) || o.tid !== tid) return;
         if (taken(o.tid, o.date, o.time) || out.some((x) => x[3] === o.date && x[4] === o.time)) { skipped.push(o.date + ' ' + o.time); return; }
-        out.push(fromSlot({ ...o, id: series + '-' + i, st: direct ? 'ok' : 'req', rid: direct ? '' : me, rname: direct ? '' : meName, series, note: '' }));
+        out.push(fromSlot({ ...o, id: series + '-' + i, st: direct ? 'ok' : 'req', rid: direct ? '' : me, rname: direct ? '' : meName, series, note: '', appr: direct ? '' : (appr || '') }));
       });
       await append(token, SLOTS, out);
       return res.status(200).json({ ok: true, added: out.length, skipped, pending: !direct });
@@ -137,10 +139,11 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, removed: targets.length });
     }
     if (b.action === 'decide') {   // 신청 승인/거절 — 페이지 주인(또는 원장님)만, 같은 묶음 전체에 적용
-      if (!(me === cur.tid || role === 'director')) return res.status(403).json({ error: '이 선생님만 승인할 수 있어요' });
+      const approver = cur.appr || cur.tid;
+      if (!(me === approver || role === 'director')) return res.status(403).json({ error: '담당 선생님만 승인할 수 있어요' });
       const group = rows.map((r, i) => [r, i]).filter(([r]) => r[0] && r[13] === cur.series && (r[10] || '') === 'req');
       for (const [r, i] of group) {
-        if (b.approve) { const o = toSlot(r); o.st = 'ok'; await putRow(token, SLOTS, i, fromSlot(o)); }
+        if (b.approve) { const o = toSlot(r); o.st = 'ok'; o.appr = ''; await putRow(token, SLOTS, i, fromSlot(o)); }
         else await clearRow(token, SLOTS, i);
       }
       return res.status(200).json({ ok: true, count: group.length });
