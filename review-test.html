@@ -75,7 +75,7 @@
   .c-blu{ --cc:var(--blu); --p1:var(--blk); --p2:var(--red); --p3:var(--yel); }
   .c-red{ --cc:var(--red); --p1:var(--yel); --p2:var(--blk); --p3:var(--mag); }
   .rows{ display:flex; flex-direction:column; }
-  .row{ display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; align-items:center; gap:calc(var(--u)*.7*var(--k,1));
+  .row{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:calc(var(--u)*.7*var(--k,1));
     padding:calc(var(--u)*.55) calc(var(--u)*1.1); border-top:1px solid var(--line); cursor:pointer; user-select:none; }
   .row:first-child{ border-top:0; } .row:hover{ background:#FFF6DB; }
   .box{ width:max(18px,calc(var(--u)*1.6)); height:max(18px,calc(var(--u)*1.6)); border:2px solid var(--blk); border-radius:5px; display:grid; place-items:center;
@@ -97,7 +97,7 @@
   .tp{ display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:calc(var(--u)*.7*var(--k,1));
     padding:calc(var(--u)*.55*var(--k,1)) calc(var(--u)*1); border-top:1.5px solid var(--blk); cursor:pointer; user-select:none; background:#FFFDF5; }
   .tp:first-child{ border-top:0; } .tp:hover{ background:#FFF6DB; }
-  .tp .what{ text-align:left; } .tp .n{ font-family:var(--en); font-weight:800; font-size:max(12px,calc(var(--u)*1.05*var(--k,1))); background:var(--yel); border:1.5px solid var(--blk); border-radius:99px; padding:0 .6em; white-space:nowrap; }
+  .tp .what{ text-align:left; } .tp .n{ min-width:3.2em; }   /* 뽑을 장수 자리 (나중에 채움) */
   .tp.on{ background:#EDEAE4; } .tp.on .what{ text-decoration:line-through; text-decoration-thickness:2px; opacity:.45; } .tp.on .box{ background:var(--blk); color:#fff; }
   .tp.part .box{ background:repeating-linear-gradient(135deg,#fff 0 3px,var(--blk) 3px 5px); }
   .chips{ grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:calc(var(--u)*.35*var(--k,1)); }
@@ -129,6 +129,7 @@
     #print .r{ display:grid; grid-template-columns:4mm 12mm 1fr auto; gap:2mm; align-items:center; padding:.9mm 2.5mm; border-top:.4pt solid #999; }
     #print .r:first-of-type{ border-top:0; }
     #print .sub0{ font-size:9pt; margin-bottom:3mm; }
+    #print .r.rt{ grid-template-columns:4mm 1fr auto; }
     #print .r.rp{ grid-template-columns:4mm 22mm 1fr auto; } #print .r.rp span{ font-size:8.5pt; }
     #print .sq{ width:3.4mm; height:3.4mm; border:.9pt solid #000; } #print .r.on .sq{ background:#000; }
     #print .r b{ font-family:var(--en); }
@@ -290,8 +291,9 @@ function render(){
     (n?`<span class="tag tth">T/TH · Day ${n}</span>`:'')+
     (NOTES[DS]?`<span class="tag note">${NOTES[DS][0]} · ${NOTES[DS][1]}</span>`:'')+
     (list.some(x=>x.jr)?`<span class="tag alert">Jr. Test</span>`:'');
-  const done=list.filter(x=>chk.has(x.id)).length;
-  $('#stat').innerHTML=list.length?`<span class="chip y">${VIEW==='p'?`시험지 <b>${papersOf(list).reduce((a,g)=>a+g.tests.length,0)}</b>종류 · <b>${list.length}</b>반`:`시험지 <b>${list.length}</b>장`}</span><span class="chip${done===list.length?' done':''}">뽑음 <b>${done}</b> / ${list.length}</span>`:'';
+  const PT=VIEW==='p'?papersOf(list).flatMap(g=>g.tests):null;   // 시험지별이면 종류 단위로 셈
+  const done=PT?PT.filter(t=>t.items.every(x=>chk.has(x.id))).length:list.filter(x=>chk.has(x.id)).length,total=PT?PT.length:list.length;
+  $('#stat').innerHTML=list.length?`<span class="chip y">${VIEW==='p'?`시험지 <b>${papersOf(list).reduce((a,g)=>a+g.tests.length,0)}</b>종류`:`시험지 <b>${list.length}</b>장`}</span><span class="chip${done===total?' done':''}">뽑음 <b>${done}</b> / ${total}</span>`:'';
   if(!list.length){
     const why=OFF[DS]||(wd===0||wd===6?'Weekend':DS<TERM_FROM||DS>TERM_TO?'Out of term':'No Class');
     $('#board').innerHTML=`<div class="empty"><div><div class="big">${esc(why)}</div><div class="sm">${wd===0||wd===6?'주말이에요':'이 날은 수업이 없어요'} · 옆 화살표로 날짜를 바꿔요</div></div></div>`;
@@ -302,9 +304,9 @@ function render(){
   const by={};list.forEach(x=>(by[x.t]=by[x.t]||[]).push(x));
   const names=Object.keys(by).sort((a,b)=>(ORDER.indexOf(a)+99*(ORDER.indexOf(a)<0))-(ORDER.indexOf(b)+99*(ORDER.indexOf(b)<0)));
   names.forEach(t=>by[t].sort((a,b)=>tmin(a.time)-tmin(b.time)||a.c.localeCompare(b.c)));
-  const row=x=>`<div class="row${chk.has(x.id)?' on':''}" data-id="${esc(x.id)}" title="누르면 뽑음 표시">
-      <span class="box">${chk.has(x.id)?'✓':''}</span><span class="tm">${x.time}</span>
-      <span class="cls">${ZONE[x.z].name}${x.c}<small>${x.room}번</small></span>
+  const row=x=>`<div class="row${chk.has(x.id)?' on':''}" data-id="${esc(x.id)}" title="${esc(x.t)} · 누르면 뽑음 표시">
+      <span class="box">${chk.has(x.id)?'✓':''}</span>
+      <span class="cls">${ZONE[x.z].name}${x.c}</span>
       <span class="what"><span class="s ${x.sub}">${x.ps||x.sub}</span>${x.jr?'<span class="jr">Jr. Test</span>':x.label}</span></div>`;
   $('#board').innerHTML=names.map((t,i)=>{const L=by[t],k=L.filter(x=>chk.has(x.id)).length;
     return `<div class="card ${COLORS[i%4]}${k===L.length?' all':''}"><span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
@@ -315,7 +317,7 @@ function render(){
   // 인쇄용 (흑백 한 장)
   $('#print').innerHTML=`<h1>Review Test · ${WD[wd]}, ${MON[d.getMonth()]} ${d.getDate()}</h1>
     <div class="sub0">${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${WK[wd]}) · 시험지 ${list.length}장${m?' · MWF '+Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(', '):''}${n?' · T/TH Day '+n:''}${NOTES[DS]?' · '+NOTES[DS][1]:''}</div>
-    <div class="cols">${names.map(t=>`<div class="t"><h2><span>${esc(t)}</span><span>${by[t].length}장</span></h2>${by[t].map(x=>`<div class="r${chk.has(x.id)?' on':''}"><span class="sq"></span><span>${x.time}</span><span><b>${ZONE[x.z].name}${x.c}</b> · ${x.room}번</span><b>${x.ps||x.sub} ${x.jr?'Jr. Test':x.label}</b></div>`).join('')}</div>`).join('')}</div>`;
+    <div class="cols">${names.map(t=>`<div class="t"><h2><span>${esc(t)}</span><span>${by[t].length}장</span></h2>${by[t].map(x=>`<div class="r rt${chk.has(x.id)?' on':''}"><span class="sq"></span><b>${ZONE[x.z].name}${x.c}</b><b>${x.ps||x.sub} ${x.jr?'Jr. Test':x.label}</b></div>`).join('')}</div>`).join('')}</div>`;
 }
 // 칸 수(3~6)와 글자 크기(--k)를 바꿔 가며 한 화면에 모든 카드가 들어가는 조합을 찾음
 function fit(){
@@ -340,18 +342,18 @@ function renderPapers(list,chk,d,wd,m,n){
   const P=papersOf(list);
   $('#board').innerHTML=P.map((g,i)=>{const f=LVF[g.lv[0]]||['',''],all=g.tests.flatMap(t=>t.items),k=all.filter(x=>chk.has(x.id)).length;
     return `<div class="card ${f[1]}${k===all.length?' all':''}"><span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
-      <div class="ch"><span class="num">${pad(i+1)}</span><h3>${f[0]} ${g.lv[1]}</h3><span class="cnt" title="시험지 ${g.tests.length}종류">${all.length}반</span></div>
+      <div class="ch"><span class="num">${pad(i+1)}</span><h3>${f[0]} ${g.lv[1]}</h3><span class="cnt">${g.tests.length}종류</span></div>
       <div class="rows">${g.tests.map(t=>{const ids=t.items.map(x=>x.id),c=ids.filter(id=>chk.has(id)).length;
         return `<div class="tp${c===ids.length?' on':c?' part':''}" data-ids="${esc(ids.join(','))}" title="누르면 이 시험지 전체 뽑음 표시">
-          <span class="box">${c===ids.length?'✓':''}</span><span class="what"><span class="s ${t.sub}">${t.ps||t.sub}</span>${t.jr?'<span class="jr">Jr. Test</span>':t.label}</span><span class="n">${ids.length}반</span>`+
-          `<div class="chips">${t.items.sort((a,b)=>tmin(a.time)-tmin(b.time)).map(x=>`<span class="cp${chk.has(x.id)?' on':''}" data-id="${esc(x.id)}" title="${esc(x.t)} · ${x.time} · ${x.room}번"><b>${ZONE[x.z].name}${x.c}</b> ${esc(x.t)}</span>`).join('')}</div></div>`}).join('')}</div></div>`}).join('');
+          <span class="box">${c===ids.length?'✓':''}</span><span class="what"><span class="s ${t.sub}">${t.ps||t.sub}</span>${t.jr?'<span class="jr">Jr. Test</span>':t.label}</span><span class="n"></span>`+
+          `</div>`}).join('')}</div></div>`}).join('');
   fit();
   document.querySelectorAll('.tp').forEach(r=>r.onclick=()=>{const s=getChk(),ids=r.dataset.ids.split(','),allOn=ids.every(id=>s.has(id));ids.forEach(id=>allOn?s.delete(id):s.add(id));setChk(s);render()});
   document.querySelectorAll('.cp').forEach(r=>r.onclick=e=>{e.stopPropagation();const s=getChk();s.has(r.dataset.id)?s.delete(r.dataset.id):s.add(r.dataset.id);setChk(s);render()});
   // 인쇄 (흑백): 레벨별 시험지 목록
   $('#print').innerHTML=`<h1>Review Test · ${WD[wd]}, ${MON[d.getMonth()]} ${d.getDate()}</h1>
-    <div class="sub0">${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${WK[wd]}) · 시험지 ${P.reduce((a,g)=>a+g.tests.length,0)}종류 · ${list.length}반${m?' · MWF '+Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(', '):''}${n?' · T/TH Day '+n:''}${NOTES[DS]?' · '+NOTES[DS][1]:''}</div>
-    <div class="cols">${P.map(g=>`<div class="t"><h2><span>${(LVF[g.lv[0]]||[''])[0]} ${g.lv[1]}</span><span>${g.tests.flatMap(t=>t.items).length}반</span></h2>${g.tests.map(t=>`<div class="r rp"><span class="sq"></span><b>${t.ps||t.sub} ${t.jr?'Jr. Test':t.label}</b><span>${t.items.map(x=>`${ZONE[x.z].name}${x.c} ${x.t}`).join(' · ')}</span><b>${t.items.length}반</b></div>`).join('')}</div>`).join('')}</div>`;
+    <div class="sub0">${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${WK[wd]}) · 시험지 ${P.reduce((a,g)=>a+g.tests.length,0)}종류${m?' · MWF '+Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(', '):''}${n?' · T/TH Day '+n:''}${NOTES[DS]?' · '+NOTES[DS][1]:''}</div>
+    <div class="cols">${P.map(g=>`<div class="t"><h2><span>${(LVF[g.lv[0]]||[''])[0]} ${g.lv[1]}</span><span>${g.tests.length}종류</span></h2>${g.tests.map(t=>`<div class="r rp"><span class="sq"></span><b>${t.ps||t.sub} ${t.jr?'Jr. Test':t.label}</b><span></span><span></span></div>`).join('')}</div>`).join('')}</div>`;
 }
 const L2=(n,w)=>`${n}${w}`;
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;try{localStorage.setItem('rt-view',VIEW)}catch(e){}render()});
