@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정이조 주니어 | Review Test</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap">
+<style>
+  /* 정이조 CI 색 */
+  :root{
+    --red:#FA3600; --mag:#F0008A; --yel:#FBB800; --blu:#0076CF; --blk:#1A1717;
+    --paper:#F6F5F2; --line:#E6E3DD; --soft:#6E6A64;
+    --en:'Outfit','Pretendard',sans-serif;
+    --u:min(1vw,1.7vh);
+  }
+  *{ box-sizing:border-box; } [hidden]{ display:none !important; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{ font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif; background:var(--paper); color:var(--blk);
+    height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+  button{ font:inherit; color:inherit; }
+
+  .topbar{ display:flex; align-items:center; gap:calc(var(--u)*1.6); padding:calc(var(--u)*1.8) calc(var(--u)*3) calc(var(--u)*1.2); }
+  .pill{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; cursor:pointer; white-space:nowrap;
+    font-weight:700; font-size:max(12px,calc(var(--u)*.95)); color:var(--blk); padding:.6em 1.15em; border-radius:99px; border:1.5px solid var(--blk); background:transparent; }
+  .pill:hover{ background:var(--blk); color:#fff; }
+  .pill.dark{ background:var(--blk); color:#fff; }
+  .brand{ font-family:var(--en); font-weight:800; font-size:max(18px,calc(var(--u)*2)); letter-spacing:-.01em; }
+  .brand span{ color:var(--mag); }
+  .sp{ flex:1; }
+
+  /* 날짜 줄 */
+  .head{ display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:calc(var(--u)*2); padding:0 calc(var(--u)*3) calc(var(--u)*1.2); }
+  .nav{ display:flex; align-items:center; gap:8px; }
+  .arrow{ width:max(36px,calc(var(--u)*3.4)); height:max(36px,calc(var(--u)*3.4)); border-radius:50%; border:2.5px solid var(--blk); background:#fff; cursor:pointer;
+    font-family:var(--en); font-weight:800; font-size:max(16px,calc(var(--u)*1.5)); box-shadow:3px 3px 0 var(--blk); }
+  .arrow:active{ box-shadow:1px 1px 0 var(--blk); transform:translate(2px,2px); }
+  .day{ text-align:center; }
+  .day .en{ font-family:var(--en); font-weight:800; font-size:max(26px,calc(var(--u)*3.4)); line-height:1.05; letter-spacing:-.01em; }
+  .day .ko{ font-weight:700; font-size:max(13px,calc(var(--u)*1.25)); color:var(--soft); margin-top:.3em; }
+  .day input{ position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; }
+  .day .en{ cursor:pointer; } .day .en:hover{ text-decoration:underline; text-decoration-thickness:2px; }
+  .stat{ display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+  .chip{ font-weight:700; font-size:max(12px,calc(var(--u)*1)); padding:.45em 1em; border-radius:99px; border:1.5px solid var(--blk); background:#fff; white-space:nowrap; }
+  .chip b{ font-family:var(--en); font-weight:800; }
+  .chip.y{ background:var(--yel); } .chip.done{ background:var(--blk); color:#fff; }
+  .tags{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-start; }
+  .tag{ font-family:var(--en); font-weight:800; font-size:max(11px,calc(var(--u)*.9)); padding:.35em .9em; border-radius:99px; border:1.5px solid var(--blk); }
+  .tag.mwf{ background:#fff; } .tag.tth{ background:#fff; border-style:dashed; } .tag.alert{ background:var(--red); color:#fff; } .tag.note{ background:var(--yel); }
+
+  /* 선생님 카드 */
+  .main{ flex:1; min-height:0; padding:0 calc(var(--u)*3) calc(var(--u)*2.4); }
+  .board{ height:100%; column-count:var(--cols,4); column-gap:calc(var(--u)*1.4); column-fill:balance; overflow:hidden; padding:4px 8px 8px 2px; --k:1; }
+  .board.scroll{ overflow:auto; }
+  /* 한 화면에 다 들어가게: --k로 글자·줄 간격을 줄임 (fit()이 정함) */
+  .board .card{ margin-bottom:calc(var(--u)*1.3*var(--k)); }
+  .board .ch{ padding:calc(var(--u)*.75*var(--k)) calc(var(--u)*1.1); }
+  .board .ch h3{ font-size:max(14px,calc(var(--u)*1.7*var(--k))); }
+  .board .row{ padding:calc(var(--u)*.5*var(--k)) calc(var(--u)*1); }
+  .board .cls,.board .what{ font-size:max(11.5px,calc(var(--u)*1.15*var(--k))); }
+  .board .tm{ font-size:max(10.5px,calc(var(--u)*.9*var(--k))); }
+  .board .box{ width:max(15px,calc(var(--u)*1.5*var(--k))); height:max(15px,calc(var(--u)*1.5*var(--k))); }
+  .card{ break-inside:avoid; position:relative; margin:0 0 calc(var(--u)*1.6); background:#fff; border:2.5px solid var(--blk); border-radius:calc(var(--u)*1.3);
+    box-shadow:4px 4px 0 var(--blk); overflow:hidden; display:inline-block; width:100%; }
+  .card.all{ opacity:.55; }
+  .ch{ display:flex; align-items:baseline; gap:8px; padding:calc(var(--u)*.9) calc(var(--u)*1.2) calc(var(--u)*.7); border-bottom:2px solid var(--blk); background:var(--cc); }
+  .ch .num{ font-family:var(--en); font-weight:800; font-size:max(10px,calc(var(--u)*.85)); letter-spacing:.1em; }
+  .ch h3{ margin:0; font-family:var(--en); font-weight:800; font-size:max(17px,calc(var(--u)*1.75)); letter-spacing:-.01em; }
+  .ch .cnt{ margin-left:auto; font-family:var(--en); font-weight:800; font-size:max(12px,calc(var(--u)*1)); margin-right:calc(var(--u)*2.6); }
+  .px{ position:absolute; right:0; top:0; display:grid; grid-template-columns:repeat(2,calc(var(--u)*1.2)); grid-auto-rows:calc(var(--u)*1.2); }
+  .px i{ display:block; } .px i:nth-child(1){ background:var(--p1); } .px i:nth-child(2){ background:var(--p2); }
+  .px i.tri{ background:linear-gradient(135deg,transparent 50%,var(--p3) 50%); }
+  .c-mag{ --cc:var(--mag); --p1:var(--yel); --p2:var(--red); --p3:var(--blk); }
+  .c-yel{ --cc:var(--yel); --p1:var(--blu); --p2:var(--mag); --p3:var(--red); }
+  .c-blu{ --cc:var(--blu); --p1:var(--blk); --p2:var(--red); --p3:var(--yel); }
+  .c-red{ --cc:var(--red); --p1:var(--yel); --p2:var(--blk); --p3:var(--mag); }
+  .rows{ display:flex; flex-direction:column; }
+  .row{ display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; align-items:center; gap:calc(var(--u)*.7*var(--k,1));
+    padding:calc(var(--u)*.55) calc(var(--u)*1.1); border-top:1px solid var(--line); cursor:pointer; user-select:none; }
+  .row:first-child{ border-top:0; } .row:hover{ background:#FFF6DB; }
+  .box{ width:max(18px,calc(var(--u)*1.6)); height:max(18px,calc(var(--u)*1.6)); border:2px solid var(--blk); border-radius:5px; display:grid; place-items:center;
+    font-family:var(--en); font-weight:800; font-size:max(12px,calc(var(--u)*1.1)); background:#fff; }
+  .row.on .box{ background:var(--blk); color:#fff; }
+  .row.on .what,.row.on .cls{ text-decoration:line-through; text-decoration-thickness:2px; opacity:.45; }
+  .tm{ font-family:var(--en); font-weight:700; font-size:max(11px,calc(var(--u)*.92)); color:var(--soft); font-variant-numeric:tabular-nums; min-width:2.6em; }
+  .cls{ font-family:var(--en); font-weight:800; font-size:max(13px,calc(var(--u)*1.2)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cls small{ font-weight:700; color:var(--soft); font-size:.78em; margin-left:4px; }
+  .what{ font-family:var(--en); font-weight:800; font-size:max(13px,calc(var(--u)*1.15)); white-space:nowrap; text-align:right; }
+  .what .s{ display:inline-block; min-width:2.2em; text-align:center; padding:0 .4em; border:1.5px solid var(--blk); border-radius:6px; margin-right:4px; font-size:.88em; }
+  .what .s.FW,.what .s.RA{ background:#FBD3E6; } .what .s.LF,.what .s.GW{ background:#FFE9A6; } .what .s.NS,.what .s.AD{ background:#C6E2F7; } .what .s.PS{ background:#fff; }
+  .what .jr{ color:var(--red); }
+
+  .empty{ height:100%; display:grid; place-items:center; text-align:center; }
+  .empty .big{ font-family:var(--en); font-weight:800; font-size:max(40px,calc(var(--u)*6)); }
+  .empty .sm{ font-weight:700; color:var(--soft); font-size:max(14px,calc(var(--u)*1.4)); margin-top:.4em; }
+  .toast{ position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); opacity:0; background:var(--blk); color:#fff; font-weight:700; padding:12px 20px; border-radius:14px; transition:.2s; pointer-events:none; z-index:30; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* 인쇄: 흑백 한 장 */
+  #print{ display:none; }
+  @media print{
+    @page{ size:A4 portrait; margin:10mm; }
+    body{ height:auto; overflow:visible; background:#fff; display:block; }
+    .topbar,.head,.main,.toast{ display:none !important; }
+    #print{ display:block; font-size:9.5pt; color:#000; }
+    #print h1{ font-family:var(--en); font-size:17pt; margin:0 0 1mm; }
+    #print .sub{ font-size:9pt; margin-bottom:3mm; }
+    #print .cols{ column-count:2; column-gap:6mm; }
+    #print .t{ break-inside:avoid; border:1.2pt solid #000; border-radius:2mm; margin-bottom:3mm; }
+    #print .t h2{ margin:0; font-family:var(--en); font-size:11pt; padding:1mm 2.5mm; border-bottom:1.2pt solid #000; display:flex; justify-content:space-between; }
+    #print .r{ display:grid; grid-template-columns:4mm 12mm 1fr auto; gap:2mm; align-items:center; padding:.9mm 2.5mm; border-top:.4pt solid #999; }
+    #print .r:first-of-type{ border-top:0; }
+    #print .sq{ width:3.4mm; height:3.4mm; border:.9pt solid #000; } #print .r.on .sq{ background:#000; }
+    #print .r b{ font-family:var(--en); }
+  }
+  @media (max-width:760px){
+    :root{ --u:min(2.4vw,1.25vh); }
+    .head{ grid-template-columns:1fr; } .stat,.tags{ justify-content:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="pill" href="staff-home.html">← For Staff</a>
+  <span class="brand">Review Test<span>.</span></span>
+  <span class="sp"></span>
+  <button class="pill" id="todayBtn">Today</button>
+  <button class="pill dark" id="printBtn">인쇄하기</button>
+</div>
+
+<div class="head">
+  <div class="tags" id="tags"></div>
+  <div class="nav">
+    <button class="arrow" id="prev" aria-label="전날">‹</button>
+    <div class="day"><div class="en" id="dEn">-</div><div class="ko" id="dKo">-</div><input type="date" id="pick"></div>
+    <button class="arrow" id="next" aria-label="다음날">›</button>
+  </div>
+  <div class="stat" id="stat"></div>
+</div>
+
+<div class="main"><div class="board" id="board"></div></div>
+<div id="print"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 접근: Tina 원장님 · Ryan · Hazel (staff-home.html의 RT_ACCESS와 같은 목록) ===== */
+const RT_ACCESS=['cyjdj00','cyjdj02','cyjdj05'];
+const ME=sessionStorage.getItem('staff_id');
+if(!ME)location.replace('coupon-hub.html');
+else if(!RT_ACCESS.includes(ME))location.replace('staff-home.html');
+
+/* ===== 2026 Winter 시간표 (20261119 판) =====
+   월수금 반: 과목마다 짝(MW=월수, MF=월금, WF=수금)과 담당 선생님
+   화목 반: 1·2·3교시 순서대로 [과목, 선생님] — 화·목 같음
+   Wind: PS 수업마다 Lesson 번호로 시험지 */
+const ZONE={MF:{t:['2:30','3:20'],name:'M(F)'},MM:{t:['4:10','5:00'],name:'M(M)'},MT:{t:['5:57','6:42'],name:'M(T)'},
+            TF:{t:['3:10','3:53','4:35'],name:'T(F)'},TT:{t:['5:30','6:16','7:01'],name:'T(T)'}};
+const MWF=[ // [존, 반, 담임, 강의실, {MW:[과목,선생님], MF:[...], WF:[...]}]
+ ['MF','W1-A','Chloe',1,{MW:['PS1','Carla'],MF:['PS2','Lily'],WF:['PS3','Chloe']}],
+ ['MF','I1-A','Hazel',2,{MW:['NS','Ella'],MF:['FW','Ryan'],WF:['LF','Hazel']}],
+ ['MF','I2-A','Chloe',3,{MW:['LF','Rachel'],MF:['FW','Chloe'],WF:['NS','Ella']}],
+ ['MF','I2-B','Justin',4,{MW:['NS','Tiaan'],MF:['LF','Carla'],WF:['FW','Justin']}],
+ ['MF','I3-A','Lily',8,{MW:['FW','Lily'],MF:['NS','Tiaan'],WF:['LF','Carla']}],
+ ['MF','I3-B','Rachel',5,{MW:['FW','Justin'],MF:['NS','Robin'],WF:['LF','Rachel']}],
+ ['MF','I4-A','Ryan',6,{MW:['NS','Robin'],MF:['FW','Ella'],WF:['LF','Ryan']}],
+ ['MM','I2-A','Justin',2,{MW:['NS','Ella'],MF:['LF','Chloe'],WF:['FW','Justin']}],
+ ['MM','I3-A','Justin',3,{MW:['NS','Tiaan'],MF:['FW','Justin'],WF:['LF','Rachel']}],
+ ['MM','I3-B','Carla',4,{MW:['LF','Carla'],MF:['NS','Ella'],WF:['FW','Lily']}],
+ ['MM','I4-A','Ryan',5,{MW:['FW','Ryan'],MF:['NS','Tiaan'],WF:['LF','Hazel']}],
+ ['MM','I4-B','Hazel',6,{MW:['LF','Hazel'],MF:['FW','Lily'],WF:['NS','Robin']}],
+ ['MM','N1-A','Rachel',7,{MW:['NS','Robin'],MF:['LF','Rachel'],WF:['FW','Chloe']}],
+ ['MM','N1-B','Carla',8,{MW:['FW','Chloe'],MF:['LF','Carla'],WF:['NS','Tiaan']}],
+ ['MM','N2-A','Lily',9,{MW:['LF','Lily'],MF:['NS','Robin'],WF:['FW','Ryan']}],
+ ['MT','N1-A','Rachel',2,{MW:['LF','Rachel'],MF:['NS','Tiaan'],WF:['FW','Justin']}],
+ ['MT','N1-B','Justin',3,{MW:['FW','Justin'],MF:['LF','Carla'],WF:['NS','Robin']}],
+ ['MT','N3-A','Hazel',8,{MW:['LF','Hazel'],MF:['FW','Ryan'],WF:['NS','Ella']}],
+ ['MT','N3-B','Chloe',4,{MW:['NS','Ella'],MF:['FW','Chloe'],WF:['LF','Carla']}],
+ ['MT','N4-A','Lily',5,{MW:['NS','Robin'],MF:['LF','Lily'],WF:['FW','Rachel']}],
+ ['MT','G1-A','Ryan',6,{MW:['RA','Ryan'],MF:['GW','Hazel'],WF:['AD','Tiaan']}],
+];
+const TTH=[ // [존, 반, 담임, 강의실, [[1교시 과목,선생님],[2교시],[3교시]]]
+ ['TF','W2-A','Carla',1,[['PS1','Rachel'],['PS2','Carla'],['PS3','Ella']]],
+ ['TF','I1-A','Ryan',2,[['FW','Ryan'],['NS','Ella'],['LF','Chloe']]],
+ ['TF','I2-A','Rachel',3,[['NS','Robin'],['LF','Hazel'],['FW','Rachel']]],
+ ['TF','I2-B','Carla',4,[['NS','Tiaan'],['FW','Chloe'],['LF','Carla']]],
+ ['TF','I3-A','Justin',8,[['FW','Justin'],['NS','Robin'],['LF','Lily']]],
+ ['TF','I3-B','Lily',5,[['FW','Ella'],['LF','Lily'],['NS','Tiaan']]],
+ ['TF','I4-A','Hazel',6,[['LF','Hazel'],['FW','Ryan'],['NS','Robin']]],
+ ['TF','I4-B','Chloe',7,[['LF','Chloe'],['NS','Tiaan'],['FW','Justin']]],
+ ['TT','N1-A','Chloe',8,[['NS','Tiaan'],['FW','Chloe'],['LF','Rachel']]],
+ ['TT','N1-B','Rachel',1,[['FW','Rachel'],['NS','Robin'],['LF','Justin']]],
+ ['TT','N2-A','Ryan',2,[['NS','Robin'],['FW','Ryan'],['LF','Lily']]],
+ ['TT','N2-B','Lily',3,[['LF','Lily'],['FW','Justin'],['NS','Tiaan']]],
+ ['TT','N3-A','Carla',4,[['LF','Carla'],['NS','Ella'],['FW','Chloe']]],
+ ['TT','N3-B','Carla',5,[['NS','Ella'],['FW','Hazel'],['LF','Carla']]],
+ ['TT','N4-A','Ryan',6,[['FW','Ryan'],['LF','Rachel'],['NS','Robin']]],
+ ['TT','G1-A','Justin',7,[['GW','Justin'],['AD','Tiaan'],['RA','Ryan']]],
+ ['TT','G3-A','Hazel',9,[['RA','Hazel'],['GW','Lily'],['AD','Ella']]],
+];
+/* ===== 학사운영일정 (본사 Homework Due Dates 12월·1월·2월 PDF) =====
+   월수금: 그날 진행하는 짝과 Day 번호 · 화목: Day 번호 · Day 20 = Jr. Test
+   Wind: 월수금 날마다 Lesson 2개, 화목 날마다 Lesson 3개가 순서대로 이어짐 */
+const MWF_DAYS={
+ '2026-11-30':{MW:1,MF:1},'2026-12-02':{WF:1,MW:2},'2026-12-04':{WF:2,MF:2},'2026-12-07':{MW:3,MF:3},'2026-12-09':{WF:3,MW:4},'2026-12-11':{MF:4,WF:4},
+ '2026-12-14':{MW:5,MF:5},'2026-12-16':{WF:5,MW:6},'2026-12-18':{MF:6,WF:6},'2026-12-21':{MW:7,MF:7},'2026-12-23':{WF:7,MW:8},'2026-12-28':{MF:8,WF:8},'2026-12-30':{WF:9,MW:9},
+ '2027-01-04':{MW:10,MF:9},'2027-01-06':{MF:10,WF:10},'2027-01-08':{MF:11,WF:11},'2027-01-11':{MW:11,MF:12},'2027-01-13':{WF:12,MW:12},'2027-01-15':{MF:13,WF:13},
+ '2027-01-18':{MW:13,MF:14},'2027-01-20':{WF:14,MW:14},'2027-01-22':{MF:15,WF:15},'2027-01-25':{MW:15,MF:16},'2027-01-27':{WF:16,MW:16},'2027-01-29':{MF:17,WF:17},
+ '2027-02-01':{MW:17,MF:18},'2027-02-03':{WF:18,MW:18},'2027-02-05':{MF:19,WF:19},'2027-02-10':{WF:20,MW:19},'2027-02-12':{MW:20,MF:20},
+ '2027-02-15':{MW:21,MF:21},'2027-02-17':{WF:21,MW:22},'2027-02-19':{MF:22,WF:22},'2027-02-22':{MW:23,MF:23},'2027-02-24':{WF:23,MW:24},'2027-02-26':{MF:24,WF:24}};
+const TTH_DAYS=['2026-12-01','2026-12-03','2026-12-08','2026-12-10','2026-12-15','2026-12-17','2026-12-22','2026-12-24','2026-12-29',
+ '2027-01-05','2027-01-07','2027-01-12','2027-01-14','2027-01-19','2027-01-21','2027-01-26','2027-01-28',
+ '2027-02-02','2027-02-04','2027-02-11','2027-02-16','2027-02-18','2027-02-23','2027-02-25'];   // n번째 = Day n
+const NOTES={'2026-12-28':['Friday\'s Schedule','금요일 시간표'],'2027-01-06':['Friday\'s Schedule','금요일 시간표'],'2027-02-12':['Monday\'s Schedule','월요일 시간표']};
+const OFF={'2026-12-25':'Christmas · No Class','2026-12-31':'No Class','2027-01-01':"New Year's Day · No Class",'2027-02-08':'Lunar New Year · No Class','2027-02-09':'Lunar New Year · No Class'};
+const JR_DAY=20, WIND_JR={'2027-02-12':[59]};   // Day 20 / Wind Lesson 59 = Jr. Test
+const TERM_FROM='2026-11-30', TERM_TO='2027-02-26';
+const MWF_LIST=Object.keys(MWF_DAYS).sort();
+
+/* ===== 그날 뽑을 시험지 ===== */
+function testsOn(ds){
+  const out=[];
+  const m=MWF_DAYS[ds];
+  if(m){
+    const has=k=>k in m;
+    const order=has('MW')&&has('MF')?['MW','MF']:has('WF')&&has('MW')?['WF','MW']:['MF','WF'];   // 교시 순서 (월·수·금 시간표 기준)
+    const k=MWF_LIST.indexOf(ds), wl=[2*k+1,2*k+2];                                             // Wind: 그날 Lesson 2개
+    MWF.forEach(([z,c,hr,room,S])=>order.forEach((p,pi)=>{const [sub,t]=S[p];
+      if(sub.startsWith('PS')){const L=wl[pi];out.push({t,z,c,room,time:ZONE[z].t[pi],sub:'PS',label:`Lesson ${L}`,jr:(WIND_JR[ds]||[]).includes(L),grp:'MWF',ps:sub})}
+      else out.push({t,z,c,room,time:ZONE[z].t[pi],sub,label:`Day ${m[p]}`,jr:m[p]===JR_DAY,grp:'MWF'})}));
+  }
+  const n=TTH_DAYS.indexOf(ds)+1;
+  if(n>0){
+    const wl=[3*n-2,3*n-1,3*n];
+    TTH.forEach(([z,c,hr,room,P])=>P.forEach(([sub,t],pi)=>{
+      if(sub.startsWith('PS'))out.push({t,z,c,room,time:ZONE[z].t[pi],sub:'PS',label:`Lesson ${wl[pi]}`,jr:false,grp:'TTH',ps:sub});
+      else out.push({t,z,c,room,time:ZONE[z].t[pi],sub,label:`Day ${n}`,jr:n===JR_DAY,grp:'TTH'})}));
+  }
+  out.forEach(x=>x.id=`${x.z}|${x.c}|${x.sub}|${x.ps||''}|${x.label}`);
+  return out;
+}
+
+/* ===== 화면 ===== */
+const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0'), ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const tmin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],WK='일월화수목금토',MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ORDER=['Tina','Ryan','Chloe','Lily','Hazel','Rachel','Carla','Justin','Ella','Robin','Tiaan'];
+const COLORS=['c-mag','c-yel','c-blu','c-red'];
+let DS=(()=>{const t=ymd(new Date());return t<TERM_FROM?TERM_FROM:t>TERM_TO?TERM_TO:t})();
+const key=()=>'rt-check-'+DS;
+const getChk=()=>{try{return new Set(JSON.parse(localStorage.getItem(key())||'[]'))}catch(e){return new Set()}};
+const setChk=s=>{try{localStorage.setItem(key(),JSON.stringify([...s]))}catch(e){}};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+
+function render(){
+  const d=parse(DS),wd=d.getDay();
+  $('#dEn').textContent=`${WD[wd]}, ${MON[d.getMonth()]} ${d.getDate()}`;
+  $('#dKo').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${WK[wd]}) · 리뷰 테스트지 뽑기`;
+  $('#pick').value=DS;
+  const list=testsOn(DS),chk=getChk();
+  const m=MWF_DAYS[DS],n=TTH_DAYS.indexOf(DS)+1;
+  $('#tags').innerHTML=(m?`<span class="tag mwf">MWF · ${Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(' · ')}</span>`:'')+
+    (n?`<span class="tag tth">T/TH · Day ${n}</span>`:'')+
+    (NOTES[DS]?`<span class="tag note">${NOTES[DS][0]} · ${NOTES[DS][1]}</span>`:'')+
+    (list.some(x=>x.jr)?`<span class="tag alert">Jr. Test</span>`:'');
+  const done=list.filter(x=>chk.has(x.id)).length;
+  $('#stat').innerHTML=list.length?`<span class="chip y">시험지 <b>${list.length}</b>장</span><span class="chip${done===list.length?' done':''}">뽑음 <b>${done}</b> / ${list.length}</span>`:'';
+  if(!list.length){
+    const why=OFF[DS]||(wd===0||wd===6?'Weekend':DS<TERM_FROM||DS>TERM_TO?'Out of term':'No Class');
+    $('#board').innerHTML=`<div class="empty"><div><div class="big">${esc(why)}</div><div class="sm">${wd===0||wd===6?'주말이에요':'이 날은 수업이 없어요'} · 옆 화살표로 날짜를 바꿔요</div></div></div>`;
+    $('#board').style.setProperty('--cols',1);$('#print').innerHTML='';return;
+  }
+  const by={};list.forEach(x=>(by[x.t]=by[x.t]||[]).push(x));
+  const names=Object.keys(by).sort((a,b)=>(ORDER.indexOf(a)+99*(ORDER.indexOf(a)<0))-(ORDER.indexOf(b)+99*(ORDER.indexOf(b)<0)));
+  names.forEach(t=>by[t].sort((a,b)=>tmin(a.time)-tmin(b.time)||a.c.localeCompare(b.c)));
+  const row=x=>`<div class="row${chk.has(x.id)?' on':''}" data-id="${esc(x.id)}" title="누르면 뽑음 표시">
+      <span class="box">${chk.has(x.id)?'✓':''}</span><span class="tm">${x.time}</span>
+      <span class="cls">${ZONE[x.z].name}${x.c}<small>${x.room}번</small></span>
+      <span class="what"><span class="s ${x.sub}">${x.ps||x.sub}</span>${x.jr?'<span class="jr">Jr. Test</span>':x.label}</span></div>`;
+  $('#board').innerHTML=names.map((t,i)=>{const L=by[t],k=L.filter(x=>chk.has(x.id)).length;
+    return `<div class="card ${COLORS[i%4]}${k===L.length?' all':''}"><span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+      <div class="ch"><span class="num">${pad(i+1)}</span><h3>${esc(t)}</h3><span class="cnt">${k}/${L.length}</span></div>
+      <div class="rows">${L.map(row).join('')}</div></div>`}).join('');
+  fit();
+  document.querySelectorAll('.row').forEach(r=>r.onclick=()=>{const s=getChk();s.has(r.dataset.id)?s.delete(r.dataset.id):s.add(r.dataset.id);setChk(s);render()});
+  // 인쇄용 (흑백 한 장)
+  $('#print').innerHTML=`<h1>Review Test · ${WD[wd]}, ${MON[d.getMonth()]} ${d.getDate()}</h1>
+    <div class="sub">${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${WK[wd]}) · 시험지 ${list.length}장${m?' · MWF '+Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(', '):''}${n?' · T/TH Day '+n:''}${NOTES[DS]?' · '+NOTES[DS][1]:''}</div>
+    <div class="cols">${names.map(t=>`<div class="t"><h2><span>${esc(t)}</span><span>${by[t].length}장</span></h2>${by[t].map(x=>`<div class="r${chk.has(x.id)?' on':''}"><span class="sq"></span><span>${x.time}</span><span><b>${ZONE[x.z].name}${x.c}</b> · ${x.room}번</span><b>${x.ps||x.sub} ${x.jr?'Jr. Test':x.label}</b></div>`).join('')}</div>`).join('')}</div>`;
+}
+// 칸 수(3~6)와 글자 크기(--k)를 바꿔 가며 한 화면에 모든 카드가 들어가는 조합을 찾음
+function fit(){
+  const b=$('#board');b.classList.remove('scroll');
+  const w=b.clientWidth,maxCols=Math.max(1,Math.min(6,Math.floor(w/200)));
+  const ok=()=>b.scrollWidth<=b.clientWidth+2&&b.scrollHeight<=b.clientHeight+2&&[...b.querySelectorAll('.cls')].every(e=>e.scrollWidth<=e.clientWidth+1);
+  for(const k of [1,.94,.88,.82,.76,.7,.65,.6]){
+    for(let c=maxCols;c>=2;c--){b.style.setProperty('--cols',c);b.style.setProperty('--k',k);if(ok())return}
+  }
+  b.style.setProperty('--k',.8);for(let c=maxCols;c>=1;c--){b.style.setProperty('--cols',c);if([...b.querySelectorAll('.cls')].every(e=>e.scrollWidth<=e.clientWidth+1))break}
+  b.classList.add('scroll');   // 그래도 넘치면 그 안에서만 스크롤
+}
+addEventListener('resize',()=>{if($('.card'))fit()});
+function go(step){let d=parse(DS);do{d.setDate(d.getDate()+step)}while(d.getDay()===0||d.getDay()===6);DS=ymd(d);render()}
+$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
+$('#todayBtn').onclick=()=>{DS=ymd(new Date());render()};
+$('#dEn').onclick=()=>{const p=$('#pick');try{p.showPicker()}catch(e){p.focus();p.click()}};
+$('#pick').onchange=e=>{if(e.target.value){DS=e.target.value;render()}};
+$('#printBtn').onclick=()=>window.print();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
+if(ME&&RT_ACCESS.includes(ME))render();
+</script>
+</body>
+</html>
