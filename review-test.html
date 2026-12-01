@@ -65,7 +65,7 @@
   .card.all{ opacity:.55; }
   .ch{ display:flex; align-items:baseline; gap:8px; padding:calc(var(--u)*.9) calc(var(--u)*1.2) calc(var(--u)*.7); border-bottom:2px solid var(--blk); background:var(--cc); }
   .ch .num{ font-family:var(--en); font-weight:800; font-size:max(10px,calc(var(--u)*.85)); letter-spacing:.1em; }
-  .ch h3{ margin:0; font-family:var(--en); font-weight:800; font-size:max(17px,calc(var(--u)*1.75)); letter-spacing:-.01em; }
+  .ch h3{ white-space:nowrap; margin:0; font-family:var(--en); font-weight:800; font-size:max(17px,calc(var(--u)*1.75)); letter-spacing:-.01em; }
   .ch .cnt{ margin-left:auto; font-family:var(--en); font-weight:800; font-size:max(12px,calc(var(--u)*1)); margin-right:calc(var(--u)*2.6); }
   .px{ position:absolute; right:0; top:0; display:grid; grid-template-columns:repeat(2,calc(var(--u)*1.2)); grid-auto-rows:calc(var(--u)*1.2); }
   .px i{ display:block; } .px i:nth-child(1){ background:var(--p1); } .px i:nth-child(2){ background:var(--p2); }
@@ -90,6 +90,25 @@
   .what .s.FW,.what .s.RA{ background:#FBD3E6; } .what .s.LF,.what .s.GW{ background:#FFE9A6; } .what .s.NS,.what .s.AD{ background:#C6E2F7; } .what .s.PS{ background:#fff; }
   .what .jr{ color:var(--red); }
 
+  .seg{ display:inline-flex; border:2px solid var(--blk); border-radius:99px; overflow:hidden; background:#fff; }
+  .seg button{ border:0; background:transparent; cursor:pointer; font-weight:800; font-size:max(12px,calc(var(--u)*1)); padding:.55em 1.1em; white-space:nowrap; }
+  .seg button.on{ background:var(--blk); color:#fff; }
+  /* 시험지별: 레벨 카드 안에 시험지 줄 + 그 시험지를 쓰는 반들 */
+  .tp{ display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:calc(var(--u)*.7*var(--k,1));
+    padding:calc(var(--u)*.55*var(--k,1)) calc(var(--u)*1); border-top:1.5px solid var(--blk); cursor:pointer; user-select:none; background:#FFFDF5; }
+  .tp:first-child{ border-top:0; } .tp:hover{ background:#FFF6DB; }
+  .tp .what{ text-align:left; } .tp .n{ font-family:var(--en); font-weight:800; font-size:max(12px,calc(var(--u)*1.05*var(--k,1))); background:var(--yel); border:1.5px solid var(--blk); border-radius:99px; padding:0 .6em; white-space:nowrap; }
+  .tp.on{ background:#EDEAE4; } .tp.on .what{ text-decoration:line-through; text-decoration-thickness:2px; opacity:.45; } .tp.on .box{ background:var(--blk); color:#fff; }
+  .tp.part .box{ background:repeating-linear-gradient(135deg,#fff 0 3px,var(--blk) 3px 5px); }
+  .chips{ grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:calc(var(--u)*.35*var(--k,1)); }
+  .cp{ font-family:var(--en); font-weight:600; font-size:max(10.5px,calc(var(--u)*.92*var(--k,1))); border:1.2px solid #B9B4AC; border-radius:6px; padding:.08em .45em; background:#fff; cursor:pointer; white-space:nowrap; color:var(--soft); }
+  .cp b{ color:var(--blk); font-weight:800; } .cp:hover{ border-color:var(--blk); }
+  .cp.on{ text-decoration:line-through; opacity:.45; }
+  .sub{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:calc(var(--u)*.7*var(--k,1));
+    padding:calc(var(--u)*.3*var(--k,1)) calc(var(--u)*1) calc(var(--u)*.3*var(--k,1)) calc(var(--u)*3.2); cursor:pointer; border-top:1px solid var(--line); }
+  .sub:hover{ background:#FFF6DB; } .sub .box{ width:max(13px,calc(var(--u)*1.2*var(--k,1))); height:max(13px,calc(var(--u)*1.2*var(--k,1))); font-size:.8em; border-width:1.5px; }
+  .sub.on .box{ background:var(--blk); color:#fff; } .sub.on .cls{ text-decoration:line-through; opacity:.45; }
+  .sub .cls{ font-size:max(11px,calc(var(--u)*1.02*var(--k,1))) !important; } .sub .who{ font-family:var(--en); font-weight:700; color:var(--soft); font-size:max(10.5px,calc(var(--u)*.92*var(--k,1))); white-space:nowrap; }
   .empty{ height:100%; display:grid; place-items:center; text-align:center; }
   .empty .big{ font-family:var(--en); font-weight:800; font-size:max(40px,calc(var(--u)*6)); }
   .empty .sm{ font-weight:700; color:var(--soft); font-size:max(14px,calc(var(--u)*1.4)); margin-top:.4em; }
@@ -104,12 +123,13 @@
     .topbar,.head,.main,.toast{ display:none !important; }
     #print{ display:block; font-size:9.5pt; color:#000; }
     #print h1{ font-family:var(--en); font-size:17pt; margin:0 0 1mm; }
-    #print .sub{ font-size:9pt; margin-bottom:3mm; }
     #print .cols{ column-count:2; column-gap:6mm; }
     #print .t{ break-inside:avoid; border:1.2pt solid #000; border-radius:2mm; margin-bottom:3mm; }
     #print .t h2{ margin:0; font-family:var(--en); font-size:11pt; padding:1mm 2.5mm; border-bottom:1.2pt solid #000; display:flex; justify-content:space-between; }
     #print .r{ display:grid; grid-template-columns:4mm 12mm 1fr auto; gap:2mm; align-items:center; padding:.9mm 2.5mm; border-top:.4pt solid #999; }
     #print .r:first-of-type{ border-top:0; }
+    #print .sub0{ font-size:9pt; margin-bottom:3mm; }
+    #print .r.rp{ grid-template-columns:4mm 22mm 1fr auto; } #print .r.rp span{ font-size:8.5pt; }
     #print .sq{ width:3.4mm; height:3.4mm; border:.9pt solid #000; } #print .r.on .sq{ background:#000; }
     #print .r b{ font-family:var(--en); }
   }
@@ -125,6 +145,7 @@
   <a class="pill" href="staff-home.html">← For Staff</a>
   <span class="brand">Review Test<span>.</span></span>
   <span class="sp"></span>
+  <div class="seg" id="view"><button data-v="p">시험지별 (레벨)</button><button data-v="t">선생님별</button></div>
   <button class="pill" id="todayBtn">Today</button>
   <button class="pill dark" id="printBtn">인쇄하기</button>
 </div>
@@ -248,6 +269,10 @@ const tmin=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],WK='일월화수목금토',MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const ORDER=['Tina','Ryan','Chloe','Lily','Hazel','Rachel','Carla','Justin','Ella','Robin','Tiaan'];
 const COLORS=['c-mag','c-yel','c-blu','c-red'];
+const LVF={W:['Wind','c-yel'],I:['Island','c-blu'],N:['Nation','c-mag'],G:['Globe','c-red']};
+const lvOf=c=>c.split('-')[0];                                  // I4-A → I4
+const lvRank=l=>'WING'.indexOf(l[0])*10+(+l[1]||0);
+let VIEW=(()=>{try{return localStorage.getItem('rt-view')||'p'}catch(e){return 'p'}})();
 let DS=(()=>{const t=ymd(new Date());return t<TERM_FROM?TERM_FROM:t>TERM_TO?TERM_TO:t})();
 const key=()=>'rt-check-'+DS;
 const getChk=()=>{try{return new Set(JSON.parse(localStorage.getItem(key())||'[]'))}catch(e){return new Set()}};
@@ -266,12 +291,14 @@ function render(){
     (NOTES[DS]?`<span class="tag note">${NOTES[DS][0]} · ${NOTES[DS][1]}</span>`:'')+
     (list.some(x=>x.jr)?`<span class="tag alert">Jr. Test</span>`:'');
   const done=list.filter(x=>chk.has(x.id)).length;
-  $('#stat').innerHTML=list.length?`<span class="chip y">시험지 <b>${list.length}</b>장</span><span class="chip${done===list.length?' done':''}">뽑음 <b>${done}</b> / ${list.length}</span>`:'';
+  $('#stat').innerHTML=list.length?`<span class="chip y">${VIEW==='p'?`시험지 <b>${papersOf(list).reduce((a,g)=>a+g.tests.length,0)}</b>종류 · <b>${list.length}</b>반`:`시험지 <b>${list.length}</b>장`}</span><span class="chip${done===list.length?' done':''}">뽑음 <b>${done}</b> / ${list.length}</span>`:'';
   if(!list.length){
     const why=OFF[DS]||(wd===0||wd===6?'Weekend':DS<TERM_FROM||DS>TERM_TO?'Out of term':'No Class');
     $('#board').innerHTML=`<div class="empty"><div><div class="big">${esc(why)}</div><div class="sm">${wd===0||wd===6?'주말이에요':'이 날은 수업이 없어요'} · 옆 화살표로 날짜를 바꿔요</div></div></div>`;
     $('#board').style.setProperty('--cols',1);$('#print').innerHTML='';return;
   }
+  document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));
+  if(VIEW==='p'){renderPapers(list,chk,d,wd,m,n);return}
   const by={};list.forEach(x=>(by[x.t]=by[x.t]||[]).push(x));
   const names=Object.keys(by).sort((a,b)=>(ORDER.indexOf(a)+99*(ORDER.indexOf(a)<0))-(ORDER.indexOf(b)+99*(ORDER.indexOf(b)<0)));
   names.forEach(t=>by[t].sort((a,b)=>tmin(a.time)-tmin(b.time)||a.c.localeCompare(b.c)));
@@ -287,7 +314,7 @@ function render(){
   document.querySelectorAll('.row').forEach(r=>r.onclick=()=>{const s=getChk();s.has(r.dataset.id)?s.delete(r.dataset.id):s.add(r.dataset.id);setChk(s);render()});
   // 인쇄용 (흑백 한 장)
   $('#print').innerHTML=`<h1>Review Test · ${WD[wd]}, ${MON[d.getMonth()]} ${d.getDate()}</h1>
-    <div class="sub">${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${WK[wd]}) · 시험지 ${list.length}장${m?' · MWF '+Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(', '):''}${n?' · T/TH Day '+n:''}${NOTES[DS]?' · '+NOTES[DS][1]:''}</div>
+    <div class="sub0">${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${WK[wd]}) · 시험지 ${list.length}장${m?' · MWF '+Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(', '):''}${n?' · T/TH Day '+n:''}${NOTES[DS]?' · '+NOTES[DS][1]:''}</div>
     <div class="cols">${names.map(t=>`<div class="t"><h2><span>${esc(t)}</span><span>${by[t].length}장</span></h2>${by[t].map(x=>`<div class="r${chk.has(x.id)?' on':''}"><span class="sq"></span><span>${x.time}</span><span><b>${ZONE[x.z].name}${x.c}</b> · ${x.room}번</span><b>${x.ps||x.sub} ${x.jr?'Jr. Test':x.label}</b></div>`).join('')}</div>`).join('')}</div>`;
 }
 // 칸 수(3~6)와 글자 크기(--k)를 바꿔 가며 한 화면에 모든 카드가 들어가는 조합을 찾음
@@ -296,12 +323,38 @@ function fit(){
   const w=b.clientWidth,maxCols=Math.max(1,Math.min(6,Math.floor(w/200)));
   const ok=()=>b.scrollWidth<=b.clientWidth+2&&b.scrollHeight<=b.clientHeight+2&&[...b.querySelectorAll('.cls')].every(e=>e.scrollWidth<=e.clientWidth+1);
   for(const k of [1,.94,.88,.82,.76,.7,.65,.6]){
-    for(let c=maxCols;c>=2;c--){b.style.setProperty('--cols',c);b.style.setProperty('--k',k);if(ok())return}
+    for(let c=Math.min(3,maxCols);c<=maxCols;c++){b.style.setProperty('--cols',c);b.style.setProperty('--k',k);if(ok())return}
   }
-  b.style.setProperty('--k',.8);for(let c=maxCols;c>=1;c--){b.style.setProperty('--cols',c);if([...b.querySelectorAll('.cls')].every(e=>e.scrollWidth<=e.clientWidth+1))break}
+  b.style.setProperty('--k',.6);for(let c=maxCols;c>=1;c--){b.style.setProperty('--cols',c);if([...b.querySelectorAll('.cls')].every(e=>e.scrollWidth<=e.clientWidth+1))break}
   b.classList.add('scroll');   // 그래도 넘치면 그 안에서만 스크롤
 }
 addEventListener('resize',()=>{if($('.card'))fit()});
+// 시험지별: 레벨 → 시험지(과목+Day/Lesson) → 그 시험지를 쓰는 반들 · 반 수 = 뽑을 묶음 수
+function papersOf(list){
+  const L={};
+  list.forEach(x=>{const lv=lvOf(x.c),k=(x.ps||x.sub)+'|'+(x.jr?'Jr. Test':x.label);
+    const g=(L[lv]=L[lv]||{});(g[k]=g[k]||{sub:x.sub,ps:x.ps,label:x.label,jr:x.jr,items:[]}).items.push(x)});
+  return Object.keys(L).sort((a,b)=>lvRank(a)-lvRank(b)).map(lv=>({lv,tests:Object.values(L[lv]).sort((a,b)=>(a.ps||a.sub).localeCompare(b.ps||b.sub)||a.label.localeCompare(b.label,undefined,{numeric:true}))}));
+}
+function renderPapers(list,chk,d,wd,m,n){
+  const P=papersOf(list);
+  $('#board').innerHTML=P.map((g,i)=>{const f=LVF[g.lv[0]]||['',''],all=g.tests.flatMap(t=>t.items),k=all.filter(x=>chk.has(x.id)).length;
+    return `<div class="card ${f[1]}${k===all.length?' all':''}"><span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+      <div class="ch"><span class="num">${pad(i+1)}</span><h3>${f[0]} ${g.lv[1]}</h3><span class="cnt" title="시험지 ${g.tests.length}종류">${all.length}반</span></div>
+      <div class="rows">${g.tests.map(t=>{const ids=t.items.map(x=>x.id),c=ids.filter(id=>chk.has(id)).length;
+        return `<div class="tp${c===ids.length?' on':c?' part':''}" data-ids="${esc(ids.join(','))}" title="누르면 이 시험지 전체 뽑음 표시">
+          <span class="box">${c===ids.length?'✓':''}</span><span class="what"><span class="s ${t.sub}">${t.ps||t.sub}</span>${t.jr?'<span class="jr">Jr. Test</span>':t.label}</span><span class="n">${ids.length}반</span>`+
+          `<div class="chips">${t.items.sort((a,b)=>tmin(a.time)-tmin(b.time)).map(x=>`<span class="cp${chk.has(x.id)?' on':''}" data-id="${esc(x.id)}" title="${esc(x.t)} · ${x.time} · ${x.room}번"><b>${ZONE[x.z].name}${x.c}</b> ${esc(x.t)}</span>`).join('')}</div></div>`}).join('')}</div></div>`}).join('');
+  fit();
+  document.querySelectorAll('.tp').forEach(r=>r.onclick=()=>{const s=getChk(),ids=r.dataset.ids.split(','),allOn=ids.every(id=>s.has(id));ids.forEach(id=>allOn?s.delete(id):s.add(id));setChk(s);render()});
+  document.querySelectorAll('.cp').forEach(r=>r.onclick=e=>{e.stopPropagation();const s=getChk();s.has(r.dataset.id)?s.delete(r.dataset.id):s.add(r.dataset.id);setChk(s);render()});
+  // 인쇄 (흑백): 레벨별 시험지 목록
+  $('#print').innerHTML=`<h1>Review Test · ${WD[wd]}, ${MON[d.getMonth()]} ${d.getDate()}</h1>
+    <div class="sub0">${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${WK[wd]}) · 시험지 ${P.reduce((a,g)=>a+g.tests.length,0)}종류 · ${list.length}반${m?' · MWF '+Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(', '):''}${n?' · T/TH Day '+n:''}${NOTES[DS]?' · '+NOTES[DS][1]:''}</div>
+    <div class="cols">${P.map(g=>`<div class="t"><h2><span>${(LVF[g.lv[0]]||[''])[0]} ${g.lv[1]}</span><span>${g.tests.flatMap(t=>t.items).length}반</span></h2>${g.tests.map(t=>`<div class="r rp"><span class="sq"></span><b>${t.ps||t.sub} ${t.jr?'Jr. Test':t.label}</b><span>${t.items.map(x=>`${ZONE[x.z].name}${x.c} ${x.t}`).join(' · ')}</span><b>${t.items.length}반</b></div>`).join('')}</div>`).join('')}</div>`;
+}
+const L2=(n,w)=>`${n}${w}`;
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;try{localStorage.setItem('rt-view',VIEW)}catch(e){}render()});
 function go(step){let d=parse(DS);do{d.setDate(d.getDate()+step)}while(d.getDay()===0||d.getDay()===6);DS=ymd(d);render()}
 $('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);
 $('#todayBtn').onclick=()=>{DS=ymd(new Date());render()};
