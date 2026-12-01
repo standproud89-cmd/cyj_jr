@@ -219,6 +219,7 @@
   a.btn{ text-decoration:none; display:inline-flex; align-items:center; color:var(--blk); }
   .mlist{ flex:1; min-height:0; overflow:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:8px; align-content:start; }
   .mi{ text-align:left; border:1.5px solid var(--blk); border-left:8px solid var(--cc); border-radius:10px; background:#fff; padding:8px 10px; cursor:pointer; font:inherit; }
+  .mi div b.nt{ font-family:var(--en); color:var(--blk); background:var(--yel); border:1px solid var(--blk); border-radius:99px; padding:0 6px; font-size:11.5px; }
   .mi:hover{ background:#FFF6DB; } .mi b{ font-weight:800; } .mi span{ font-family:var(--en); color:var(--soft); font-weight:600; }
   .mi em{ float:right; font-style:normal; font-family:var(--en); font-weight:800; font-size:12px; } .mi div{ font-size:12.5px; color:var(--soft); font-weight:600; margin-top:3px; }
   .main{ grid-template-columns:minmax(0,1fr) 320px !important; }
@@ -628,17 +629,22 @@ const md=d=>{const x=parse(d);return `${x.getMonth()+1}/${x.getDate()}`};
 function schedLine(list){  // 요일+시간이 같은 날끼리 묶기: 월 (12/7, 1/11) 7:30, 수 (2/10) 7:40
   const g=[];list.forEach(x=>{const k=parse(x.date).getDay()+'|'+x.time;let o=g.find(y=>y.k===k);if(!o)g.push(o={k,wd:parse(x.date).getDay(),t:x.time,ds:[]});o.ds.push(md(x.date))});
   return g.map(o=>`${WK[o.wd]} (${o.ds.join(', ')}) ${o.t}`).join(', ')}
-const WHO={m:'어머님',d:'아버님'},CALL={s:'학생 폰',m:'어머님 폰',d:'아버님 폰'};
+const WHO={m:'어머님',d:'아버님'},CALL={s:'학생폰',m:'어머님폰',d:'아버님폰'};
 function prefOf(list){const a=list.find(x=>x.callTo||x.msgTo)||list[0]||{};
   return {msgTo:a.msgTo||(a.mph?'m':a.dph?'d':'m'),callTo:a.callTo||(a.mph?'m':a.phone?'s':a.dph?'d':'m')}}
+// 보내는 선생님: 한국인 달력 = 그 선생님 · 원어민 달력 = 학생을 넣은 한국인 선생님 → 그 날 담당 → 지금 보는 나
+function msgSender(list,tid){if(!isNat(tid))return tid;const a=list.find(x=>x.rid&&!isNat(x.rid));if(a)return a.rid;
+  const o=list.map(x=>dayOwner(tid,x.date)).find(Boolean);return o||(isNat(ME.id)?'':ME.id)}
 function msgText(list,tid,msgTo,callTo){
-  return `안녕하세요, ${WHO[msgTo]}!\n정이조 주니어 ${tn(tid)}입니다.\n이번 학기 Speaking Top 일정 안내드립니다.\n${schedLine(list)} ${CALL[callTo]}으로 진행될 예정입니다.\n당일에 한 번 더 연락 드리겠습니다^^`}
-function openMsg(key,tid){
+  const who=msgSender(list,tid);
+  return `안녕하세요, ${WHO[msgTo]}!\n정이조 주니어 ${tn(who)||'(선생님)'}입니다.\n`+(isNat(tid)?`이번 학기 원어민 ${tn(tid)} T랑 함께하는 Speaking Top 일정 안내드립니다.`:'이번 학기 Speaking Top 일정 안내드립니다.')+
+    `\n${schedLine(list)} ${CALL[callTo]}으로 진행될 예정입니다.\n당일에 한 번 더 연락 드리겠습니다^^`}
+function openMsg(key,tid,back){
   const list=msgSlots(key,tid),any=SLOTS.find(x=>x.tid===tid&&stuKey(x)===key);if(!any)return;
   const p=prefOf(list.length?list:[any]);let msgTo=p.msgTo,callTo=p.callTo;
   const num=w=>w==='m'?any.mph:w==='d'?any.dph:any.phone;
   const draw=()=>{
-    pop(`<div class="ph"><h4>${L('학부모 안내 문자','Parent text')} · ${esc(any.ko||any.en)} ${any.ko&&any.en?`<span style="font-weight:600;color:var(--soft)">${esc(any.en)}</span>`:''}<small>${esc(any.cls)} · ${T(tn(tid))} · ${L('오늘 이후 확정된 일정만 들어가요','only confirmed upcoming dates are included')}</small></h4><button class="x" aria-label="close">✕</button></div>
+    pop(`<div class="ph"><h4>${L('학부모 안내 문자','Parent text')} · ${esc(any.ko||any.en)} ${any.ko&&any.en?`<span style="font-weight:600;color:var(--soft)">${esc(any.en)}</span>`:''}<small>${esc(any.cls)} · ${isNat(tid)?L(`원어민 ${tn(tid)} SPK TOP`,`Native SPK TOP with ${tn(tid)}`):L('한국인 SPK TOP','Korean SPK TOP')} · ${L('오늘 이후 확정된 일정만 들어가요','only confirmed upcoming dates are included')}</small></h4><button class="x" aria-label="close">✕</button></div>
       <div class="fg">
         <label>${L('받는 분','Send to')}<div class="seg ms" id="mTo">${['m','d'].map(k=>`<button class="${msgTo===k?'on':''}" data-mto="${k}">${L(WHO[k],k==='m'?'Mom':'Dad')}${num(k)?'':' ·  '+L('번호 없음','no number')}</button>`).join('')}</div></label>
         <label>${L('통화할 번호','Call on')}<div class="seg ms" id="mCall">${['s','m','d'].map(k=>`<button class="${callTo===k?'on':''}" data-mcall="${k}">${L(CALL[k],{s:'Student',m:'Mom',d:'Dad'}[k])}</button>`).join('')}</div></label>
@@ -646,8 +652,8 @@ function openMsg(key,tid){
       ${list.length?`<textarea id="mTx" class="mtx">${esc(msgText(list,tid,msgTo,callTo))}</textarea>`:`<div class="scv empty" style="padding:14px">${L('오늘 이후 남은 확정 일정이 없어요','No confirmed upcoming dates left')}</div>`}
       <div class="mto"><span>${L('보낼 번호','Number')}: <b>${esc(num(msgTo)||L('없음 · 학생 정보 고치기에서 넣어주세요','none · add it in Edit student'))}</b></span>
         ${num(msgTo)?`<button class="btn sm ghost" id="mNum">${L('번호 복사','Copy number')}</button>${list.length?`<a class="btn sm ghost" id="mSms" href="sms:${esc(num(msgTo).replace(/[^0-9]/g,''))}?body=${encodeURIComponent(msgText(list,tid,msgTo,callTo))}">${L('문자 앱 열기 (폰)','Open SMS app (phone)')}</a>`:''}`:''}</div>
-      <div class="pf"><span class="err" id="mErr"></span><button class="btn ghost" id="mX">${L('닫기','Close')}</button>${list.length?`<button class="btn" id="mCp">${L('문자 복사','Copy text')}</button>`:''}</div>`);
-    $('#mX').onclick=closePop;
+      <div class="pf"><span class="err" id="mErr"></span>${back?`<button class="btn ghost" id="mBk">${L('← 목록','← List')}</button>`:''}<button class="btn ghost" id="mX">${L('닫기','Close')}</button>${list.length?`<button class="btn" id="mCp">${L('문자 복사','Copy text')}</button>`:''}</div>`);
+    $('#mX').onclick=closePop;if($('#mBk'))$('#mBk').onclick=back;
     const save=async()=>{const ids=SLOTS.filter(x=>x.tid===tid&&stuKey(x)===key).map(x=>x.id);ids.forEach(id=>{const o=SLOTS.find(x=>x.id===id);o.msgTo=msgTo;o.callTo=callTo});
       try{await post({action:'msgpref',ids,msgTo,callTo})}catch(e){$('#mErr').textContent=e.message}};
     document.querySelectorAll('[data-mto]').forEach(b=>b.onclick=()=>{msgTo=b.dataset.mto;draw();save()});
@@ -658,16 +664,25 @@ function openMsg(key,tid){
   };
   draw();
 }
-function openMsgList(){   // 이 달력의 학생별 안내 문자 모아 보기
-  const tid=SEL,groups={};SLOTS.filter(x=>x.tid===tid&&(x.st==='ok'||x.st==='miss')&&x.date>=todayStr()).forEach(x=>(groups[stuKey(x)]=groups[stuKey(x)]||[]).push(x));
-  const keys=Object.keys(groups).sort((a,b)=>{const fa=groups[a].map(x=>x.date+x.time).sort()[0],fb=groups[b].map(x=>x.date+x.time).sort()[0];return fa.localeCompare(fb)});
-  pop(`<div class="ph"><h4>${L('학부모 안내 문자','Parent texts')}<small>${T(tn(tid))} · ${L(`학생 ${keys.length}명 · 오늘 이후 확정된 일정 기준 · 누르면 문자 보기`,`${keys.length} students · confirmed upcoming dates · click to open`)}</small></h4><button class="x" aria-label="close">✕</button></div>
+let MSGTAB=null;
+function openMsgList(tab){   // 학생별 안내 문자 모아 보기 — 한국인 SPK TOP / 원어민 SPK TOP 따로
+  const kid=isNat(SEL)?(isNat(ME.id)?'':ME.id):SEL;            // 기준 한국인 선생님 (원어민 페이지면 나)
+  tab=tab||(isNat(SEL)?'nat':'kor');MSGTAB=tab;
+  const up=x=>(x.st==='ok'||x.st==='miss')&&x.date>=todayStr();
+  const pick=tab==='kor'?SLOTS.filter(x=>up(x)&&x.tid===kid)
+    :SLOTS.filter(x=>up(x)&&isNat(x.tid)&&(kid?(x.rid===kid||dayOwner(x.tid,x.date)===kid):x.tid===SEL));
+  const groups={};pick.forEach(x=>{const k=x.tid+'#'+stuKey(x);(groups[k]=groups[k]||[]).push(x)});
+  const keys=Object.keys(groups).sort((a,b)=>{const f=k=>groups[k].map(x=>x.date+x.time).sort()[0];return f(a).localeCompare(f(b))});
+  const nK=SLOTS.filter(x=>up(x)&&x.tid===kid).length, canKor=!!kid;
+  pop(`<div class="ph"><h4>${L('학부모 안내 문자','Parent texts')}<small>${kid?T(tn(kid)):T(tn(SEL))} · ${L(`학생 ${keys.length}명 · 오늘 이후 확정된 일정 기준 · 누르면 문자 보기`,`${keys.length} students · confirmed upcoming dates · click to open`)}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <div class="seg ms" style="align-self:flex-start">${canKor?`<button class="${tab==='kor'?'on':''}" data-mtab="kor">${L('한국인 SPK TOP','Korean SPK TOP')}</button>`:''}<button class="${tab==='nat'?'on':''}" data-mtab="nat">${L('원어민 SPK TOP','Native SPK TOP')}</button></div>
     <div class="mlist">${keys.length?keys.map(k=>{const g=groups[k].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),s=g[0],p=prefOf(g);
-      return `<button class="mi" data-mk="${esc(k)}" style="--cc:${clsColor(s.cls)}"><b>${esc(s.ko||s.en)}</b> <span>${esc(s.en&&s.ko?s.en:'')}</span><em>${esc(s.cls)}</em><div>${esc(schedLine(g))} · ${L(CALL[p.callTo],{s:'Student',m:'Mom',d:'Dad'}[p.callTo]+' phone')}</div></button>`}).join('')
-      :`<div class="scv empty" style="padding:14px">${L('오늘 이후 확정된 일정이 없어요','No confirmed upcoming bookings')}</div>`}</div>
+      return `<button class="mi" data-mk="${esc(k)}" style="--cc:${clsColor(s.cls)}"><b>${esc(s.ko||s.en)}</b> <span>${esc(s.en&&s.ko?s.en:'')}</span><em>${esc(s.cls)}</em><div>${isNat(s.tid)?`<b class="nt">${tn(s.tid)}</b> `:''}${esc(schedLine(g))} · ${L(CALL[p.callTo],{s:'Student',m:'Mom',d:'Dad'}[p.callTo]+' phone')}</div></button>`}).join('')
+      :`<div class="scv empty" style="padding:14px">${tab==='kor'?L('내 달력에 오늘 이후 확정된 일정이 없어요','No confirmed upcoming bookings on your calendar'):L('원어민 달력에 내가 넣었거나 내 날인 확정 일정이 없어요','No confirmed upcoming bookings on native calendars for you')}</div>`}</div>
     <div class="pf"><button class="btn ghost" id="mlX">${L('닫기','Close')}</button></div>`,true);
   $('#mlX').onclick=closePop;
-  document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>openMsg(b.dataset.mk,tid));
+  document.querySelectorAll('[data-mtab]').forEach(b=>b.onclick=()=>openMsgList(b.dataset.mtab));
+  document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{const [t,...r]=b.dataset.mk.split('#');openMsg(r.join('#'),t,()=>openMsgList(MSGTAB))});
 }
 /* ===== 휴가 ===== */
 function openVac(){

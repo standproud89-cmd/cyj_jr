@@ -157,7 +157,7 @@ module.exports = async (req, res) => {
         if (!isDate(o.date) || !isTime(o.time) || o.tid !== tid) return;
         if (onVac(o.date)) { skipped.push(o.date + ' ' + o.time + ' (휴가)'); return; }
         if (taken(o.tid, o.date, o.time) || out.some((x) => x[3] === o.date && x[4] === o.time)) { skipped.push(o.date + ' ' + o.time); return; }
-        out.push(fromSlot({ ...o, id: series + '-' + i, st: direct ? 'ok' : 'req', rid: direct ? '' : me, rname: direct ? '' : meName, series, note: '', appr: direct ? '' : (appr || '') }));
+        out.push(fromSlot({ ...o, id: series + '-' + i, st: direct ? 'ok' : 'req', rid: me, rname: meName,   /* 넣은(신청한) 선생님 — 원어민 SPK TOP 안내 문자 보내는 분 */ series, note: '', appr: direct ? '' : (appr || '') }));
       });
       await append(token, SLOTS, out);
       return res.status(200).json({ ok: true, added: out.length, skipped, pending: !direct, slots: out.map(toSlot) });
