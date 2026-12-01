@@ -253,9 +253,15 @@ const lvFromCls=c=>{const m=String(c).toUpperCase().match(/\)\s*([ING])\s*([1-4]
 async function readApi(r){const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
   if(!j)throw new Error(r.status===404?'서버 파일(api/spktop.js)이 아직 배포되지 않았어요':`서버 오류 (${r.status})`);
   if(!r.ok)throw new Error(j.error||`서버 오류 (${r.status})`);return j}
+// 시트에서 온 날짜·시간 모양 맞추기 (07:50 → 7:50, 2026. 12. 1 → 2026-12-01)
+const nDate=v=>{const t=String(v??'').trim(),m=t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:t};
+const nTime=v=>{const t=String(v??'').trim(),m=t.match(/(\d{1,2}):(\d{2})/);return m?`${+m[1]}:${m[2]}`:t};
+const nSlot=x=>({...x,date:nDate(x.date),time:nTime(x.time)});
+let JUST=[];   // 방금 넣은 일정 (목록이 늦게 와도 바로 보이게)
 async function load(){
-  try{const j=await readApi(await fetch('/api/spktop',{cache:'no-store'}));
-    SLOTS=j.slots||[];SCRIPTS={};(j.scripts||[]).forEach(s=>SCRIPTS[s.key]=s)}
+  try{const j=await readApi(await fetch('/api/spktop?t='+Date.now(),{cache:'no-store'}));
+    SLOTS=(j.slots||[]).map(nSlot);
+    const miss=JUST.filter(a=>!SLOTS.some(x=>x.id===a.id));if(miss.length){SLOTS.push(...miss);toast(`방금 넣은 ${miss.length}개가 시트 목록에 아직 안 보여요 · 잠시 뒤 새로고침해 주세요`,1)}JUST=[];SCRIPTS={};(j.scripts||[]).forEach(s=>SCRIPTS[s.key]=s)}
   catch(e){toast('불러오지 못했어요: '+e.message,1)}
 }
 async function post(body){
@@ -357,6 +363,7 @@ function openAdd(date,time,edit){
       if(edit){await post({action:'update',id:s.id,fields:f});toast('고쳤어요')}
       else{const ps=($('#fRep')&&$('#fRep').checked?plan(date,time,appr):[{date,time}]).filter(p=>!p.skip);
         const j=await post({action:'add',items:ps.map(p=>({...f,tid:SEL,tname:NAME[SEL],date:p.date,time:p.time})),appr});
+        JUST=(j.slots||[]).map(nSlot);
         if(!j.added)throw new Error(j.skipped&&j.skipped.length?'그 시간에 이미 다른 학생이 있어요 · 새로고침해 보세요':'넣지 못했어요 · 날짜·시간을 다시 골라주세요');
         toast(j.pending?`신청했어요 · ${NAME[who]} 선생님 승인 기다리는 중`:`${j.added}개 넣었어요${j.skipped.length?` · ${j.skipped.length}개는 이미 차 있어 빠짐`:''}`)}
       closePop();await load();render();

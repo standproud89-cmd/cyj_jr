@@ -65,7 +65,21 @@ async function append(token, tab, rows) {
 }
 const s = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
 const now = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
-const toSlot = (r) => ({ id: r[0], tid: r[1] || '', tname: r[2] || '', date: r[3] || '', time: r[4] || '', cls: r[5] || '', ko: r[6] || '', en: r[7] || '',
+function normDate(v) {
+  const t = String(v == null ? '' : v).trim();
+  let m = t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  if (/^\d{5}(\.\d+)?$/.test(t)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+t) * 864e5); return d.toISOString().slice(0, 10); }
+  return t;
+}
+function normTime(v) {
+  const t = String(v == null ? '' : v).trim();
+  const m = t.match(/(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{2})/i);
+  if (m) { let h = +m[2]; if (/오후|PM/i.test(m[1] || '') && h < 12) h += 12; return `${h}:${m[3]}`; }
+  if (/^0?\.\d+$/.test(t)) { const mins = Math.round(+t * 1440); return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`; }
+  return t;
+}
+const toSlot = (r) => ({ id: r[0], tid: r[1] || '', tname: r[2] || '', date: normDate(r[3]), time: normTime(r[4]), cls: r[5] || '', ko: r[6] || '', en: r[7] || '',
   phone: r[8] || '', memo: r[9] || '', st: r[10] || 'ok', rid: r[11] || '', rname: r[12] || '', series: r[13] || '', note: r[14] || '', at: r[15] || '', lv: r[16] || '', appr: r[17] || '' });
 const fromSlot = (o) => [o.id, o.tid, o.tname, o.date, o.time, o.cls, o.ko, o.en, o.phone, o.memo, o.st, o.rid, o.rname, o.series, o.note, now(), o.lv, o.appr || ''];
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d), isTime = (t) => /^\d{1,2}:\d{2}$/.test(t);
@@ -82,6 +96,7 @@ function canEdit(me, role, tid) {
 
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -100,7 +115,7 @@ module.exports = async (req, res) => {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const me = s(b.me, 30), role = s(b.role, 20), meName = s(b.meName, 30);
     const rows = await read(token, SLOTS);
-    const taken = (tid, date, time, skipId) => rows.some((r) => r[0] && r[0] !== skipId && r[1] === tid && r[3] === date && r[4] === time);
+    const taken = (tid, date, time, skipId) => rows.some((r) => r[0] && r[0] !== skipId && r[1] === tid && normDate(r[3]) === date && normTime(r[4]) === normTime(time));
 
     if (b.action === 'add') {   // 여러 달 한꺼번에 (같은 묶음ID) — 본인/권한 있는 페이지는 바로, 아니면 '신청'
       const list = (Array.isArray(b.items) ? b.items : []).slice(0, 6).map(clean);
@@ -117,7 +132,7 @@ module.exports = async (req, res) => {
         out.push(fromSlot({ ...o, id: series + '-' + i, st: direct ? 'ok' : 'req', rid: direct ? '' : me, rname: direct ? '' : meName, series, note: '', appr: direct ? '' : (appr || '') }));
       });
       await append(token, SLOTS, out);
-      return res.status(200).json({ ok: true, added: out.length, skipped, pending: !direct });
+      return res.status(200).json({ ok: true, added: out.length, skipped, pending: !direct, slots: out.map(toSlot) });
     }
     const idx = rows.findIndex((r) => r[0] === s(b.id, 40));
     if (['update', 'delete', 'decide', 'note'].includes(b.action) && idx < 0) return res.status(404).json({ error: '없는 일정이에요 (다른 선생님이 지웠을 수 있어요)' });
@@ -134,7 +149,7 @@ module.exports = async (req, res) => {
     if (b.action === 'delete') {   // scope: one(이 날만) / after(이 날부터 같은 묶음 모두)
       const own = canEdit(me, role, cur.tid) || (cur.st === 'req' && cur.rid === me);
       if (!own) return res.status(403).json({ error: '이 일정은 지울 수 없어요' });
-      const targets = b.scope === 'after' && cur.series ? rows.map((r, i) => [r, i]).filter(([r]) => r[0] && r[13] === cur.series && r[3] >= cur.date).map(([, i]) => i) : [idx];
+      const targets = b.scope === 'after' && cur.series ? rows.map((r, i) => [r, i]).filter(([r]) => r[0] && r[13] === cur.series && normDate(r[3]) >= cur.date).map(([, i]) => i) : [idx];
       for (const i of targets.sort((a, z) => z - a)) await clearRow(token, SLOTS, i);
       return res.status(200).json({ ok: true, removed: targets.length });
     }
