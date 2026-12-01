@@ -4,7 +4,7 @@ const crypto = require('crypto');
 //  SpkScripts : A키(레벨|월) B레벨 C월 D스크립트 E수정ID F수정시각
 //  SpkRoster  : A명단ID B올린선생님ID C스피킹탑담당 D반명 E학생(한글) F학생(영어) G학생폰 H엄마폰 I아빠폰 J레벨 K올린시각
 //  SpkBlocks  : A휴가ID B선생님ID C시작일 D끝일 E메모 F올린ID G올린시각
-//  (SpkSlots S명단ID T엄마폰 U아빠폰 · 상태 K = ok/req/done(완료)/miss(미완료))
+//  (SpkSlots S명단ID T엄마폰 U아빠폰 V통화번호(s/m/d) W문자받는분(m/d) · 상태 K = ok/req/done(완료)/miss(미완료))
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
 const SLOTS = 'SpkSlots', SCRIPTS = 'SpkScripts', ROSTER = 'SpkRoster', BLOCKS = 'SpkBlocks';
 const SCRIPT_EDITORS = ['cyjdj00', 'cyjdj02', 'cyjdj05'];          // Tina · Ryan · Hazel
@@ -39,17 +39,17 @@ async function call(url, token, opt = {}) {
   return data;
 }
 const HEAD = {
-  [SLOTS]: ['일정ID', '선생님ID', '선생님', '날짜', '시간', '반명', '학생(한글)', '학생(영어)', '전화번호', '특이사항', '상태', '신청ID', '신청자', '묶음ID', '노트', '수정시각', '레벨', '승인할선생님ID', '명단ID', '엄마폰', '아빠폰'],
+  [SLOTS]: ['일정ID', '선생님ID', '선생님', '날짜', '시간', '반명', '학생(한글)', '학생(영어)', '전화번호', '특이사항', '상태', '신청ID', '신청자', '묶음ID', '노트', '수정시각', '레벨', '승인할선생님ID', '명단ID', '엄마폰', '아빠폰', '통화번호', '문자받는분'],
   [ROSTER]: ['명단ID', '올린선생님ID', '스피킹탑담당', '반명', '학생(한글)', '학생(영어)', '학생폰', '엄마폰', '아빠폰', '레벨', '올린시각'],
   [BLOCKS]: ['휴가ID', '선생님ID', '시작일', '끝일', '메모', '올린ID', '올린시각'],
   [SCRIPTS]: ['키', '레벨', '월', '스크립트', '수정ID', '수정시각'],
 };
-const COLS = { [SLOTS]: 'U', [SCRIPTS]: 'F', [ROSTER]: 'K', [BLOCKS]: 'G' };
+const COLS = { [SLOTS]: 'W', [SCRIPTS]: 'F', [ROSTER]: 'K', [BLOCKS]: 'G' };
 async function ensureTabs(token) {
   const meta = await call(`${base()}?fields=sheets.properties.title`, token);
   const have = new Set((meta.sheets || []).map((x) => x.properties.title));
   for (const t of [SLOTS, SCRIPTS, ROSTER, BLOCKS]) {
-    if (have.has(t)) { if (t === SLOTS) await call(`${base()}/values/${encodeURIComponent(`${t}!A1:U1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) }); continue; }
+    if (have.has(t)) { if (t === SLOTS) await call(`${base()}/values/${encodeURIComponent(`${t}!A1:W1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) }); continue; }
     await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: t } } }] }) });
     await call(`${base()}/values/${encodeURIComponent(`${t}!A1:${COLS[t]}1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) });
   }
@@ -95,13 +95,13 @@ function normTime(v) {
   return t;
 }
 const toSlot = (r) => ({ id: r[0], tid: r[1] || '', tname: r[2] || '', date: normDate(r[3]), time: normTime(r[4]), cls: r[5] || '', ko: r[6] || '', en: r[7] || '',
-  phone: r[8] || '', memo: r[9] || '', st: r[10] || 'ok', rid: r[11] || '', rname: r[12] || '', series: r[13] || '', note: r[14] || '', at: r[15] || '', lv: r[16] || '', appr: r[17] || '', ros: r[18] || '', mph: r[19] || '', dph: r[20] || '' });
-const fromSlot = (o) => [o.id, o.tid, o.tname, o.date, o.time, o.cls, o.ko, o.en, o.phone, o.memo, o.st, o.rid, o.rname, o.series, o.note, now(), o.lv, o.appr || '', o.ros || '', o.mph || '', o.dph || ''];
+  phone: r[8] || '', memo: r[9] || '', st: r[10] || 'ok', rid: r[11] || '', rname: r[12] || '', series: r[13] || '', note: r[14] || '', at: r[15] || '', lv: r[16] || '', appr: r[17] || '', ros: r[18] || '', mph: r[19] || '', dph: r[20] || '', callTo: r[21] || '', msgTo: r[22] || '' });
+const fromSlot = (o) => [o.id, o.tid, o.tname, o.date, o.time, o.cls, o.ko, o.en, o.phone, o.memo, o.st, o.rid, o.rname, o.series, o.note, now(), o.lv, o.appr || '', o.ros || '', o.mph || '', o.dph || '', o.callTo || '', o.msgTo || ''];
 const toRos = (r) => ({ id: r[0], owner: r[1] || '', spk: r[2] || '', cls: r[3] || '', ko: r[4] || '', en: r[5] || '', sph: r[6] || '', mph: r[7] || '', dph: r[8] || '', lv: r[9] || '' });
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d), isTime = (t) => /^\d{1,2}:\d{2}$/.test(t);
 function clean(b) {
   return { tid: s(b.tid, 30), tname: s(b.tname, 30), date: s(b.date, 10), time: s(b.time, 5), cls: s(b.cls, 30), ko: s(b.ko, 30), en: s(b.en, 40),
-    phone: s(b.phone, 30), memo: s(b.memo, 300), lv: s(b.lv, 4), ros: s(b.ros, 40), mph: s(b.mph, 30), dph: s(b.dph, 30) };
+    phone: s(b.phone, 30), memo: s(b.memo, 300), lv: s(b.lv, 4), ros: s(b.ros, 40), mph: s(b.mph, 30), dph: s(b.dph, 30), callTo: ['s', 'm', 'd'].includes(b.callTo) ? b.callTo : '', msgTo: ['m', 'd'].includes(b.msgTo) ? b.msgTo : '' };
 }
 // 권한: 본인 · (원어민 페이지는 한국인 선생님 모두) · 원장님 계정
 function canEdit(me, role, tid) {
@@ -197,6 +197,17 @@ module.exports = async (req, res) => {
       const o = { ...cur, note: s(b.note, 20000) };
       await putRow(token, SLOTS, idx, fromSlot(o));
       return res.status(200).json({ ok: true });
+    }
+    if (b.action === 'msgpref') {   // 안내 문자: 통화할 번호 · 받는 분 (그 학생 일정들에 같이 저장)
+      const ids = new Set((Array.isArray(b.ids) ? b.ids : []).slice(0, 20).map((x) => s(x, 40)));
+      const callTo = ['s', 'm', 'd'].includes(b.callTo) ? b.callTo : '', msgTo = ['m', 'd'].includes(b.msgTo) ? b.msgTo : '';
+      let n = 0;
+      for (let i = 0; i < rows.length; i++) {
+        if (!rows[i][0] || !ids.has(rows[i][0])) continue;
+        const o = toSlot(rows[i]); if (!canEdit(me, role, o.tid)) continue;
+        await putRow(token, SLOTS, i, fromSlot({ ...o, callTo, msgTo })); n++;
+      }
+      return res.status(200).json({ ok: true, saved: n });
     }
     if (b.action === 'status') {   // 완료(done) · 미완료(miss) · 되돌리기(ok)
       if (idx < 0) return res.status(404).json({ error: '없는 일정이에요' });

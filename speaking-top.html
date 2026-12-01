@@ -213,6 +213,14 @@
   .tbl th{ position:sticky; top:0; background:var(--blk); color:#fff; font-weight:700; }
   .vl{ background:#fff; border:1.5px solid var(--blk); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
   .vr{ display:flex; align-items:center; gap:8px; font-family:var(--en); font-weight:700; font-size:13.5px; } .vr span{ flex:1; }
+  .seg.ms{ margin-left:0; display:flex; } .seg.ms button{ flex:1; padding:.5em .6em; font-size:13px; }
+  .mtx{ min-height:150px !important; flex:0 0 auto !important; font-size:14.5px !important; line-height:1.65 !important; }
+  .mto{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13.5px; } .mto span{ margin-right:auto; } .mto b{ font-family:var(--en); }
+  a.btn{ text-decoration:none; display:inline-flex; align-items:center; color:var(--blk); }
+  .mlist{ flex:1; min-height:0; overflow:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:8px; align-content:start; }
+  .mi{ text-align:left; border:1.5px solid var(--blk); border-left:8px solid var(--cc); border-radius:10px; background:#fff; padding:8px 10px; cursor:pointer; font:inherit; }
+  .mi:hover{ background:#FFF6DB; } .mi b{ font-weight:800; } .mi span{ font-family:var(--en); color:var(--soft); font-weight:600; }
+  .mi em{ float:right; font-style:normal; font-family:var(--en); font-weight:800; font-size:12px; } .mi div{ font-size:12.5px; color:var(--soft); font-weight:600; margin-top:3px; }
   .main{ grid-template-columns:minmax(0,1fr) 320px !important; }
   @media (max-width:1100px){ .main{ grid-template-columns:1fr; } .side{ display:none; } }
 </style>
@@ -232,6 +240,7 @@
       <h2 id="ttl">-</h2>
       <span class="mode" id="mode"></span>
       <button class="pill" id="vacBtn" hidden></button>
+      <button class="pill" id="msgBtn" hidden></button>
       <div class="seg" id="months"></div>
     </div>
     <div class="cal" id="cal"></div>
@@ -359,6 +368,7 @@ function render(){
       :(ME.role==='director'?L('원어민 선생님 페이지 · 어느 날이든 넣기 가능','Native teacher page · you can add on any day'):L('원어민 선생님 페이지 · 내 날은 바로 · 다른 선생님 날은 신청','Native teacher page · your days: add · other days: request')))
     :rq?L('빈칸을 누르면 신청 → 선생님이 승인','Click an empty slot to request → the teacher approves'):L('보기만 가능','View only');
   const vb=$('#vacBtn');vb.hidden=!(SEL===ME.id||ME.role==='director');vb.textContent=L('휴가로 막기','Block vacation');
+  const mb=$('#msgBtn');mb.hidden=!canEdit(SEL);mb.textContent=L('안내 문자','Parent texts');
   // 달력: 월~금, 주 단위
   const first=new Date(Y,M-1,1),last=new Date(Y,M,0);
   const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
@@ -580,6 +590,7 @@ function openInfo(id){
     <div class="pf"><span class="err" id="iErr"></span>
       ${ed||mine?`<button class="btn red" id="iDel">${L('지우기','Delete')}</button>`:''}
       ${ed?`<button class="btn ghost" id="iEd">${L('고치기','Edit')}</button>`:''}
+      ${ed&&s.st!=='req'?`<button class="btn ghost" id="iMsg">${L('안내 문자','Parent text')}</button>`:''}
       ${ed||mine?`<button class="btn yel" id="iNote">${L('노트 열기','Open note')}</button>`:''}
       ${s.st==='req'&&(apprOf(s)===ME.id||ME.role==='director')?`<button class="btn red" id="iNo">${L('거절','Decline')}</button><button class="btn" id="iOk">${L('승인','Approve')}</button>`:''}</div>`);
   bindCopy();
@@ -590,6 +601,7 @@ function openInfo(id){
   if($('#sDone'))$('#sDone').onclick=()=>setSt('done');if($('#sMiss'))$('#sMiss').onclick=()=>setSt('miss');if($('#sUndo'))$('#sUndo').onclick=()=>setSt('ok');
   if($('#iEd'))$('#iEd').onclick=()=>openAdd(s.date,s.time,s);
   if($('#iNote'))$('#iNote').onclick=()=>openNote(s.id);
+  if($('#iMsg'))$('#iMsg').onclick=()=>openMsg(stuKey(s),s.tid);
   if($('#iDel'))$('#iDel').onclick=()=>{
     const more=SLOTS.filter(x=>x.series&&x.series===s.series&&x.date>s.date).length;
     $('.pf').innerHTML=`<span class="err">${L('지울까요?','Delete?')}</span><button class="btn ghost" id="dNo">${L('아니요','No')}</button><button class="btn red" id="dOne">${L('이 날만','This day only')}</button>${more?`<button class="btn red" id="dAll">${L(`이 날부터 다음 달까지 (${more+1}개)`,`This day and later (${more+1})`)}</button>`:''}`;
@@ -604,6 +616,58 @@ async function moveTo(id,date,time){
   const old={date:s.date,time:s.time,st:s.st};s.date=date;s.time=time;if(s.st==='miss')s.st='ok';render();
   try{await post({action:'update',id,fields:{date,time}});toast(L(`${fmtD(date)} ${time}로 옮겼어요`,`Moved to ${fmtD(date)} ${time}`))}
   catch(e){Object.assign(s,old);render();toast(e.message,1)}
+}
+/* ===== 학부모 안내 문자 =====
+   같은 선생님 달력의 같은 학생(명단ID, 없으면 반+이름) 일정 중 오늘 이후·확정된 것만 모아서 만듦.
+   일정을 옮기면 바뀐 날짜로 다시 만들어지고, 지난 날짜는 저절로 빠져요. */
+const stuKey=s=>s.ros||[s.cls,s.ko,s.en].map(x=>String(x||'').trim().toUpperCase()).join('|');
+const todayStr=()=>ymd(new Date());
+function msgSlots(key,tid){return SLOTS.filter(x=>x.tid===tid&&stuKey(x)===key&&(x.st==='ok'||x.st==='miss')&&x.date>=todayStr()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))}
+const WK='일월화수목금토';
+const md=d=>{const x=parse(d);return `${x.getMonth()+1}/${x.getDate()}`};
+function schedLine(list){  // 요일+시간이 같은 날끼리 묶기: 월 (12/7, 1/11) 7:30, 수 (2/10) 7:40
+  const g=[];list.forEach(x=>{const k=parse(x.date).getDay()+'|'+x.time;let o=g.find(y=>y.k===k);if(!o)g.push(o={k,wd:parse(x.date).getDay(),t:x.time,ds:[]});o.ds.push(md(x.date))});
+  return g.map(o=>`${WK[o.wd]} (${o.ds.join(', ')}) ${o.t}`).join(', ')}
+const WHO={m:'어머님',d:'아버님'},CALL={s:'학생 폰',m:'어머님 폰',d:'아버님 폰'};
+function prefOf(list){const a=list.find(x=>x.callTo||x.msgTo)||list[0]||{};
+  return {msgTo:a.msgTo||(a.mph?'m':a.dph?'d':'m'),callTo:a.callTo||(a.mph?'m':a.phone?'s':a.dph?'d':'m')}}
+function msgText(list,tid,msgTo,callTo){
+  return `안녕하세요, ${WHO[msgTo]}!\n정이조 주니어 ${tn(tid)}입니다.\n이번 학기 Speaking Top 일정 안내드립니다.\n${schedLine(list)} ${CALL[callTo]}으로 진행될 예정입니다.\n당일에 한 번 더 연락 드리겠습니다^^`}
+function openMsg(key,tid){
+  const list=msgSlots(key,tid),any=SLOTS.find(x=>x.tid===tid&&stuKey(x)===key);if(!any)return;
+  const p=prefOf(list.length?list:[any]);let msgTo=p.msgTo,callTo=p.callTo;
+  const num=w=>w==='m'?any.mph:w==='d'?any.dph:any.phone;
+  const draw=()=>{
+    pop(`<div class="ph"><h4>${L('학부모 안내 문자','Parent text')} · ${esc(any.ko||any.en)} ${any.ko&&any.en?`<span style="font-weight:600;color:var(--soft)">${esc(any.en)}</span>`:''}<small>${esc(any.cls)} · ${T(tn(tid))} · ${L('오늘 이후 확정된 일정만 들어가요','only confirmed upcoming dates are included')}</small></h4><button class="x" aria-label="close">✕</button></div>
+      <div class="fg">
+        <label>${L('받는 분','Send to')}<div class="seg ms" id="mTo">${['m','d'].map(k=>`<button class="${msgTo===k?'on':''}" data-mto="${k}">${L(WHO[k],k==='m'?'Mom':'Dad')}${num(k)?'':' ·  '+L('번호 없음','no number')}</button>`).join('')}</div></label>
+        <label>${L('통화할 번호','Call on')}<div class="seg ms" id="mCall">${['s','m','d'].map(k=>`<button class="${callTo===k?'on':''}" data-mcall="${k}">${L(CALL[k],{s:'Student',m:'Mom',d:'Dad'}[k])}</button>`).join('')}</div></label>
+      </div>
+      ${list.length?`<textarea id="mTx" class="mtx">${esc(msgText(list,tid,msgTo,callTo))}</textarea>`:`<div class="scv empty" style="padding:14px">${L('오늘 이후 남은 확정 일정이 없어요','No confirmed upcoming dates left')}</div>`}
+      <div class="mto"><span>${L('보낼 번호','Number')}: <b>${esc(num(msgTo)||L('없음 · 학생 정보 고치기에서 넣어주세요','none · add it in Edit student'))}</b></span>
+        ${num(msgTo)?`<button class="btn sm ghost" id="mNum">${L('번호 복사','Copy number')}</button>${list.length?`<a class="btn sm ghost" id="mSms" href="sms:${esc(num(msgTo).replace(/[^0-9]/g,''))}?body=${encodeURIComponent(msgText(list,tid,msgTo,callTo))}">${L('문자 앱 열기 (폰)','Open SMS app (phone)')}</a>`:''}`:''}</div>
+      <div class="pf"><span class="err" id="mErr"></span><button class="btn ghost" id="mX">${L('닫기','Close')}</button>${list.length?`<button class="btn" id="mCp">${L('문자 복사','Copy text')}</button>`:''}</div>`);
+    $('#mX').onclick=closePop;
+    const save=async()=>{const ids=SLOTS.filter(x=>x.tid===tid&&stuKey(x)===key).map(x=>x.id);ids.forEach(id=>{const o=SLOTS.find(x=>x.id===id);o.msgTo=msgTo;o.callTo=callTo});
+      try{await post({action:'msgpref',ids,msgTo,callTo})}catch(e){$('#mErr').textContent=e.message}};
+    document.querySelectorAll('[data-mto]').forEach(b=>b.onclick=()=>{msgTo=b.dataset.mto;draw();save()});
+    document.querySelectorAll('[data-mcall]').forEach(b=>b.onclick=()=>{callTo=b.dataset.mcall;draw();save()});
+    const cp=(t,ok)=>navigator.clipboard.writeText(t).then(()=>toast(ok)).catch(()=>{const ta=$('#mTx');if(ta){ta.select();toast(L('복사가 안 돼요 · 선택된 글을 Ctrl+C 해주세요','Copy blocked · press Ctrl+C on the selected text'),1)}});
+    if($('#mCp'))$('#mCp').onclick=()=>cp($('#mTx').value,L('문자를 복사했어요','Text copied'));
+    if($('#mNum'))$('#mNum').onclick=()=>cp(num(msgTo),L('번호를 복사했어요','Number copied'));
+  };
+  draw();
+}
+function openMsgList(){   // 이 달력의 학생별 안내 문자 모아 보기
+  const tid=SEL,groups={};SLOTS.filter(x=>x.tid===tid&&(x.st==='ok'||x.st==='miss')&&x.date>=todayStr()).forEach(x=>(groups[stuKey(x)]=groups[stuKey(x)]||[]).push(x));
+  const keys=Object.keys(groups).sort((a,b)=>{const fa=groups[a].map(x=>x.date+x.time).sort()[0],fb=groups[b].map(x=>x.date+x.time).sort()[0];return fa.localeCompare(fb)});
+  pop(`<div class="ph"><h4>${L('학부모 안내 문자','Parent texts')}<small>${T(tn(tid))} · ${L(`학생 ${keys.length}명 · 오늘 이후 확정된 일정 기준 · 누르면 문자 보기`,`${keys.length} students · confirmed upcoming dates · click to open`)}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <div class="mlist">${keys.length?keys.map(k=>{const g=groups[k].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),s=g[0],p=prefOf(g);
+      return `<button class="mi" data-mk="${esc(k)}" style="--cc:${clsColor(s.cls)}"><b>${esc(s.ko||s.en)}</b> <span>${esc(s.en&&s.ko?s.en:'')}</span><em>${esc(s.cls)}</em><div>${esc(schedLine(g))} · ${L(CALL[p.callTo],{s:'Student',m:'Mom',d:'Dad'}[p.callTo]+' phone')}</div></button>`}).join('')
+      :`<div class="scv empty" style="padding:14px">${L('오늘 이후 확정된 일정이 없어요','No confirmed upcoming bookings')}</div>`}</div>
+    <div class="pf"><button class="btn ghost" id="mlX">${L('닫기','Close')}</button></div>`,true);
+  $('#mlX').onclick=closePop;
+  document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>openMsg(b.dataset.mk,tid));
 }
 /* ===== 휴가 ===== */
 function openVac(){
@@ -690,6 +754,7 @@ function showRequests(){
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
 $('#scBtn').onclick=()=>openScripts();
 $('#vacBtn').onclick=openVac;
+$('#msgBtn').onclick=()=>openMsgList();
 staticText();renderCounsel();
 (async()=>{render();await load();render();showRequests()})();
 </script>
