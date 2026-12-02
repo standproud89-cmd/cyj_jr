@@ -360,8 +360,8 @@ function render(){
   }
   document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));
   if(VIEW==='p'){renderPapers(list,chk,d,wd,m,n);return}
-  // 선생님마다: 같은 레벨·과목·Day는 한 줄로 묶고 (반이 2개면 ×2), 레벨 → 번호 → 과목 → Day 순
-  const by={};list.forEach(x=>{const g=(by[x.t]=by[x.t]||{}),k=lvOf(x.c)+'|'+(x.ps||x.sub)+'|'+(x.jr?'Jr. Test':x.label);(g[k]=g[k]||{...x,ids:[],q:0}).ids.push(x.id);g[k].q+=qty(x)});
+  // 선생님마다: 반마다 따로 한 줄 (같은 레벨이 여러 반이어도 분리), 레벨 → 번호 → 과목 → Day → 수업 시간 순
+  const by={};list.forEach(x=>{const g=(by[x.t]=by[x.t]||{}),k=x.id;(g[k]=g[k]||{...x,ids:[],q:0}).ids.push(x.id);g[k].q+=qty(x)});
   const names=Object.keys(by).sort((a,b)=>(ORDER.indexOf(a)+99*(ORDER.indexOf(a)<0))-(ORDER.indexOf(b)+99*(ORDER.indexOf(b)<0)));
   names.forEach(t=>by[t]=Object.values(by[t]).sort(cmpTest));
   const isOn=x=>x.ids.every(id=>chk.has(id));
@@ -395,7 +395,8 @@ addEventListener('resize',()=>{if($('.card'))fit()});
 // 시험지별: 레벨 → 시험지(과목+Day/Lesson) → 그 시험지를 쓰는 반들 · 반 수 = 뽑을 묶음 수
 // 정렬 기준 (두 화면 같음): 레벨명 → 번호 → 과목 → Day
 function cmpTest(a,b){return lvRank(lvOf(a.c||a.items[0].c))-lvRank(lvOf(b.c||b.items[0].c))||(a.ps||a.sub).localeCompare(b.ps||b.sub)||
-  (a.jr?'Jr. Test':a.label).localeCompare(b.jr?'Jr. Test':b.label,undefined,{numeric:true})}
+  (a.jr?'Jr. Test':a.label).localeCompare(b.jr?'Jr. Test':b.label,undefined,{numeric:true})||
+  (a.z&&b.z?Object.keys(ZONE).indexOf(a.z)-Object.keys(ZONE).indexOf(b.z)||a.c.localeCompare(b.c):0)}
 function papersOf(list){
   const L={};
   list.forEach(x=>{const lv=lvOf(x.c),k=(x.ps||x.sub)+'|'+(x.jr?'Jr. Test':x.label);
