@@ -2,10 +2,12 @@ const crypto = require('crypto');
 // 핸드북 문제은행 API — 선생님이 올린 핸드북 사진에서 읽은 글자(단어·문장·지문)만 저장해요. 사진 자체는 저장하지 않아요.
 // 구글시트 탭 HandbookBank (없으면 자동으로 만들어요)
 //  A키(교재|과목|레벨|Day|영역) B교재 C과목 D레벨 E Day F영역 G데이터(JSON) H만든ID I만든이름 J만든시각
-// 한 번 만든 영역은 덮어쓸 수 없어요(다른 선생님이 다시 올리지 못하게). 지우기는 원장님 계정만.
+// 한 번 만든 영역은 다른 선생님이 새로 올릴 수 없어요. 고치기·사진 다시 올리기는 만든 선생님 · Tina · Ryan · Hazel · 원장님만 (K고친이름 L고친시각).
+// 지우기는 원장님 계정만.
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
 const TAB = 'HandbookBank';
 const DIRECTORS = ['cyjdj00', 'cyjm214'];
+const EDITORS = ['cyjdj00', 'cyjdj02', 'cyjdj05'];   // 누가 만든 영역이든 고칠 수 있는 계정 (Tina · Ryan · Hazel)
 
 function b64u(input) {
   return Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -43,7 +45,7 @@ async function ensureTab(token) {
   await call(`${base()}/values/${encodeURIComponent(`${TAB}!A1:J1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD] }) });
 }
 async function rows(token) {
-  const d = await call(`${base()}/values/${encodeURIComponent(`${TAB}!A2:J`)}`, token);
+  const d = await call(`${base()}/values/${encodeURIComponent(`${TAB}!A2:L`)}`, token);
   return d.values || [];
 }
 const s = (v, n = 60) => String(v == null ? '' : v).slice(0, n);
@@ -75,7 +77,7 @@ module.exports = async (req, res) => {
       }
       // 목록: 교재·과목·레벨로 거른 "만들어진 영역" 표시만 (내용 없이)
       const pre = [q.book, q.subj, q.lv].filter(Boolean).join('|');
-      const made = all.filter((x) => x[0] && (!pre || x[0].startsWith(pre + '|'))).map((x) => ({ key: x[0], by: x[8] || '', at: x[9] || '' }));
+      const made = all.filter((x) => x[0] && (!pre || x[0].startsWith(pre + '|'))).map((x) => ({ key: x[0], byId: x[7] || '', by: x[8] || '', at: x[9] || '', ed: x[10] || '', edAt: x[11] || '' }));
       return res.status(200).json({ made });
     }
     if (req.method === 'POST') {
@@ -91,6 +93,19 @@ module.exports = async (req, res) => {
         const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
         await call(`${base()}/values/${encodeURIComponent(`${TAB}!A:J`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, token, {
           method: 'POST', body: JSON.stringify({ values: [[k.key, k.book, k.subj, k.lv, k.day, k.area, json, s(b.byId, 30), s(b.by, 30), now]] }) });
+        return res.status(200).json({ ok: true, at: now });
+      }
+      if (b.action === 'update') {   // 고치기 · 사진 다시 올리기 — 같은 줄에 덮어씀 (만든 사람 정보는 그대로)
+        if (idx < 0) return res.status(404).json({ error: '아직 만들지 않은 영역이에요' });
+        const me = s(b.byId, 30);
+        if (!(me && (me === all[idx][7] || EDITORS.includes(me) || DIRECTORS.includes(me)))) return res.status(403).json({ error: `${all[idx][8] || '만든'} 선생님만 고칠 수 있어요` });
+        const json = JSON.stringify(b.data == null ? {} : b.data);
+        if (json.length > 45000) return res.status(400).json({ error: '내용이 너무 길어요' });
+        const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+        const r = all[idx];
+        await call(`${base()}/values/${encodeURIComponent(`${TAB}!K1:L1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [['고친이름', '고친시각']] }) });
+        await call(`${base()}/values/${encodeURIComponent(`${TAB}!A${idx + 2}:L${idx + 2}`)}?valueInputOption=RAW`, token, {
+          method: 'PUT', body: JSON.stringify({ values: [[k.key, k.book, k.subj, k.lv, k.day, k.area, json, r[7] || '', r[8] || '', r[9] || '', s(b.by, 30), now]] }) });
         return res.status(200).json({ ok: true, at: now });
       }
       if (b.action === 'delete') {   // 잘못 만든 영역 지우기 — 원장님 계정만

@@ -89,6 +89,7 @@
   .btn{ display:inline-flex; align-items:center; gap:8px; border:2px solid var(--blk); background:var(--blk); color:#fff; border-radius:12px; padding:.7em 1.3em;
     font-weight:700; font-size:max(13px,calc(var(--u)*1.1)); cursor:pointer; box-shadow:3px 3px 0 rgba(26,23,23,.35); }
   .btn.ghost{ background:#fff; color:var(--blk); }
+  .fix{ display:flex; gap:6px; flex-wrap:wrap; justify-content:center; } .btn.sm{ padding:.45em .9em; font-size:.85em; border-radius:10px; cursor:pointer; }
   .btn .bi{ width:1.2em; height:1.2em; }
   .stepper{ display:inline-flex; align-items:center; border:2px solid var(--blk); border-radius:12px; overflow:hidden; background:#fff; }
   .stepper button{ border:0; background:#fff; width:2.4em; height:2.4em; font-size:max(16px,calc(var(--u)*1.4)); font-weight:800; cursor:pointer; }
@@ -199,6 +200,8 @@
 const ME={id:sessionStorage.getItem('staff_id')||'',name:sessionStorage.getItem('staff_name')||'',role:sessionStorage.getItem('staff_role')||''};
 document.getElementById('whoName').textContent=ME.name||'-';
 const IS_DIR=ME.role==='director';
+const EDITORS=['cyjdj00','cyjdj02','cyjdj05'];   // 누가 만든 영역이든 고칠 수 있는 계정 (api/handbank.js와 같은 목록)
+const canFix=m=>!!m&&(m.byId===ME.id||EDITORS.includes(ME.id)||IS_DIR);
 const ICON={"vocab": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">  <path d=\"M3 16v-6a2 2 0 1 1 4 0v6\"/><path d=\"M3 13h4\"/><path d=\"M10 8v6a2 2 0 1 0 4 0v-1a2 2 0 1 0 -4 0v1\"/><path d=\"M20.732 12a2 2 0 0 0 -3.732 1v1a2 2 0 0 0 3.726 1.01\"/></svg>", "order": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">  <path d=\"M18 4l3 3l-3 3\"/><path d=\"M18 20l3 -3l-3 -3\"/><path d=\"M3 7h3a5 5 0 0 1 5 5a5 5 0 0 0 5 5h5\"/><path d=\"M21 7h-5a4.978 4.978 0 0 0 -3 1m-4 8a4.984 4.984 0 0 1 -3 1h-3\"/></svg>", "comp": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">  <path d=\"M8 9h8\"/><path d=\"M8 13h6\"/><path d=\"M14 18h-1l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4.5\"/><path d=\"M19 22v.01\"/><path d=\"M19 19a2.003 2.003 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483\"/></svg>", "drill": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">  <path d=\"M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3\"/><path d=\"M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3\"/></svg>", "write": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">  <path d=\"M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\"/><path d=\"M13.5 6.5l4 4\"/></svg>", "upload": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">  <path d=\"M15 8h.01\"/><path d=\"M12.5 21h-6.5a3 3 0 0 1 -3 -3v-12a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v6.5\"/><path d=\"M3 16l5 -5c.928 -.893 2.072 -.893 3 0l4 4\"/><path d=\"M14 14l1 -1c.67 -.644 1.45 -.824 2.182 -.54\"/><path d=\"M16 19h6\"/><path d=\"M19 16v6\"/></svg>", "lock": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">  <path d=\"M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6\"/><path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0\"/><path d=\"M8 11v-4a4 4 0 1 1 8 0v4\"/></svg>", "print": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">  <path d=\"M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2\"/><path d=\"M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4\"/><path d=\"M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4\"/></svg>"};
 
 /* ===== 고정 구성 ===== */
@@ -269,11 +272,12 @@ function renderDay(){
     const m=MADE[keyOf(d,a.k)], p=pages[a.k]||1, ready=READY[a.k];
     let body;
     if(m){
-      body=`<div class="meta">${esc(m.by||'')} 선생님 · ${esc((m.at||'').slice(0,10))}</div><div class="act">`+
+      body=`<div class="meta">${esc(m.by||'')} 선생님 · ${esc((m.at||'').slice(0,10))}${m.ed?` · 고침 ${esc(m.ed)} ${esc((m.edAt||'').slice(5,10))}`:''}</div><div class="act">`+
         (a.k==='write'
           ?`<div class="note">영어 지문을 보고 한글 해석을 써 오는 1장</div>`
           :`<div class="stepper"><button data-pm="${a.k}" ${p<=MINP?'disabled':''}>−</button><b>${p} page${p>1?'s':''}</b><button data-pp="${a.k}" ${p>=MAXP?'disabled':''}>+</button></div>`)+
-        `<button class="btn" data-print="${a.k}"><span class="bi">${ICON.print}</span>${a.k==='write'?'문제지 보기':'문제지 + 답지 보기'}</button></div>`;
+        `<button class="btn" data-print="${a.k}"><span class="bi">${ICON.print}</span>${a.k==='write'?'문제지 보기':'문제지 + 답지 보기'}</button>`+
+        (canFix(m)&&ready?`<div class="fix"><button class="btn ghost sm" data-fix="${a.k}">내용 고치기</button><label class="btn ghost sm">사진 다시 올리기<input type="file" accept="image/*" hidden data-refile="${a.k}"></label></div>`:'')+`</div>`;
     }else if(ready){
       body=`<div class="act"><label class="drop" data-drop="${a.k}"><span class="bi" style="display:inline-block;width:22px;height:22px;vertical-align:-6px">${ICON.upload}</span> ${a.k==='write'?'Reading 지문':'단어 표(Day 첫 페이지)'} 사진 올리기
           <input type="file" accept="image/*" hidden data-file="${a.k}"></label>
@@ -286,10 +290,13 @@ function renderDay(){
       <div class="ic">${ICON[a.k]}</div>
       <div><div class="en">${a.en}</div><div class="ko">${a.ko}</div></div>
       <div class="st ${m?'ok':''}">${m?'만들어짐':ready?'아직 없음':'준비 중'}</div>${body}</div>`}).join('')}</div>
-  <div class="note">한 번 만든 영역은 잠겨서 다른 선생님이 다시 올릴 수 없어요. 저장하면 모든 선생님이 같이 써요.</div>`;
+  <div class="note">저장하면 모든 선생님이 같이 써요. 만든 영역은 만든 선생님(또는 Tina·Ryan·Hazel)만 내용을 고치거나 사진을 다시 올릴 수 있어요.</div>`;
   document.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{pages[b.dataset.pm]=Math.max(MINP,(pages[b.dataset.pm]||1)-1);renderDay()});
   document.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{pages[b.dataset.pp]=Math.min(MAXP,(pages[b.dataset.pp]||1)+1);renderDay()});
   document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>openPrint(b.dataset.print));
+  document.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>openFix(b.dataset.fix));
+  document.querySelectorAll('[data-refile]').forEach(inp=>inp.onchange=()=>{const f=inp.files[0];inp.value='';if(!f)return;
+    MK={area:inp.dataset.refile,rows:[],sent:[],title:'',imgs:[],edit:true};startMake(MK.area,f)});
   document.querySelectorAll('[data-file]').forEach(inp=>inp.onchange=()=>{if(inp.files[0])startMake(inp.dataset.file,inp.files[0]);inp.value=''});
   document.querySelectorAll('[data-drop]').forEach(z=>{
     z.ondragover=e=>{e.preventDefault();z.classList.add('over')}; z.ondragleave=()=>z.classList.remove('over');
@@ -452,8 +459,9 @@ async function readTable(){
 }
 const clean=s=>s.replace(/[|]/g,'I').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim();
 function fixEn(s){ // 예문/영영 뜻: 앞뒤 찌꺼기 기호 정리
-  s=clean(s).replace(/^[^A-Za-z"']+/,'').replace(/([a-z])- ([a-z])/g,'$1$2');
-  const tk=s.split(' ');while(tk.length&&!/[a-z]/.test(tk[tk.length-1])&&!/^[A-Z][.!?]?$/.test(tk[tk.length-1]))tk.pop();
+  s=clean(s).replace(/^[^A-Za-z0-9"'$]+/,'').replace(/([a-z])- ([a-z])/g,'$1$2');
+  // 끝에 붙은 찌꺼기 기호만 지움 (OK." · TV. · 1854. 처럼 글자·숫자·문장부호로 끝나는 건 남김)
+  const tk=s.split(' ');while(tk.length){const l=tk[tk.length-1];if(/[a-z0-9]/.test(l)||/^[A-Z][.!?]?$/.test(l)||/[A-Za-z][.!?]+["'”’)]*$/.test(l))break;tk.pop()}
   return tk.join(' ').replace(/\binfo\b/g,'into').replace(/\bfo\b/g,'to').replace(/\bfhe\b/g,'the');
 }
 function fixWord(s,usage){ // 단어: 영어 글자만, 앞뒤 한두 글자 찌꺼기 제거
@@ -508,6 +516,15 @@ function showConfirmVocab(){
     await saveArea({title:MK.title,words:rows.map(r=>({w:r.w,k:r.k,u:r.u}))});
   };
 }
+/* --- 이미 만든 영역 고치기: 저장된 내용을 확인 화면에 그대로 불러옴 --- */
+async function openFix(area){
+  modal(`<div class="mk-head"><b>저장된 내용을 불러오는 중…</b></div>`);
+  try{const r=await fetch('/api/handbank?key='+encodeURIComponent(keyOf(DAY,area)));const j=await r.json();if(!r.ok)throw new Error(j.error||'불러오지 못했어요');
+    const d=j.data||{};
+    MK={area,edit:true,title:d.title||'',imgs:[],rows:(d.words||[]).map(x=>({w:x.w||'',k:x.k||'',u:x.u||'',img:''})),sent:(d.sent||[]).map(x=>({e:x.e||''}))};
+    area==='write'?showConfirmPassage():showConfirmVocab();
+  }catch(e){closeMk();toast(e.message)}
+}
 function pickAgain(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{if(i.files[0])startMake(MK.area,i.files[0])};i.click()}
 
 /* --- 지문 읽기 (NS) --- */
@@ -525,7 +542,18 @@ async function readPassage(){
   MK.sent=(MK.sent||[]).concat(add);
   showConfirmPassage();
 }
-function splitSent(t){return (t.match(/[^.!?]+[.!?]+["'”’]?|[^.!?]+$/g)||[]).map(s=>s.trim()).filter(s=>/[a-z]/i.test(s))}
+// 문장 나누기: 줄이 바뀌어도 이어 붙인 뒤 . ! ? 에서 나눔 — 단, 이런 경우는 나누지 않음
+//  · 다음 글자가 소문자 ("Where are you?" she asked.) · Mr. Dr. a.m. U.S. 같은 줄임말 · J. K. 같은 이니셜 · 1.50 같은 숫자
+const ABBR=/(?:^|[\s"'(])(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|Prof|Mt|Ft|vs|etc|No|Vol|e\.g|i\.e|a\.m|p\.m|U\.S|U\.K|[A-Z])$/;
+function splitSent(t){
+  const out=[],re=/[.!?]+["'”’)\]]*(?=\s)/g;let st=0,m;
+  while((m=re.exec(t))){const end=m.index+m[0].length,next=t.slice(end).trimStart()[0]||'';
+    if(/[a-z,;:]/.test(next))continue;                                   // 문장이 안 끝남 (대사 뒤 she said 등)
+    if(m[0][0]==='.'&&m[0].length===1&&ABBR.test(t.slice(st,m.index)))continue;   // 줄임말·이니셜
+    out.push(t.slice(st,end).trim());st=end}
+  out.push(t.slice(st).trim());
+  return out.filter(s=>/[a-z]{2}/i.test(s));
+}
 function showConfirmPassage(){
   modal(`<div class="mk-head"><b>지문 문장을 확인해 주세요</b><span>사진과 비교해서 틀린 곳만 고치면 돼요 · 지문이 더 있으면 "다음 쪽 사진 추가"</span></div>
     <div class="cf-top"><label>제목(선택) <input id="cfT" value="${esc(MK.title||'')}" placeholder="예: Kodak and Photography"></label>
@@ -551,11 +579,12 @@ function showConfirmPassage(){
 async function saveArea(data){
   const btn=$('#cfSave');btn.disabled=true;btn.textContent='저장 중…';
   try{
-    const r=await fetch('/api/handbank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',book:st.book,subj:st.subj,lv:st.lv,day:DAY,area:MK.area,data,byId:ME.id,by:ME.name})});
+    const r=await fetch('/api/handbank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:MK.edit?'update':'save',book:st.book,subj:st.subj,lv:st.lv,day:DAY,area:MK.area,data,byId:ME.id,by:ME.name})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||'저장하지 못했어요');
-    MADE[keyOf(DAY,MK.area)]={key:keyOf(DAY,MK.area),by:ME.name,at:j.at||''};
-    closeMk();toast('저장했어요 · 이제 모든 선생님이 쓸 수 있어요');renderDay();
+    const k=keyOf(DAY,MK.area),old=MADE[k],wasEdit=MK.edit;
+    MADE[k]=wasEdit&&old?{...old,ed:ME.name,edAt:j.at||''}:{key:k,byId:ME.id,by:ME.name,at:j.at||''};
+    closeMk();toast(wasEdit?'고친 내용을 저장했어요':'저장했어요 · 이제 모든 선생님이 쓸 수 있어요');renderDay();
   }catch(e){btn.disabled=false;btn.textContent='저장하기';$('#cfErr').textContent=e.message;if(/이미/.test(e.message)){await loadMade();}}
 }
 
