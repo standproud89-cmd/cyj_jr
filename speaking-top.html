@@ -87,6 +87,21 @@
   .st.req{ background:#fff; border-style:dashed; }
   .st.drag{ opacity:.4; }
   .st[draggable="true"]{ cursor:grab; }
+  /* 학생 끌어 넣기: 놓을 칸을 확실하게 */
+  body.placing .st *{ pointer-events:none; }
+  body.placing .sl .e.over{ border:3px solid var(--blu); background:#BFDDF7; position:relative; z-index:2; box-shadow:0 0 0 3px rgba(0,118,207,.25); }
+  .sl .e.over::after, .st.swap::after, .st.nope::after{ content:attr(data-lab); display:block; padding:0 6px; font-size:min(12px,calc(var(--rh,19px) - 6px)); font-weight:800; line-height:calc(var(--rh,19px) - 5px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--blu); }
+  .st.swap, .st.nope{ position:relative; z-index:2; font-size:0; display:flex; align-items:center; padding:0; } .st.swap > *, .st.nope > *{ display:none; }
+  .st.swap{ border:2.5px solid var(--red); background:#FFE3DA; box-shadow:0 0 0 3px rgba(250,54,0,.22); } .st.swap::after{ color:var(--red); }
+  .st.nope{ border:2.5px dashed var(--soft); background:#eee; cursor:not-allowed; } .st.nope::after{ color:var(--soft); }
+  .sl:has(.over) .t, .sl:has(.swap) .t{ color:var(--blk); font-weight:800; }
+  #dropTip{ position:fixed; z-index:50; pointer-events:none; background:var(--blk); color:#fff; border-radius:10px; padding:6px 12px; font-size:14px; font-weight:800; white-space:nowrap; box-shadow:3px 3px 0 rgba(0,0,0,.25); }
+  #dropTip small{ display:block; font-size:11.5px; font-weight:600; opacity:.85; }
+  #dropTip.swap{ background:var(--red); } #dropTip.nope{ background:#777; }
+  .st.land{ animation:land 1.4s ease-out; position:relative; z-index:2; }
+  @keyframes land{ 0%{ transform:scale(1.15); background:#7CD992; box-shadow:0 0 0 5px rgba(46,170,80,.45); } 60%{ background:#B9EBC5; } 100%{ transform:scale(1); } }
+  .ri.back{ border-color:var(--red) !important; background:#FFE3DA; animation:land 1.4s ease-out; }
+  .ri .bk{ font-style:normal; margin-left:6px; font-size:11px; font-weight:800; color:#fff; background:var(--red); border-radius:99px; padding:0 7px; font-family:inherit; }
 
   /* 오른쪽 */
   .side{ min-height:0; display:flex; flex-direction:column; gap:12px; overflow:auto; padding:0 4px 6px 0; }
@@ -344,6 +359,7 @@ async function readApi(r){const t=await r.text();let j=null;try{j=JSON.parse(t)}
 const nDate=v=>{const t=String(v??'').trim();let m=t.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=t.match(/^(\d{1,2})\D+(\d{1,2})\D+(\d{4})/);return m?`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`:t};
 const nTime=v=>{const t=String(v??'').trim(),m=t.match(/(\d{1,2}):(\d{2})/);return m?`${+m[1]}:${m[2]}`:t};
 const nSlot=x=>({...x,date:nDate(x.date),time:nTime(x.time)});
+let LAND=new Set(), BACK=new Set();   // LAND: 방금 들어간 칸 (반짝) · BACK: 바꾸기로 목록에 돌아온 학생
 let JUST=[];   // 방금 넣은 일정 (목록이 늦게 와도 바로 보이게)
 async function load(){
   try{const j=await readApi(await fetch('/api/spktop?t='+Date.now(),{cache:'no-store'}));
@@ -407,20 +423,29 @@ function render(){
   // 빈칸: 누르면 넣기 · 학생 끌어 놓기 · 일정 옮기기
   document.querySelectorAll('.can [data-e]').forEach(e=>{const [d,t]=e.dataset.e.split('|');e.onclick=()=>openAdd(d,t);
     const okMove=ed&&dayOk(SEL,d);
-    e.ondragover=v=>{if(DRAGR||(DRAG&&okMove)){v.preventDefault();e.classList.add('over')}};
-    e.ondragleave=()=>e.classList.remove('over');
-    e.ondrop=v=>{v.preventDefault();e.classList.remove('over');if(DRAGR)placeRoster(DRAGR,d,t);else if(DRAG&&okMove)moveTo(DRAG,d,t)}});
+    e.ondragover=v=>{if(DRAGR||(DRAG&&okMove)){v.preventDefault();e.classList.add('over');
+      if(DRAGR){const r=ROSTER.find(x=>x.id===DRAGR);e.dataset.lab=`${rName(r)} → ${L('여기에 넣기','drop here')}`;showTip(v,`${fmtD(d)} ${t}`,L(`${rName(r)} 넣기`,`Add ${rName(r)}`),'')}else e.dataset.lab=''}};
+    e.ondragleave=()=>{e.classList.remove('over');hideTip()};
+    e.ondrop=v=>{v.preventDefault();e.classList.remove('over');hideTip();if(DRAGR)placeRoster(DRAGR,d,t);else if(DRAG&&okMove)moveTo(DRAG,d,t)}});
   if(DAY_ADMIN.includes(ME.id)&&isNat(SEL))document.querySelectorAll('.day[data-d]').forEach(e=>{const d=e.dataset.d;if(HOLIDAYS[d])return;
     e.addEventListener('dragover',v=>{if(DRAGT!=null){v.preventDefault();e.classList.add('tover')}});
     e.addEventListener('dragleave',v=>{if(!e.contains(v.relatedTarget))e.classList.remove('tover')});
     e.addEventListener('drop',v=>{if(DRAGT==null)return;v.preventDefault();v.stopPropagation();e.classList.remove('tover');setDay(SEL,d,DRAGT)})});
   document.querySelectorAll('[data-s]').forEach(e=>{e.onclick=()=>openInfo(e.dataset.s);
-    e.ondragstart=v=>{DRAG=e.dataset.s;e.classList.add('drag');v.dataTransfer.effectAllowed='move';v.dataTransfer.setData('text/plain','s')};e.ondragend=()=>{DRAG=null;e.classList.remove('drag')}});
+    e.ondragstart=v=>{DRAG=e.dataset.s;e.classList.add('drag');v.dataTransfer.effectAllowed='move';v.dataTransfer.setData('text/plain','s')};e.ondragend=()=>{DRAG=null;e.classList.remove('drag')};
+    // 학생이 있는 칸에 명단 학생을 놓으면 → 확인 후 바꾸기 (원래 학생은 목록으로)
+    e.ondragover=v=>{if(!DRAGR)return;v.preventDefault();const s=SLOTS.find(x=>x.id===e.dataset.s);if(!s)return;const r=ROSTER.find(x=>x.id===DRAGR),why=swapWhy(s);
+      e.classList.toggle('swap',!why);e.classList.toggle('nope',!!why);
+      e.dataset.lab=why||`${rName(r)} ${L('넣기','in')} · ${sName(s)} ${L('목록으로','back to list')}`;
+      showTip(v,`${fmtD(s.date)} ${s.time}`,why||L(`${sName(s)} 빼고 ${rName(r)} 넣기`,`Swap ${sName(s)} → ${rName(r)}`),why?'nope':'swap')};
+    e.ondragleave=v=>{if(e.contains(v.relatedTarget))return;e.classList.remove('swap','nope');hideTip()};
+    e.ondrop=v=>{if(!DRAGR)return;v.preventDefault();e.classList.remove('swap','nope');hideTip();const s=SLOTS.find(x=>x.id===e.dataset.s);if(!s)return;const why=swapWhy(s);if(why)return toast(why,1);askSwap(DRAGR,s)}});
+  if(LAND.size){LAND.forEach(id=>{const x=document.querySelector(`.st[data-s="${CSS.escape(id)}"]`);if(x)x.classList.add('land')});LAND=new Set()}
   renderSide();
 }
 function fitRows(){ // 한 화면에 달력이 다 들어가게 칸 높이를 맞춤 (14~20px)
   const cal=$('#cal'),wks=cal.querySelectorAll('.wk').length||5,avail=cal.clientHeight-(cal.querySelector('.dow')||{offsetHeight:30}).offsetHeight-4;
-  const rh=Math.max(14,Math.min(20,Math.floor(((avail/wks)-26)/7)-2));cal.style.setProperty('--rh',rh+'px');
+  const rh=Math.max(24,Math.min(30,Math.floor(((avail/wks)-26)/7)-2));cal.style.setProperty('--rh',rh+'px');   // 칸이 얇아 헷갈려서 24~30px (넘치면 달력 안에서 스크롤)
 }
 addEventListener('resize',()=>fitRows());
 function renderCounsel(){
@@ -474,9 +499,9 @@ function renderStu(){
 function renderStuList(){
   const all=myRoster(),q=RQ.trim().toLowerCase();
   const f=all.filter(r=>(!RSPK||r.spk===RSPK)&&(!q||(r.ko+' '+r.en+' '+r.cls).toLowerCase().includes(q)));
-  const wait=f.filter(r=>!placedOf(r).length),done=f.filter(r=>placedOf(r).length);
-  const item=(r,pl)=>`<div class="ri${pl?' placed':''}" style="--cc:${clsColor(r.cls)}" data-r="${esc(r.id)}" draggable="true" title="${L('끌어서 달력 빈칸에 놓기','Drag onto an empty slot')}">
-      <div class="rn"><b>${esc(LANG==='en'?(r.en||r.ko):(r.ko||r.en))}</b> <span>${esc(LANG==='en'?(r.en?r.ko:''):(r.ko?r.en:''))}</span></div>
+  const wait=f.filter(r=>!placedOf(r).length||BACK.has(r.id)).sort((a,b)=>BACK.has(b.id)-BACK.has(a.id)),done=f.filter(r=>placedOf(r).length&&!BACK.has(r.id));
+  const item=(r,pl)=>`<div class="ri${pl?' placed':''}${BACK.has(r.id)?' back':''}" style="--cc:${clsColor(r.cls)}" data-r="${esc(r.id)}" draggable="true" title="${L('끌어서 달력 빈칸에 놓기','Drag onto an empty slot')}">
+      <div class="rn"><b>${esc(LANG==='en'?(r.en||r.ko):(r.ko||r.en))}</b> <span>${esc(LANG==='en'?(r.en?r.ko:''):(r.ko?r.en:''))}</span>${BACK.has(r.id)?`<em class="bk">${L('돌아옴','Returned')}</em>`:''}</div>
       <div class="rm">${esc(r.cls)}${r.spk?` · <em>${esc(r.spk)}</em>`:''}${pl?` · ✓ ${tn(pl.tid)} ${fmtD(pl.date)} ${pl.time}`:''}</div></div>`;
   $('#stuList').innerHTML=!all.length?`<div class="sempty">${L('엑셀로 학생 명단을 올리면 여기에 쌓여요.<br>학생을 끌어서 왼쪽 달력 빈칸에 놓으면 들어가요 (다음 달도 자동).<br><br>순서: 스피킹탑 담당 · 반명 · 학생 이름(한글 영어) · 학생 폰 · 엄마 폰 · 아빠 폰<br>템플릿을 받아서 채워 주세요.','Upload your student list (Excel) and it stays here.<br>Drag a student onto an empty slot on the calendar to book them (next months too).<br><br>Columns: SPK TOP teacher · Class · Student name (Korean English) · Student phone · Mom phone · Dad phone<br>Download the template and fill it in.')}</div>`
     :`<div class="rcnt">${L(`배치 전 ${wait.length}명`,`${wait.length} to place`)} · <button class="lnk" id="tgP">${SHOWPLACED?L('배치됨 숨기기','Hide placed'):L(`배치됨 ${done.length}명 보기`,`Show placed (${done.length})`)}</button></div>`+
@@ -485,7 +510,7 @@ function renderStuList(){
   if($('#tgP'))$('#tgP').onclick=()=>{SHOWPLACED=!SHOWPLACED;renderStuList()};
   document.querySelectorAll('[data-r]').forEach(e=>{
     e.ondragstart=v=>{DRAGR=e.dataset.r;e.classList.add('drag');v.dataTransfer.effectAllowed='copy';v.dataTransfer.setData('text/plain','r');document.body.classList.add('placing')};
-    e.ondragend=()=>{DRAGR=null;e.classList.remove('drag');document.body.classList.remove('placing')};
+    e.ondragend=()=>{DRAGR=null;e.classList.remove('drag');document.body.classList.remove('placing');hideTip()};
     e.onclick=()=>openRoster(e.dataset.r)});
 }
 function renderLegend(){
@@ -550,29 +575,55 @@ function openRoster(rid){
   $('#rDel').onclick=async()=>{try{await post({action:'roster_del',id:r.id});closePop();await load();render();toast(L('명단에서 뺐어요','Removed from the list'))}catch(e){$('#rErr').textContent=e.message}};
 }
 // 명단 학생을 달력 칸에 놓기 → 다음 달도 같은 주·요일·시간 (휴일·휴가·찬 칸은 한 주 앞/뒤)
-async function placeRoster(rid,date,time){
+async function placeRoster(rid,date,time,old){   // old: 학생이 있던 칸에 넣을 때 그 원래 일정 (이 날부터 같은 묶음 모두 빠지고 목록으로)
   const r=ROSTER.find(x=>x.id===rid);if(!r)return;
   const md=dayMode(SEL,date);if(md==='no')return toast(L('이 날은 넣을 수 없어요','You cannot book this day'),1);
   const appr=md==='req'&&isNat(SEL)?dayOwner(SEL,date):'',who=appr||SEL;
-  const ps=plan(date,time,appr).filter(p=>!p.skip);
-  try{const j=await post({action:'add',appr,items:ps.map(p=>({cls:r.cls,ko:r.ko,en:r.en,phone:r.sph,mph:r.mph,dph:r.dph,lv:r.lv||lvFromCls(r.cls),ros:r.id,tid:SEL,tname:tn(SEL),date:p.date,time:p.time}))});
-    JUST=(j.slots||[]).map(nSlot);
+  const skip=old?oldGroup(old).map(x=>x.id):[];
+  const ps=plan(date,time,appr,skip).filter(p=>!p.skip);
+  try{const j=await post({action:old?'replace':'add',oldId:old?old.id:'',appr,items:ps.map(p=>({cls:r.cls,ko:r.ko,en:r.en,phone:r.sph,mph:r.mph,dph:r.dph,lv:r.lv||lvFromCls(r.cls),ros:r.id,tid:SEL,tname:tn(SEL),date:p.date,time:p.time}))});
+    JUST=(j.slots||[]).map(nSlot);LAND=new Set(JUST.map(x=>x.id));
+    if(old&&old.ros&&old.ros!==r.id)BACK.add(old.ros);BACK.delete(r.id);
     if(!j.added)throw new Error(L('그 시간에 이미 다른 학생이 있어요','That slot is already taken'));
-    toast(j.pending?L(`${r.ko||r.en} 신청했어요 · ${tn(who)} 선생님 승인 기다리는 중`,`Requested ${r.en||r.ko} · waiting for ${tn(who)}`):L(`${r.ko||r.en} → ${fmtD(date)} ${time} 외 ${j.added-1}개`,`${r.en||r.ko} → ${fmtD(date)} ${time} (+${j.added-1} more)`));
+    const back=old?L(`${sName(old)} → 목록으로 · `,`${sName(old)} → back to list · `):'';
+    toast(back+(j.pending?L(`${r.ko||r.en} 신청했어요 · ${tn(who)} 선생님 승인 기다리는 중`,`Requested ${r.en||r.ko} · waiting for ${tn(who)}`):L(`${r.ko||r.en} → ${fmtD(date)} ${time} 외 ${j.added-1}개`,`${r.en||r.ko} → ${fmtD(date)} ${time} (+${j.added-1} more)`)));
     await load();render()}
-  catch(e){toast(e.message,1)}
+  catch(e){toast(e.message,1);if(old){await load();render()}}
 }
+// 학생 바꾸기 도우미
+const rName=r=>r?(LANG==='en'?(r.en||r.ko):(r.ko||r.en)):'';
+const sName=s=>LANG==='en'?(s.en||s.ko):(s.ko||s.en);
+const oldGroup=s=>SLOTS.filter(x=>s.series?x.series===s.series&&x.date>=s.date&&(x.st==='ok'||x.st==='req'):x.id===s.id).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+function swapWhy(s){   // 바꿀 수 없으면 이유, 되면 ''
+  if(dayMode(SEL,s.date)==='no')return L('이 날은 넣을 수 없어요','You cannot book this day');
+  if(!(s.st==='ok'||s.st==='req'))return L('통화가 끝난 칸이라 바꿀 수 없어요','This call is finished');
+  if(!((s.rid||s.tid)===ME.id||ME.role==='director'))return L('다른 선생님이 넣은 학생이라 바꿀 수 없어요',"Another teacher's student");
+  return '';
+}
+function askSwap(rid,s){
+  const r=ROSTER.find(x=>x.id===rid);if(!r)return;const g=oldGroup(s),a=esc(sName(s)),b=esc(rName(r));
+  pop(`<div class="ph"><h4>${L('학생 바꾸기','Swap student')}<small>${fmtD(s.date)} · ${s.time} · ${T(tn(SEL))}</small></h4><button class="x" aria-label="close">✕</button></div>
+    <p style="margin:0;font-size:15px;line-height:1.7">${L(`<b>${a}</b> 빼고 <b>${b}</b> 넣을까요?`,`Remove <b>${a}</b> and add <b>${b}</b>?`)}</p>
+    <p style="margin:0;font-size:13px;line-height:1.7;color:var(--soft);font-weight:600">${L(`${a}의 이 날부터 일정 ${g.length}개가 모두 빠지고`,`${g.length} booking(s) of ${a} from this day on will be removed`)} (${g.map(x=>fmtD(x.date)+' '+x.time).join(', ')})<br>
+      ${s.ros&&ROSTER.some(x=>x.id===s.ros)?L('오른쪽 학생 목록으로 돌아가요.','and they go back to your student list.'):L('명단에 없는 학생이라 달력에서만 빠져요.','not on your list, so they are only removed from the calendar.')}</p>
+    <div class="pf"><span class="err" id="wErr"></span><button class="btn ghost" id="wX">${L('취소','Cancel')}</button><button class="btn red" id="wGo">${L('바꾸기','Swap')}</button></div>`);
+  $('#wX').onclick=closePop;
+  $('#wGo').onclick=async()=>{$('#wGo').disabled=true;closePop();await placeRoster(rid,s.date,s.time,s)};
+}
+function showTip(v,a,b,c){let e=$('#dropTip');if(!e){e=document.createElement('div');e.id='dropTip';document.body.appendChild(e)}
+  e.className=c||'';e.innerHTML=`${esc(a)}<small>${esc(b)}</small>`;e.hidden=false;e.style.left=Math.max(8,Math.min(v.clientX+18,innerWidth-e.offsetWidth-8))+'px';e.style.top=(v.clientY+20)+'px'}
+function hideTip(){const e=$('#dropTip');if(e)e.hidden=true}
 
 /* ===== 팝업 ===== */
 function pop(html,wide){const p=$('#pop');p.innerHTML=`<div class="pin${wide?' wide':''}">${html}</div>`;p.hidden=false;const x=p.querySelector('.x');if(x)x.onclick=closePop;p.onclick=e=>{if(e.target===p)closePop()}}
 function closePop(){$('#pop').hidden=true}
 function nthWeekday(y,m,wd,n){const f=new Date(y,m-1,1);let d=1+((wd-f.getDay()+7)%7)+(n-1)*7;const last=new Date(y,m,0).getDate();while(d>last)d-=7;return new Date(y,m-1,d)}
-function plan(date,time,appr){
+function plan(date,time,appr,skip=[]){   // skip: 바꾸기로 빠질 일정 (그 자리는 빈칸으로 봄)
   const d0=parse(date),wd=d0.getDay(),n=Math.ceil(d0.getDate()/7),from=TERM.months.indexOf(date.slice(0,7));const out=[{date,time,note:''}];
   const fit=x=>appr?dayMode(SEL,ymd(x))==='req'&&dayOwner(SEL,ymd(x))===appr:dayMode(SEL,ymd(x))===dayMode(SEL,date);
   const why=x=>{const k=ymd(x);return HOLIDAYS[k]?holName(k):vacOf(SEL,k)?L('휴가','vacation'):!fit(x)?(appr?L(`${tn(appr)} 선생님 날이 아니라`,`not ${tn(appr)}'s day`):L('내 날이 아니라','not your day')):L('그 시간이 차 있어','slot taken')};
   for(let i=from+1;i<TERM.months.length;i++){const [y,m]=TERM.months[i].split('-').map(Number);let d=nthWeekday(y,m,wd,n),note='';
-    const bad=x=>HOLIDAYS[ymd(x)]||x.getMonth()!==m-1||!fit(x)||SLOTS.some(s=>s.tid===SEL&&s.date===ymd(x)&&s.time===time);
+    const bad=x=>HOLIDAYS[ymd(x)]||x.getMonth()!==m-1||!fit(x)||SLOTS.some(s=>s.tid===SEL&&s.date===ymd(x)&&s.time===time&&!skip.includes(s.id));
     if(bad(d)){const a=new Date(d);a.setDate(a.getDate()-7);const z=new Date(d);z.setDate(z.getDate()+7);
       if(!bad(a)){note=why(d)+L(' 한 주 앞으로',' → one week earlier');d=a}
       else if(!bad(z)){note=why(d)+L(' 한 주 뒤로',' → one week later');d=z}
