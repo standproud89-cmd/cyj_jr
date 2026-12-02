@@ -204,7 +204,7 @@ module.exports = async (req, res) => {
       let n = 0;
       for (let i = 0; i < rows.length; i++) {
         if (!rows[i][0] || !ids.has(rows[i][0])) continue;
-        const o = toSlot(rows[i]); if (!canEdit(me, role, o.tid)) continue;
+        const o = toSlot(rows[i]); if (!canEdit(me, role, o.tid) && o.rid !== me) continue;   // 내가 신청한 학생도 저장
         await putRow(token, SLOTS, i, fromSlot({ ...o, callTo, msgTo })); n++;
       }
       return res.status(200).json({ ok: true, saved: n });
