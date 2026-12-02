@@ -179,7 +179,7 @@
   if(OT_ACCESS.includes(staffId)) otBox.onclick = () => { window.location.href = 'ot-schedule.html'; };
   else otBox.remove();
   // 리뷰 테스트지 뽑기도 같은 세 계정에만 보임 (review-test.html의 RT_ACCESS와 같은 목록)
-  const RT_ACCESS = ['cyjdj00','cyjdj02','cyjdj05'];
+  const RT_ACCESS = ['cyjdj00','cyjdj02','cyjdj05','cyjdjpt'];
   const rtBox = document.getElementById('box-rt');
   if(RT_ACCESS.includes(staffId)) rtBox.onclick = () => { window.location.href = 'review-test.html'; };
   else rtBox.remove();
@@ -187,6 +187,15 @@
     window.location.href = 'monthly-report.html';
   };
 
+
+  // 특정 계정은 정해진 상자만 보임 (알바 cyjdjpt: 핸드북 문제은행 · 리뷰 테스트지 뽑기)
+  const ONLY = { cyjdjpt: ['box-hb','box-rt'] };
+  if(ONLY[staffId]){
+    document.querySelectorAll('.grid .box').forEach(b=>{ if(!ONLY[staffId].includes(b.id)) b.remove(); });
+    const g=document.querySelector('.grid');
+    if(innerWidth>760){ g.style.gridTemplateColumns='repeat(2,minmax(0,1fr))'; g.style.maxWidth='calc(var(--u)*70)'; g.style.maxHeight='calc(var(--u)*34)'; }
+    document.getElementById('whoRoleLabel').textContent='';
+  }
 
   // 번호·색 붙이기 (OT 상자가 빠진 계정은 7개 기준으로 다시 매김)
   (function(){
