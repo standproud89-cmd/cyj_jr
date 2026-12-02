@@ -312,8 +312,10 @@ async function worker(lang){
   if(WK[lang])return WK[lang];
   const langs=lang==='kor'?['kor','eng']:['eng'];
   WK[lang]=(async()=>{
-    const w=await Tesseract.createWorker(langs,1,{corePath:OCR_BASE.core,langPath:langs.map(l=>OCR_BASE.lang+l+'/4.0.0_best_int'),gzip:true,logger:()=>{}});
+    // langPath를 비워 두면 언어마다 jsdelivr @tesseract.js-data/<언어>/4.0.0_best_int 에서 받아요 (배열로 넘기면 브라우저에서 멈춤)
+    const w=await Tesseract.createWorker(langs,1,{corePath:OCR_BASE.core,gzip:true,logger:()=>{}});
     return w})();
+  WK[lang].catch(()=>{delete WK[lang]});   // 실패하면 다음에 다시 시도
   return WK[lang];
 }
 function modal(html){let m=$('#mk');if(!m){m=document.createElement('div');m.id='mk';document.body.appendChild(m)}m.innerHTML=`<div class="mk-in">${html}</div>`;m.hidden=false;return m}
@@ -353,7 +355,9 @@ function showCorners(){
     h.onpointermove=ev=>{const r=box.getBoundingClientRect();MK.q[i]=[Math.max(0,Math.min(cv.width,ev.clientX-r.left))/k,Math.max(0,Math.min(cv.height,ev.clientY-r.top))/k];draw()};
     h.onpointerup=()=>{h.onpointermove=null}}});
   $('#mkX').onclick=closeMk;
-  $('#mkGo').onclick=()=>MK.area==='vocab'?readTable():readPassage();
+  $('#mkGo').onclick=async()=>{try{await (MK.area==='vocab'?readTable():readPassage())}
+    catch(e){modal(`<div class="mk-head"><b>글자를 읽지 못했어요</b><span>${esc(String(e&&e.message||e))}</span></div><div class="mk-foot"><button class="btn ghost" id="mkX">닫기</button><button class="btn" id="mkRe">다시 하기</button></div>`);
+      $('#mkX').onclick=closeMk;$('#mkRe').onclick=showCorners}};
 }
 
 /* --- 사진 펴기(원근 보정) --- */
@@ -397,7 +401,7 @@ function hLines(b,W,H,x0,x1,thr=.5,dy=0){const sc=new Float32Array(H),w=x1-x0,mi
   const on=(x,y)=>{for(let k=-dy;k<=dy;k++){const yy=y+k;if(yy>=0&&yy<H&&b[yy*W+x])return 1}return 0};
   for(let y=0;y<H;y++){let run=0,gap=0,tot=0;for(let x=x0;x<x1;x++){if(on(x,y)){run+=gap+1;gap=0}else if(run&&gap<3)gap++;else{if(run>=minRun)tot+=run;run=0;gap=0}}if(run>=minRun)tot+=run;sc[y]=tot/w}
   return peaks(sc,thr,10)}
-function cellCanvas(P,b,x0,y0,x1,y1,raw){ // 칸 하나 잘라서: 밝기 맞추기 → 남은 표 선 지우기 → 흰 여백
+function cellCanvas(P,b,x0,y0,x1,y1,raw,bw){ // 칸 하나 잘라서: 밝기 맞추기 → 남은 표 선 지우기 → 흰 여백 (bw: 그림자 진 사진용 흑백)
   x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);x1=Math.min(P.W,x1|0);y1=Math.min(P.H,y1|0);
   const w=x1-x0,h=y1-y0,pad=18;if(w<8||h<8)return null;
   const g=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)g[y*w+x]=P.g[(y0+y)*P.W+x0+x];
@@ -406,6 +410,7 @@ function cellCanvas(P,b,x0,y0,x1,y1,raw){ // 칸 하나 잘라서: 밝기 맞추
     const hist=new Uint32Array(256);g.forEach(v=>hist[v|0]++);const pct=q=>{let c=0,t=q*g.length;for(let i=0;i<256;i++){c+=hist[i];if(c>=t)return i}return 255};
     const bg=pct(.8),lo=Math.min(pct(.01),bg-90);
     px=g.map(v=>{let t=(v-lo)/(bg-lo+1)*255;t=t<0?0:t>255?255:t;return t>200?255:t});
+    if(bw&&b){for(let y=0;y<h;y++)for(let x=0;x<w;x++)px[y*w+x]=b[(y0+y)*P.W+x0+x]?0:255}
     // 어두운 점들을 덩어리로 묶어서, 길고 가는 덩어리(표 선)와 아주 작은 점은 지움
     const lab=new Int32Array(w*h).fill(-1),stack=[];
     for(let i=0;i<w*h;i++){if(px[i]>=170||lab[i]>=0)continue;
@@ -429,8 +434,15 @@ async function readTable(){
   const [W,H]=outSize(MK.q,1600);const P=warp(MK.src,MK.q,W,H);const b=binarize(P);
   // 세로줄 → 앞쪽 3칸(단어 · 한글 뜻 · 예문/영영 뜻)
   let vx=[];
-  for(const t of [.3,.22,.15]){vx=vLines(b,W,H,t);if(!vx.length||vx[0]>W*.05)vx.unshift(0);vx=vx.filter((x,i,a)=>i===0||x-a[i-1]>W*.06);if(vx.length>=4)break}
-  const FB=[0,.135,.31,.65];while(vx.length<4)vx.push(Math.round(W*FB[vx.length]));   // 못 찾은 세로줄은 보통 위치로
+  // 진짜 표 선만: 뒷장이 비쳐 보이는 흐린 선은 빼려고, 세로줄은 '아주 진한 점'만으로 찾음
+  const bS=binarize(P,31,40);
+  // 사진이 휘거나 모서리가 살짝 비뚤면 세로줄이 기울어짐 → 좌우로 조금 넓혀서(가로 1.2%) 기울어진 줄도 한 줄로 셈
+  const kD=Math.max(4,Math.round(W*.012)),bD=new Uint8Array(W*H);
+  for(let y=0;y<H;y++){let last=-1e9;for(let x=0;x<W;x++){if(bS[y*W+x])last=x;if(x-last<=kD)bD[y*W+x]=1}last=1e9;for(let x=W-1;x>=0;x--){if(bS[y*W+x])last=x;if(last-x<=kD)bD[y*W+x]=1}}
+  const vLinesReal=(t)=>vLines(bD,W,H,t);
+  for(const t of [.3,.22,.15]){vx=vLinesReal(t);if(!vx.length||vx[0]>W*.05)vx.unshift(0);vx=vx.filter((x,i,a)=>i===0||x-a[i-1]>W*.06);if(vx.length>=4)break}
+  const FB=[0,.135,.31];while(vx.length<3)vx.push(Math.round(W*FB[vx.length]));   // 못 찾은 세로줄은 보통 위치로
+  if(vx.length<4){const more=vLinesReal(.1).filter(x=>x>vx[2]+W*.12&&x<W*.97);vx.push(more.length?more[0]:W-4)}   // 셋째 칸 끝: 줄이 없으면 모서리 끝까지
   const C=vx.slice(0,4);
   // 가로줄은 한글 뜻 칸에서 찾음(빈칸 쪽은 줄이 두 배라서)
   // 단어 칸 · 한글 뜻 칸 두 곳에서 찾아 합침 (사진이 흐리면 기준을 낮춰 다시 찾음)
@@ -448,11 +460,22 @@ async function readTable(){
   const out=[];
   for(let r=0;r<rows.length;r++){
     progress(`글자 읽는 중… (${r+1} / ${rows.length}줄)`,(r+.5)/rows.length);
-    const [y0,y1]=rows[r],cells=[0,1,2].map(c=>cellCanvas(P,b,C[c]+9,y0+9,C[c+1]-9,y1-9));
+    const [y0,y1]=rows[r];
+    // 이 줄 높이에서 세로줄 실제 위치를 다시 찾음 (사진이 휘어 줄이 기울어도 글자가 잘리지 않게)
+    const Cr=C.map((x,i)=>{if(i===0&&x<W*.03)return x;let best=x,bn=-1;for(let xx=Math.max(0,x-2*kD);xx<=Math.min(W-1,x+2*kD);xx++){let n=0;for(let y=y0|0;y<y1;y+=2)n+=bS[y*W+xx];if(n>bn){bn=n;best=xx}}return bn>(y1-y0)/2*.4?best:x});
+    const cells=[0,1,2].map(c=>cellCanvas(P,b,Cr[c]+9,y0+9,Cr[c+1]-9,y1-9));
     const rd=async(w,c)=>c?(await w.recognize(c)).data.text:'';
-        const t=[await rd(we,cells[0]),await rd(wk,cells[1]),await rd(we,cells[2])];
+    const t=[await rd(we,cells[0]),await rd(wk,cells[1]),await rd(we,cells[2])];
+    // 한글 뜻은 그림자에 약해서: 흑백으로 한 번 더 읽고 확신 점수가 높은 쪽을 씀
+    {const bwc=cellCanvas(P,b,Cr[1]+9,y0+9,Cr[1+1]-9,y1-9,false,true);
+      if(bwc&&cells[1]){const A=(await wk.recognize(cells[1])).data,B=(await wk.recognize(bwc)).data,sc=d=>d.confidence+(/(^|\s)(n|v|adj|adv|phr|prep)\s*[.,]/.test(d.text)?15:0)+(/[가-힣]/.test(d.text)?0:-100);
+        t[1]=(sc(B)>sc(A)?B:A).text}}
+    const ok=[/[a-z]{2}/i,/[가-힣]/,/[a-z]{2}/i];
+    for(let c=0;c<3;c++)if(!ok[c].test(t[c])){const bwc=cellCanvas(P,b,Cr[c]+9,y0+9,Cr[c+1]-9,y1-9,false,true);if(bwc)t[c]=await rd(c===1?wk:we,bwc)}
     const img=cellCanvas(P,null,C[0],y0,C[3],y1,true);   // 확인용 줄 사진
-    out.push({w:fixWord(t[0],t[2]),k:fixKo(t[1]),u:fixEn(t[2]),img:img?img.toDataURL('image/jpeg',.7):''});
+    let u=fixEn(t[2]);
+    if(st.subj!=='NS'){const m=u.match(/["']?[A-Z][^]*[.!?]["']?/);if(m&&m[0].length>=u.length*.5)u=m[0].trim()}   // 예문 앞뒤에 붙은 그림자 찌꺼기(i 4 … Ia) 정리
+    out.push({w:fixWord(t[0],t[2]),k:fixKo(t[1]),u,img:img?img.toDataURL('image/jpeg',.7):''});
   }
   MK.rows=out.filter(r=>r.w||r.k||r.u);
   showConfirmVocab();
