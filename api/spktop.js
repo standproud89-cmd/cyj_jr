@@ -221,19 +221,35 @@ module.exports = async (req, res) => {
       await putRow(token, SLOTS, idx, fromSlot({ ...cur, st: b.st }));
       return res.status(200).json({ ok: true });
     }
-    if (b.action === 'roster_add') {   // 학생 명단 올리기 — 올린 선생님 본인 목록 (같은 반+이름은 건너뜀)
+    if (b.action === 'roster_add') {   // 학생 명단 올리기 — 올린 선생님 본인 목록. 같은 학생(이름)이 있으면 바뀐 칸(반·담당·전화번호)만 고쳐 저장
       if (!me) return res.status(403).json({ error: '로그인이 필요해요' });
       const ro = await read(token, ROSTER);
-      const have = new Set(ro.filter((r) => r[0] && r[1] === me).map((r) => (r[3] || '') + '|' + (r[4] || '') + '|' + (r[5] || '')));
+      const nk = (ko, en) => String(ko || '').replace(/\s+/g, '').toLowerCase() + '|' + String(en || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const mine = ro.map((r, i) => [r, i]).filter(([r]) => r[0] && r[1] === me);
       const list = (Array.isArray(b.items) ? b.items : []).slice(0, 400);
-      const stamp = 'R' + Date.now().toString(36), out = []; let dup = 0;
+      const stamp = 'R' + Date.now().toString(36), out = [], upd = [], seen = new Set(); let dup = 0;
       list.forEach((o, i) => {
         const v = [stamp + '-' + i, me, s(o.spk, 30), s(o.cls, 30), s(o.ko, 30), s(o.en, 40), s(o.sph, 30), s(o.mph, 30), s(o.dph, 30), s(o.lv, 4), now()];
         if (!v[4] && !v[5]) return;
-        const k = v[3] + '|' + v[4] + '|' + v[5]; if (have.has(k)) { dup++; return; } have.add(k); out.push(v);
+        const k = nk(v[4], v[5]); if (seen.has(k)) { dup++; return; } seen.add(k);
+        const cand = mine.filter(([r]) => nk(r[4], r[5]) === k), hit = cand.find(([r]) => (r[3] || '') === v[3]) || cand[0];
+        if (!hit) { out.push(v); return; }
+        const [r, idx] = hit, nv = [r[0], me, v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9] || r[9] || '', now()];
+        if ([2, 3, 6, 7, 8, 9].some((c) => String(r[c] || '') !== String(nv[c] || ''))) upd.push({ idx, vals: nv, id: r[0] }); else dup++;
       });
+      // 고친 학생: 명단 줄 + 이미 달력에 넣은 일정(완료 전)의 반·전화번호도 같이 고침 — 한 번에 묶어서 씀
+      const data = upd.map((u) => ({ range: `${ROSTER}!A${u.idx + 2}:${COLS[ROSTER]}${u.idx + 2}`, values: [u.vals] }));
+      let slotFix = 0;
+      if (upd.length) {
+        const byId = {}; upd.forEach((u) => { byId[u.id] = u.vals; });
+        const sl = await read(token, SLOTS);
+        sl.forEach((row, i) => { if (!row[0]) return; const o = toSlot(row), nv = byId[o.ros]; if (!nv || o.st === 'done') return;
+          const n = { ...o, cls: nv[3], ko: nv[4], en: nv[5], phone: nv[6], mph: nv[7], dph: nv[8], lv: nv[9] || o.lv };
+          data.push({ range: `${SLOTS}!A${i + 2}:${COLS[SLOTS]}${i + 2}`, values: [fromSlot(n)] }); slotFix++; });
+        for (let k = 0; k < data.length; k += 200) await call(`${base()}/values:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: data.slice(k, k + 200) }) });
+      }
       await append(token, ROSTER, out);
-      return res.status(200).json({ ok: true, added: out.length, dup, roster: out.map(toRos) });
+      return res.status(200).json({ ok: true, added: out.length, updated: upd.length, slotFix, dup, roster: out.map(toRos) });
     }
     if (b.action === 'roster_del') {   // 명단에서 빼기 — 올린 선생님만
       const ro = await read(token, ROSTER), ids = new Set((Array.isArray(b.ids) ? b.ids : [b.id]).map((x) => s(x, 40)));

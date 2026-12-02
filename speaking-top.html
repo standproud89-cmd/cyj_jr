@@ -528,15 +528,16 @@ $('#upFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   try{const X=await loadXLSX();const wb=X.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];
     const list=parseRoster(X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}));
     if(!list.length)return toast(L('학생을 못 찾았어요 · 템플릿 순서를 확인해 주세요','No students found · please check the template columns'),1);
-    pop(`<div class="ph"><h4>${L(`학생 ${list.length}명 올리기`,`Upload ${list.length} students`)}<small>${esc(f.name)} · ${L('같은 반·같은 이름은 건너뛰어요','same class + name is skipped')}</small></h4><button class="x" aria-label="close">✕</button></div>
+    pop(`<div class="ph"><h4>${L(`학생 ${list.length}명 올리기`,`Upload ${list.length} students`)}<small>${esc(f.name)} · ${L('이미 있는 학생(같은 이름)은 바뀐 칸만 고쳐요','existing students (same name) are updated')}</small></h4><button class="x" aria-label="close">✕</button></div>
       <div class="tbl"><table><tr><th>${L('담당','Teacher')}</th><th>${L('반','Class')}</th><th>${L('이름','Name')}</th><th>${L('학생 폰','Student')}</th><th>${L('엄마 폰','Mom')}</th><th>${L('아빠 폰','Dad')}</th></tr>
         ${list.slice(0,60).map(x=>`<tr><td>${esc(x.spk)}</td><td>${esc(x.cls)}</td><td><b>${esc(x.ko)}</b> ${esc(x.en)}</td><td>${esc(x.sph)}</td><td>${esc(x.mph)}</td><td>${esc(x.dph)}</td></tr>`).join('')}</table>
         ${list.length>60?`<div class="lg" style="padding:6px 2px">${L(`… 외 ${list.length-60}명`,`… and ${list.length-60} more`)}</div>`:''}</div>
       <div class="pf"><span class="err" id="uErr"></span><button class="btn ghost" id="uX">${L('취소','Cancel')}</button><button class="btn" id="uGo">${L('명단에 넣기','Add to my list')}</button></div>`,true);
     $('#uX').onclick=closePop;
     $('#uGo').onclick=async()=>{const b=$('#uGo');b.disabled=true;
-      try{let added=0,dup=0;for(let i=0;i<list.length;i+=150){const j=await post({action:'roster_add',items:list.slice(i,i+150)});added+=j.added;dup+=j.dup}
-        closePop();SIDE='stu';await load();render();toast(L(`${added}명 넣었어요${dup?` · ${dup}명은 이미 있어 건너뜀`:''}`,`Added ${added}${dup?` · ${dup} already on the list`:''}`))}
+      try{let added=0,dup=0,upd=0,sf=0;for(let i=0;i<list.length;i+=150){const j=await post({action:'roster_add',items:list.slice(i,i+150)});added+=j.added;dup+=j.dup;upd+=j.updated||0;sf+=j.slotFix||0}
+        closePop();SIDE='stu';await load();render();
+        toast(L(`새로 ${added}명${upd?` · 고친 학생 ${upd}명${sf?` (달력 일정 ${sf}개도 고침)`:''}`:''}${dup?` · 바뀐 게 없는 ${dup}명`:''}`,`Added ${added}${upd?` · updated ${upd}${sf?` (${sf} bookings too)`:''}`:''}${dup?` · ${dup} unchanged`:''}`))}
       catch(er){b.disabled=false;$('#uErr').textContent=er.message}};
   }catch(er){toast(er.message,1)}
 };
