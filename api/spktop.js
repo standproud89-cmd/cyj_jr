@@ -146,6 +146,20 @@ module.exports = async (req, res) => {
     const rows = await read(token, SLOTS);
     const taken = (tid, date, time, skipId) => rows.some((r) => r[0] && r[0] !== skipId && r[1] === tid && normDate(r[3]) === date && normTime(r[4]) === normTime(time));
 
+    let replaced = 0;
+    if (b.action === 'replace') {   // 학생이 있는 칸에 다른 학생 넣기 — 원래 학생은 이 날부터 같은 묶음 모두 빼고(목록으로 돌아감) 새 학생을 넣음
+      const oi = rows.findIndex((r) => r[0] === s(b.oldId, 40));
+      if (oi < 0) return res.status(404).json({ error: '원래 있던 학생 일정을 못 찾았어요 (다른 선생님이 지웠을 수 있어요)' });
+      const old = toSlot(rows[oi]);
+      if (!['ok', 'req'].includes(old.st)) return res.status(409).json({ error: '통화가 끝난 칸(완료·미완료)은 바꿀 수 없어요' });
+      if (!((old.rid || old.tid) === me || role === 'director')) return res.status(403).json({ error: '다른 선생님이 넣은 학생이라 바꿀 수 없어요' });
+      const first = clean((Array.isArray(b.items) && b.items[0]) || {});
+      if (first.tid !== old.tid || first.date !== old.date || normTime(first.time) !== old.time) return res.status(400).json({ error: '바꿀 칸이 맞지 않아요' });
+      const targets = old.series ? rows.map((r, i) => [r, i]).filter(([r]) => r[0] && r[13] === old.series && normDate(r[3]) >= old.date && ['ok', 'req'].includes(r[10] || 'ok')).map(([, i]) => i) : [oi];
+      for (const i of targets.sort((a, z) => z - a)) { await clearRow(token, SLOTS, i); rows[i] = []; }
+      replaced = targets.length;
+      b.action = 'add';
+    }
     if (b.action === 'add') {   // 여러 달 한꺼번에 (같은 묶음ID) — 본인/권한 있는 페이지는 바로, 아니면 '신청'
       const list = (Array.isArray(b.items) ? b.items : []).slice(0, 6).map(clean);
       if (!list.length) return res.status(400).json({ error: '넣을 일정이 없어요' });
@@ -164,7 +178,7 @@ module.exports = async (req, res) => {
         out.push(fromSlot({ ...o, id: series + '-' + i, st: direct ? 'ok' : 'req', rid: me, rname: meName,   /* 넣은(신청한) 선생님 — 원어민 SPK TOP 안내 문자 보내는 분 */ series, note: '', appr: direct ? '' : (appr || '') }));
       });
       await append(token, SLOTS, out);
-      return res.status(200).json({ ok: true, added: out.length, skipped, pending: !direct, slots: out.map(toSlot) });
+      return res.status(200).json({ ok: true, added: out.length, replaced, skipped, pending: !direct, slots: out.map(toSlot) });
     }
     const idx = rows.findIndex((r) => r[0] === s(b.id, 40));
     if (['update', 'delete', 'decide', 'note'].includes(b.action) && idx < 0) return res.status(404).json({ error: '없는 일정이에요 (다른 선생님이 지웠을 수 있어요)' });
