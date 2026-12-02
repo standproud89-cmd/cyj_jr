@@ -206,6 +206,16 @@
   .ri .rn{ font-size:13.5px; } .ri .rn b{ font-weight:800; } .ri .rn span{ font-family:var(--en); font-weight:600; color:var(--soft); }
   .ri .rm{ font-size:11.5px; color:var(--soft); font-weight:600; font-family:var(--en); } .ri .rm em{ font-style:normal; color:var(--blk); }
   .ri.placed{ background:#fff; border-color:var(--gray2); opacity:.75; }
+  #tchBox:empty{ display:none; } .tpan{ border-top:2px solid var(--blk); padding-top:8px; margin-top:6px; flex:none; }
+  .only-t #stuList{ display:none; } .only-t .tpan{ border-top:0; margin-top:0; padding-top:0; }
+  .tph{ font-weight:800; font-size:13px; margin-bottom:6px; }
+  .tpg{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+  .tcp{ border:1.5px solid var(--blk); border-radius:9px; padding:7px 4px; text-align:center; font-family:var(--en); font-weight:800; font-size:13px; background:var(--kc,#fff); cursor:grab; user-select:none; }
+  .tcp.all{ background:#fff; border-style:dashed; } .tcp.clr{ background:#fff; color:var(--red,#D63A32); border-color:var(--red,#D63A32); }
+  .tcp:active{ cursor:grabbing; }
+  .tpn{ font-size:11px; color:var(--soft); font-weight:600; line-height:1.45; margin-top:6px; }
+  .tplacing .day[data-d]:not(.hol){ outline:2px dashed rgba(0,0,0,.25); outline-offset:-2px; }
+  .day.tover{ outline:3px solid var(--blk) !important; outline-offset:-3px; }
   .sempty{ font-size:12.5px; line-height:1.6; color:var(--soft); font-weight:600; padding:6px 2px; }
   body.placing .can .sl .e{ border-color:var(--blu); background:#EEF6FD; }
   .tbl{ overflow:auto; min-height:0; flex:1; background:#fff; border:1.5px solid var(--blk); border-radius:12px; }
@@ -250,7 +260,7 @@
     <div class="card c-blu btnc" id="scBtn"><span class="px"><i></i><i></i><i></i><i class="tri"></i></span>
       <h3>Scripts</h3><div class="ko" id="scSub"></div></div>
     <div class="seg sidetab" id="sideTab"></div>
-    <div class="card stu" id="stuCard"><div id="stuHead"></div><div id="stuList"></div></div>
+    <div class="card stu" id="stuCard"><div id="stuHead"></div><div id="stuList"></div><div id="tchBox"></div></div>
     <div id="infoBox" hidden style="display:flex;flex-direction:column;gap:12px">
       <div class="card"><h3 id="csTtl"></h3><div class="cs" id="cs"></div></div>
       <div class="card lg" id="lg"></div>
@@ -307,7 +317,9 @@ const holName=ds=>HOLIDAYS[ds]?L(...HOLIDAYS[ds]):'';
 const canEdit=tid=>ME.id===tid||ME.role==='director'||(isNat(tid)&&!isNat(ME.id));
 const canRequest=tid=>!canEdit(tid)&&!isNat(ME.id)&&!isNat(tid);
 const vacOf=(tid,ds)=>BLOCKS.find(b=>b.tid===tid&&b.from<=ds&&ds<=b.to);   // 휴가로 막은 날
-const natDay=(tid,ds)=>isNat(tid)?((NAT_DAYS[tid]||{})[ds]||''):'';          // '' = 담당 없음(누구나)
+let DAYSET={};   // 시트에서 지정한 날짜 담당 (Tina·Ryan이 끌어다 놓음) — 기본표(NAT_DAYS)보다 우선, '-' = 비움
+const DAY_ADMIN=['cyjdj00','cyjdj02'];
+const natDay=(tid,ds)=>{if(!isNat(tid))return '';const k=tid+'|'+ds;if(k in DAYSET)return DAYSET[k]==='-'?'':DAYSET[k];return (NAT_DAYS[tid]||{})[ds]||''};   // '' = 담당 없음(누구나)
 const dayOwner=(tid,ds)=>{const v=natDay(tid,ds);return v&&v!=='ALL'&&v!=='OFF'?v:''};
 // 칸: edit(바로 넣기) · req(담당 선생님께 신청) · no(못 넣음)
 const dayMode=(tid,ds)=>{if(HOLIDAYS[ds]||vacOf(tid,ds))return 'no';if(!isNat(tid))return canEdit(tid)?'edit':canRequest(tid)?'req':'no';
@@ -338,7 +350,8 @@ async function load(){
     SLOTS=(j.slots||[]).map(nSlot);
     const miss=JUST.filter(a=>!SLOTS.some(x=>x.id===a.id));if(miss.length){SLOTS.push(...miss);toast(L(`방금 넣은 ${miss.length}개가 시트 목록에 아직 안 보여요 · 잠시 뒤 새로고침해 주세요`,`${miss.length} new item(s) are not in the sheet list yet · please refresh in a moment`),1)}JUST=[];
     SCRIPTS={};(j.scripts||[]).forEach(s=>SCRIPTS[s.key]=s);
-    ROSTER=j.roster||[];buildCls();BLOCKS=(j.blocks||[]).map(b=>({...b,from:nDate(b.from),to:nDate(b.to)}))}
+    ROSTER=j.roster||[];buildCls();BLOCKS=(j.blocks||[]).map(b=>({...b,from:nDate(b.from),to:nDate(b.to)}));
+    DAYSET={};(j.days||[]).forEach(d=>DAYSET[d.tid+'|'+nDate(d.date)]=d.owner||'-')}
   catch(e){toast(L('불러오지 못했어요: ','Could not load: ')+e.message,1)}
 }
 async function post(body){
@@ -397,6 +410,10 @@ function render(){
     e.ondragover=v=>{if(DRAGR||(DRAG&&okMove)){v.preventDefault();e.classList.add('over')}};
     e.ondragleave=()=>e.classList.remove('over');
     e.ondrop=v=>{v.preventDefault();e.classList.remove('over');if(DRAGR)placeRoster(DRAGR,d,t);else if(DRAG&&okMove)moveTo(DRAG,d,t)}});
+  if(DAY_ADMIN.includes(ME.id)&&isNat(SEL))document.querySelectorAll('.day[data-d]').forEach(e=>{const d=e.dataset.d;if(HOLIDAYS[d])return;
+    e.addEventListener('dragover',v=>{if(DRAGT!=null){v.preventDefault();e.classList.add('tover')}});
+    e.addEventListener('dragleave',v=>{if(!e.contains(v.relatedTarget))e.classList.remove('tover')});
+    e.addEventListener('drop',v=>{if(DRAGT==null)return;v.preventDefault();v.stopPropagation();e.classList.remove('tover');setDay(SEL,d,DRAGT)})});
   document.querySelectorAll('[data-s]').forEach(e=>{e.onclick=()=>openInfo(e.dataset.s);
     e.ondragstart=v=>{DRAG=e.dataset.s;e.classList.add('drag');v.dataTransfer.effectAllowed='move';v.dataTransfer.setData('text/plain','s')};e.ondragend=()=>{DRAG=null;e.classList.remove('drag')}});
   renderSide();
@@ -411,16 +428,39 @@ function renderCounsel(){
     `<div class="nb">${L('한국인 SPK TOP은 마무리 상담 때 같이 진행해도 돼요','Korean SPK TOP can be done together with end-of-term counseling')}</div>`;
 }
 
+/* ===== 원어민 달력 날짜 담당 지정 (Tina · Ryan) — 선생님 칸을 끌어다 날짜에 놓기 · 칸은 계속 남음 · 회수 가능 ===== */
+let DRAGT=null;
+async function setDay(tid,ds,owner){
+  const k=tid+'|'+ds,old=DAYSET[k];DAYSET[k]=owner;render();
+  try{await post({action:'dayset',tid,date:ds,owner});toast(owner==='-'?L(`${fmtD(ds)} 담당을 회수했어요`,`Cleared ${fmtD(ds)}`):L(`${fmtD(ds)} → ${owner==='ALL'?'Open to all':tn(owner)}`,`${fmtD(ds)} → ${owner==='ALL'?'Open to all':tn(owner)}`))}
+  catch(e){if(old===undefined)delete DAYSET[k];else DAYSET[k]=old;render();toast(e.message,1)}
+}
+function tchPanel(){
+  if(!DAY_ADMIN.includes(ME.id))return '';
+  if(!isNat(SEL))return `<div class="tpan"><div class="tph">${L('선생님 칸 지정','Assign teacher days')}</div><div class="sempty">${L('원어민 선생님 달력을 열면 선생님 칸이 나와요','Open a native teacher\'s calendar to assign days')}</div></div>`;
+  const chip=(id,lab,st,cls)=>`<div class="tcp ${cls||''}" draggable="true" data-tk="${id}" style="${st}">${lab}</div>`;
+  return `<div class="tpan"><div class="tph">${L(`선생님 칸 지정 · ${tn(SEL)} 달력`,`Assign days · ${tn(SEL)}'s calendar`)}</div>
+    <div class="tpg">${KOR.map(([id,n])=>chip(id,n,`--kc:${KCOL[id]}`)).join('')}${chip('ALL','Open to all','','all')}${chip('-',L('↩ 회수','↩ Clear'),'','clr')}</div>
+    <div class="tpn">${L('끌어서 날짜에 놓으면 그 날이 그 선생님 칸이 돼요 · 칸은 계속 남아요 · <b>회수</b>를 놓으면 담당이 비워져요','Drag onto a date to give that day to the teacher · chips stay · drop <b>Clear</b> to remove')}</div></div>`;
+}
+function bindTch(){
+  document.querySelectorAll('[data-tk]').forEach(e=>{
+    e.ondragstart=v=>{DRAGT=e.dataset.tk;v.dataTransfer.effectAllowed='copy';v.dataTransfer.setData('text/plain','t');document.body.classList.add('tplacing')};
+    e.ondragend=()=>{DRAGT=null;document.body.classList.remove('tplacing');document.querySelectorAll('.tover').forEach(x=>x.classList.remove('tover'))}});
+}
+
 /* ===== 오른쪽: 내 학생 명단 · 안내 ===== */
 const myRoster=()=>ROSTER.filter(r=>r.owner===ME.id);
 const placedOf=r=>SLOTS.filter(s=>s.ros===r.id).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 function renderSide(){
-  $('#sideTab').innerHTML=`<button class="${SIDE==='stu'?'on':''}" data-side="stu">${L('내 학생','My students')}</button><button class="${SIDE==='info'?'on':''}" data-side="info">${L('기한 · 안내','Deadlines · Guide')}</button>`;
+  $('#sideTab').innerHTML=`<button class="${SIDE==='stu'?'on':''}" data-side="stu">${ME.id==='cyjdj00'?L('선생님 칸','Teacher days'):L('내 학생','My students')}</button><button class="${SIDE==='info'?'on':''}" data-side="info">${L('기한 · 안내','Deadlines · Guide')}</button>`;
   document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{SIDE=b.dataset.side;renderSide()});
   $('#stuCard').hidden=SIDE!=='stu';$('#infoBox').hidden=SIDE!=='info';
   if(SIDE==='stu')renderStu();else renderLegend();
 }
 function renderStu(){
+  $('#tchBox').innerHTML=tchPanel();bindTch();
+  if(ME.id==='cyjdj00'){$('#stuHead').innerHTML=`<h3>${L('선생님 칸','Teacher days')}</h3>`;$('#stuList').innerHTML='';$('#stuCard').classList.add('only-t');return}
   const all=myRoster(),spks=[...new Set(all.map(r=>r.spk).filter(Boolean))];
   if(RSPK&&!spks.includes(RSPK))RSPK='';
   $('#stuHead').innerHTML=`<h3>${L('내 학생 명단','My students')}</h3>
@@ -450,7 +490,8 @@ function renderStuList(){
 }
 function renderLegend(){
   const ym=TERM.months[MI];
-  const natLg=isNat(SEL)?(()=>{const m=NAT_DAYS[SEL]||{},by={};Object.entries(m).forEach(([d,v])=>{if(d.slice(0,7)===ym&&v!=='OFF')(by[v]=by[v]||[]).push(+d.slice(8))});
+  const natLg=isNat(SEL)?(()=>{const by={},[yy,mm]=ym.split('-').map(Number),nd=new Date(yy,mm,0).getDate();
+    for(let dd=1;dd<=nd;dd++){const d=`${ym}-${pad(dd)}`,v=natDay(SEL,d);if(v&&v!=='OFF')(by[v]=by[v]||[]).push(dd)}
     const row=(k,lab,st)=>by[k]?`<div class="nl${k===ME.id?' mine':''}"><i style="${st}"></i><b>${lab}</b><span>${by[k].join(', ')}${L('일','')}</span></div>`:'';
     return `<div class="nlg"><div class="nlh">${L(`${tn(SEL)} 선생님 달력 · 이달 담당`,`${tn(SEL)}'s calendar · days this month`)}</div>${KOR.map(([id,n])=>row(id,n,`background:${KCOL[id]}`)).join('')}${row('ALL','Open to all','background:#fff;border-style:dashed')}</div>`})():'';
   $('#lg').innerHTML=natLg+`<div><i class="cl"></i>${L('예정된 학생 · 반마다 색이 달라요 · 누르면 전화번호·노트·완료','Booked · one color per class · click for phone, note, done')}</div><div><i class="rq"></i>${L('신청 중 (승인 기다림)','Requested (waiting for approval)')}</div>

@@ -4,9 +4,11 @@ const crypto = require('crypto');
 //  SpkScripts : A키(레벨|월) B레벨 C월 D스크립트 E수정ID F수정시각
 //  SpkRoster  : A명단ID B올린선생님ID C스피킹탑담당 D반명 E학생(한글) F학생(영어) G학생폰 H엄마폰 I아빠폰 J레벨 K올린시각
 //  SpkBlocks  : A휴가ID B선생님ID C시작일 D끝일 E메모 F올린ID G올린시각
+//  SpkDays    : A원어민ID B날짜 C담당(한국인ID · ALL · - =비움) D지정ID E지정시각 — 원어민 달력 날짜별 담당 (Tina·Ryan이 지정, 기본표보다 우선)
 //  (SpkSlots S명단ID T엄마폰 U아빠폰 V통화번호(s/m/d) W문자받는분(m/d) · 상태 K = ok/req/done(완료)/miss(미완료))
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
-const SLOTS = 'SpkSlots', SCRIPTS = 'SpkScripts', ROSTER = 'SpkRoster', BLOCKS = 'SpkBlocks';
+const SLOTS = 'SpkSlots', SCRIPTS = 'SpkScripts', ROSTER = 'SpkRoster', BLOCKS = 'SpkBlocks', DAYS = 'SpkDays';
+const DAY_ADMIN = ['cyjdj00', 'cyjdj02'];   // 원어민 달력 날짜 담당 지정: Tina · Ryan
 const SCRIPT_EDITORS = ['cyjdj00', 'cyjdj02', 'cyjdj05'];          // Tina · Ryan · Hazel
 const NATIVES = ['cyjdj09', 'cyjdj10', 'cyjdj11'];                 // Ella · Robin · Tiaan
 
@@ -42,13 +44,14 @@ const HEAD = {
   [SLOTS]: ['일정ID', '선생님ID', '선생님', '날짜', '시간', '반명', '학생(한글)', '학생(영어)', '전화번호', '특이사항', '상태', '신청ID', '신청자', '묶음ID', '노트', '수정시각', '레벨', '승인할선생님ID', '명단ID', '엄마폰', '아빠폰', '통화번호', '문자받는분'],
   [ROSTER]: ['명단ID', '올린선생님ID', '스피킹탑담당', '반명', '학생(한글)', '학생(영어)', '학생폰', '엄마폰', '아빠폰', '레벨', '올린시각'],
   [BLOCKS]: ['휴가ID', '선생님ID', '시작일', '끝일', '메모', '올린ID', '올린시각'],
+  [DAYS]: ['원어민ID', '날짜', '담당', '지정ID', '지정시각'],
   [SCRIPTS]: ['키', '레벨', '월', '스크립트', '수정ID', '수정시각'],
 };
-const COLS = { [SLOTS]: 'W', [SCRIPTS]: 'F', [ROSTER]: 'K', [BLOCKS]: 'G' };
+const COLS = { [SLOTS]: 'W', [SCRIPTS]: 'F', [ROSTER]: 'K', [BLOCKS]: 'G', [DAYS]: 'E' };
 async function ensureTabs(token) {
   const meta = await call(`${base()}?fields=sheets.properties.title`, token);
   const have = new Set((meta.sheets || []).map((x) => x.properties.title));
-  for (const t of [SLOTS, SCRIPTS, ROSTER, BLOCKS]) {
+  for (const t of [SLOTS, SCRIPTS, ROSTER, BLOCKS, DAYS]) {
     if (have.has(t)) { if (t === SLOTS) await call(`${base()}/values/${encodeURIComponent(`${t}!A1:W1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) }); continue; }
     await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: t } } }] }) });
     await call(`${base()}/values/${encodeURIComponent(`${t}!A1:${COLS[t]}1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) });
@@ -128,12 +131,13 @@ module.exports = async (req, res) => {
         parsed: sl.filter((r) => r[0]).slice(0, 5).map(toSlot).map((x) => ({ id: x.id, tid: x.tid, date: x.date, time: x.time, st: x.st })) });
     }
     if (req.method === 'GET') {
-      const [sl, sc, ro, bl] = await Promise.all([read(token, SLOTS), read(token, SCRIPTS), read(token, ROSTER), read(token, BLOCKS)]);
+      const [sl, sc, ro, bl, dy] = await Promise.all([read(token, SLOTS), read(token, SCRIPTS), read(token, ROSTER), read(token, BLOCKS), read(token, DAYS)]);
       return res.status(200).json({
         slots: sl.filter((r) => r[0]).map(toSlot),
         scripts: sc.filter((r) => r[0]).map((r) => ({ key: r[0], lv: r[1], month: r[2], text: r[3] || '', by: r[4] || '', at: r[5] || '' })),
         roster: ro.filter((r) => r[0]).map(toRos),
         blocks: bl.filter((r) => r[0]).map((r) => ({ id: r[0], tid: r[1] || '', from: normDate(r[2]), to: normDate(r[3]), memo: r[4] || '', by: r[5] || '' })),
+        days: dy.filter((r) => r[0] && r[1]).map((r) => ({ tid: r[0], date: normDate(r[1]), owner: r[2] || '-' })),
       });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -236,6 +240,15 @@ module.exports = async (req, res) => {
       const idxs = ro.map((r, i) => [r, i]).filter(([r]) => r[0] && ids.has(r[0]) && (r[1] === me || role === 'director')).map(([, i]) => i);
       for (const i of idxs.sort((a, z) => z - a)) await clearRow(token, ROSTER, i);
       return res.status(200).json({ ok: true, removed: idxs.length });
+    }
+    if (b.action === 'dayset') {   // 원어민 달력 날짜 담당 지정 · 회수(-) — Tina · Ryan만
+      if (!DAY_ADMIN.includes(me)) return res.status(403).json({ error: 'Tina · Ryan 선생님만 지정할 수 있어요' });
+      const tid = s(b.tid, 30), date = s(b.date, 10), owner = s(b.owner, 30) || '-';
+      if (!tid || !isDate(date)) return res.status(400).json({ error: '날짜를 다시 골라주세요' });
+      const dy = await read(token, DAYS), i = dy.findIndex((r) => r[0] === tid && normDate(r[1]) === date);
+      const vals = [tid, date, owner, me, now()];
+      if (i >= 0) await putRow(token, DAYS, i, vals); else await append(token, DAYS, [vals]);
+      return res.status(200).json({ ok: true });
     }
     if (b.action === 'block_add') {   // 휴가로 막기 — 본인 달력(또는 원장님)
       const tid = s(b.tid, 30), from = s(b.from, 10), to = s(b.to, 10);
