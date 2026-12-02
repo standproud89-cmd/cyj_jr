@@ -176,7 +176,7 @@
   <span class="brand">Review Test<span>.</span></span>
   <span class="sp"></span>
   <div class="seg" id="view"><button data-v="p">시험지별 (레벨)</button><button data-v="t">선생님별</button></div>
-  <button class="pill" id="todayBtn">Today</button>
+  <button class="pill" id="todayBtn">캘린더</button>
   <button class="pill dark" id="printBtn">인쇄하기</button>
 </div>
 
@@ -320,13 +320,13 @@ const ME_NAME=sessionStorage.getItem('staff_name')||ME||'';
 let DONE={}, LOADED={};
 async function api(body){
   const r=await fetch('/api/reviewtest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,me:ME,meName:ME_NAME})});
-  const d=await r.json().catch(()=>({error:'서버 응답을 읽지 못했어요'}));if(!r.ok||d.error)throw new Error(d.error||r.status);return d}
+  const d=await r.json().catch(()=>({error:r.status===404?'api/reviewtest.js가 아직 배포되지 않았어요 (404)':`서버 응답을 읽지 못했어요 (${r.status})`}));if(!r.ok||d.error)throw new Error(d.error||r.status);return d}
 async function pull(ds){
-  try{const r=await fetch('/api/reviewtest?date='+ds,{cache:'no-store'});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error);
+  try{const r=await fetch('/api/reviewtest?date='+ds,{cache:'no-store'});const d=await r.json().catch(()=>({error:r.status===404?'api/reviewtest.js가 아직 배포되지 않았어요 (404)':`서버 응답 오류 (${r.status})`}));if(!r.ok||d.error)throw new Error(d.error);
     DONE=d.done||{};LOADED[ds]=1;
     
     setChk(new Set(d.checks||[]),ds);if(ds===DS)render();if(!$('#ov').hidden)drawCal()}
-  catch(e){LOADED[ds]=1;if(!pull.warned){pull.warned=1;toast('기록 시트에 연결하지 못했어요 · 이 기기에만 저장돼요')}}
+  catch(e){LOADED[ds]=1;if(!pull.warned){pull.warned=1;toast('기록 시트에 연결하지 못했어요 · '+e.message)}}
 }
 const lvName=c=>{const l=lvOf(c);return `${(LVF[l[0]]||[l[0]])[0]} ${l.slice(1)}`};      // I4-A → Island 4
 const descOf=x=>`${x.t} · ${lvName(x.c)} · ${x.ps||x.sub} ${x.jr?'Jr. Test':x.label}`;
@@ -335,7 +335,7 @@ function toggle(ids){   // 뽑음/취소 — 화면 바로 바꾸고 시트에 �
   const all=testsOn(DS),items=ids.map(id=>{const x=all.find(y=>y.id===id);return {id,desc:x?descOf(x):''}});
   api({action:'check',date:DS,on,items}).catch(e=>toast('기록 저장 실패 · '+e.message));
 }
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),t.length>30?5000:1800)}
 
 function render(){
   const d=parse(DS),wd=d.getDay();
