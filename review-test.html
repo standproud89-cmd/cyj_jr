@@ -145,8 +145,18 @@
   .tag.dn{ background:var(--blk); color:#fff; }
   @media (max-width:760px){ .months{ grid-template-columns:1fr; } }
   /* 인쇄: 흑백 한 장 */
-  #print{ display:none; }
+  #print,#slips{ display:none; }
   @media print{
+    body.slips #print{ display:none !important; } body.slips #slips{ display:grid !important; }
+    #slips{ grid-template-columns:repeat(4,1fr); color:#000; font-family:'Pretendard',sans-serif; border-top:.6pt dashed #000; border-left:.6pt dashed #000; }
+    #slips .sl{ border-right:.6pt dashed #000; border-bottom:.6pt dashed #000; padding:1.6mm 2.2mm 1.4mm; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; break-inside:avoid; }
+    #slips .ln{ display:flex; align-items:center; justify-content:space-between; gap:1.5mm; white-space:nowrap; }
+    #slips .dy{ font-weight:700; font-size:8pt; }
+    #slips .zn{ font-weight:800; font-size:8pt; border:.8pt solid #000; border-radius:2.4mm; padding:0 1.6mm; }
+    #slips .cl{ font-family:var(--en); font-weight:800; font-size:12pt; letter-spacing:-.01em; }
+    #slips .ct{ font-family:var(--en); font-weight:800; font-size:12pt; } #slips .ct small{ font-size:7.5pt; font-weight:700; }
+    #slips .sb{ font-family:var(--en); font-weight:800; font-size:9.5pt; } #slips .sb em{ font-style:normal; border:.7pt solid #000; border-radius:1mm; padding:0 .8mm; margin-right:1mm; font-size:8pt; }
+    #slips .tc{ font-family:var(--en); font-weight:600; font-size:7.5pt; color:#444; }
     @page{ size:A4 portrait; margin:10mm; }
     body{ height:auto; overflow:visible; background:#fff; display:block; }
     .topbar,.head,.main,.toast{ display:none !important; }
@@ -177,6 +187,7 @@
   <span class="sp"></span>
   <div class="seg" id="view"><button data-v="p">시험지별 (레벨)</button><button data-v="t">선생님별</button></div>
   <button class="pill" id="todayBtn">캘린더</button>
+  <button class="pill" id="slipBtn">반별 표지 인쇄</button>
   <button class="pill dark" id="printBtn">인쇄하기</button>
 </div>
 
@@ -192,12 +203,13 @@
 
 <div class="main"><div class="board" id="board"></div></div>
 <div id="print"></div>
+<div id="slips"></div>
 <div class="toast" id="toast"></div>
 <div class="ov" id="ov" hidden></div>
 
 <script>
-/* ===== 접근: Tina 원장님 · Ryan · Hazel (staff-home.html의 RT_ACCESS와 같은 목록) ===== */
-const RT_ACCESS=['cyjdj00','cyjdj02','cyjdj05'];
+/* ===== 접근: Tina 원장님 · Ryan · Hazel · 알바(cyjdjpt) (staff-home.html의 RT_ACCESS와 같은 목록) ===== */
+const RT_ACCESS=['cyjdj00','cyjdj02','cyjdj05','cyjdjpt'];
 const ME=sessionStorage.getItem('staff_id');
 if(!ME)location.replace('coupon-hub.html');
 else if(!RT_ACCESS.includes(ME))location.replace('staff-home.html');
@@ -284,8 +296,8 @@ function testsOn(ds){
     const order=has('MW')&&has('MF')?['MW','MF']:has('WF')&&has('MW')?['WF','MW']:['MF','WF'];   // 교시 순서 (월·수·금 시간표 기준)
     const k=MWF_LIST.indexOf(ds), wl=[2*k+1,2*k+2];                                             // Wind: 그날 Lesson 2개
     MWF.forEach(([z,c,hr,room,S])=>order.forEach((p,pi)=>{const [sub,t]=S[p];
-      if(sub.startsWith('PS')){const L=wl[pi];out.push({t,z,c,room,time:ZONE[z].t[pi],sub:'PS',label:`Lesson ${L}`,jr:(WIND_JR[ds]||[]).includes(L),grp:'MWF',ps:sub})}
-      else out.push({t,z,c,room,time:ZONE[z].t[pi],sub,label:`Day ${m[p]}`,jr:m[p]===JR_DAY,grp:'MWF'})}));
+      if(sub.startsWith('PS')){const L=wl[pi];out.push({t,z,c,room,time:ZONE[z].t[pi],sub:'PS',label:`Lesson ${L}`,jr:(WIND_JR[ds]||[]).includes(L),grp:'MWF',ps:sub,pr:p})}
+      else out.push({t,z,c,room,time:ZONE[z].t[pi],sub,label:`Day ${m[p]}`,jr:m[p]===JR_DAY,grp:'MWF',pr:p})}));
   }
   const n=TTH_DAYS.indexOf(ds)+1;
   if(n>0){
@@ -461,6 +473,24 @@ $('#ov').onclick=e=>{if(e.target.id==='ov')closeCal()};
 $('#dEn').onclick=()=>{const p=$('#pick');try{p.showPicker()}catch(e){p.focus();p.click()}};
 $('#pick').onchange=e=>{if(e.target.value){DS=e.target.value;render()}};
 $('#printBtn').onclick=()=>window.print();
+/* 반별 표지: 시험지 묶음 위에 클립으로 꽂는 작은 쪽지 — A4 한 장에 4칸 × 줄 수 (점선 따라 자르기)
+   요일(월수금 / 화목) · 시간대(앞·중간·뒤 / 앞·뒤) 동그라미 · 반명 · 과목 · 명수 */
+function buildSlips(){
+  const list=testsOn(DS).slice().sort((a,b)=>cmpTest(a,b));
+  if(!list.length){$('#slips').innerHTML='';return 0}
+  const d=parse(DS),dayTxt=`${d.getMonth()+1}/${d.getDate()} (${WK[d.getDay()]})`;   // 뽑은 날 요일만 표기
+  const rows=Math.ceil(list.length/4),h=Math.min(270/rows,40).toFixed(2);   // A4 세로(여백 빼고 277mm, 넘침 방지로 270mm)를 줄 수로 나눔
+  $('#slips').style.gridAutoRows=h+'mm';
+  $('#slips').innerHTML=list.map(x=>{
+    const zone={MF:'앞',MM:'중간',MT:'뒤',TF:'앞',TT:'뒤'}[x.z];
+    const [lv,ab]=x.c.split('-');
+    return `<div class="sl"><div class="ln"><span class="dy">${dayTxt}</span><span class="zn">${zone}</span></div>
+      <div class="ln"><span class="cl">${(LVF[lv[0]]||[lv[0]])[0]} ${lv.slice(1)}-${ab}</span><span class="ct">${qty(x)||''}<small>명</small></span></div>
+      <div class="ln"><span class="sb"><em>${x.ps||x.sub}</em>${x.jr?'Jr. Test':x.label}</span><span class="tc">${esc(x.t)}</span></div></div>`}).join('');
+  return list.length;
+}
+$('#slipBtn').onclick=()=>{if(!buildSlips())return toast('이 날은 수업이 없어요');document.body.classList.add('slips');window.print()};
+addEventListener('afterprint',()=>document.body.classList.remove('slips'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)return closeCal();if(!$('#ov').hidden)return;if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
 if(ME&&RT_ACCESS.includes(ME))render();
 </script>
