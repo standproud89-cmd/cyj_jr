@@ -55,6 +55,13 @@
   .home .big{ font-family:var(--en); font-weight:800; font-size:calc(var(--u)*6.4); line-height:.98; letter-spacing:-.015em; }
   .home .arr{ font-family:var(--en); font-weight:800; font-size:calc(var(--u)*3); line-height:1; }
 
+  /* 홈 칸 아래 작은 메뉴 표기 — 세 칸 제목·표기 시작선 고정 */
+  .home{ justify-content:flex-start; }
+  .home .hd{ display:flex; flex-direction:column; margin-top:calc(var(--u)*3); }
+  .home .arr{ margin-top:auto; }
+  .home .items{ display:flex; flex-direction:column; align-items:flex-start; gap:.4em; margin-top:calc(var(--u)*1.6); font-family:var(--en); font-weight:700; font-size:max(11px,calc(var(--u)*1.2)); }
+  .home .items span{ border:1.5px solid var(--blk); border-radius:99px; padding:.3em .8em; background:rgba(255,255,255,.35); white-space:nowrap; }
+
   /* 서브메뉴: For Staff 대문과 같은 모양 */
   .sub-title{ display:flex; align-items:center; gap:.5em; font-family:var(--en); font-weight:800; font-size:max(22px,calc(var(--u)*3.2)); letter-spacing:-.01em; margin-bottom:calc(var(--u)*2.2); }
   .sub-title .chip{ width:.7em; height:.7em; border-radius:4px; border:2px solid var(--blk); }
@@ -76,7 +83,8 @@
     .home{ height:auto; min-height:0; flex-direction:row; align-items:center; justify-content:flex-start; gap:16px; padding:14px 18px; }
     .home .big{ font-size:clamp(26px,8vw,36px); }
     .home .big br{ display:none; }
-    .home .arr{ margin-left:auto; font-size:24px; }
+    .home .arr{ margin-left:auto; margin-top:0; font-size:24px; }
+    .home .hd{ margin-top:0; } .home .items{ display:none; }
     .home .num{ font-size:13px; }
     .px{ grid-template-columns:repeat(2,22px); grid-auto-rows:22px; }
     .box{ border-radius:14px; }
@@ -104,19 +112,19 @@
       <div class="box home c-mag" id="box-inclass" tabindex="0" role="button">
         <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
         <div class="num">01</div>
-        <div class="big">In <br>Class</div>
+        <div class="hd"><div class="big">In <br>Class</div><div class="items"></div></div>
         <div class="arr">→</div>
       </div>
       <div class="box home c-yel" id="box-prep" tabindex="0" role="button">
         <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
         <div class="num">02</div>
-        <div class="big">Class <br>Prep.</div>
+        <div class="hd"><div class="big">Class <br>Prep.</div><div class="items"><span>Homeroom Notice</span><span>Homework Due Dates</span></div></div>
         <div class="arr">→</div>
       </div>
       <div class="box home c-blu" id="box-coupon" tabindex="0" role="button">
         <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
         <div class="num">03</div>
-        <div class="big">For <br>Staff.</div>
+        <div class="hd"><div class="big">For <br>Staff.</div><div class="items"><span>Coupons</span><span>Question Bank</span><span>Speaking Top</span></div></div>
         <div class="arr">→</div>
       </div>
     </div>
