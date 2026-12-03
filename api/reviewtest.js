@@ -4,7 +4,7 @@ const crypto = require('crypto');
 //  지금 상태(뽑음 체크 · 끝낸 날짜)는 이 기록의 마지막 동작으로 정해져요.
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
 const LOG = 'RTLog';
-const RT_ACCESS = ['cyjdj00', 'cyjdj02', 'cyjdj05'];   // Tina · Ryan · Hazel (review-test.html과 같은 목록)
+const RT_ACCESS = ['cyjdj00', 'cyjdj02', 'cyjdj05', 'cyjdjpt'];   // Tina · Ryan · Hazel · 알바 (review-test.html과 같은 목록)
 const HEAD = ['시각', '아이디', '이름', '수업날짜', '동작', '항목ID', '내용'];
 
 function b64u(input) {
