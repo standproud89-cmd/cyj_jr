@@ -185,16 +185,21 @@ module.exports = async (req, res) => {
     const cur = idx >= 0 ? toSlot(rows[idx]) : null;
 
     if (b.action === 'update') {   // 내용 고치기 · 끌어서 시간 옮기기
-      if (!canEdit(me, role, cur.tid)) return res.status(403).json({ error: '이 선생님 일정은 고칠 수 없어요' });
+      const owner = canEdit(me, role, cur.tid), asker = !owner && cur.rid === me && !NATIVES.includes(me);   // 신청해서 넣은 선생님 (승인 뒤에도 본인 학생은 고칠 수 있음)
+      if (!owner && !asker) return res.status(403).json({ error: '이 선생님 일정은 고칠 수 없어요' });
+      if (asker && cur.st === 'done') return res.status(400).json({ error: '완료한 통화는 고칠 수 없어요' });
       const o = { ...cur, ...Object.fromEntries(Object.entries(clean({ ...cur, ...b.fields })).filter(([k]) => k !== 'tid' && k !== 'tname')) };
       if (cur.st === 'miss' && (o.date !== cur.date || o.time !== cur.time)) o.st = 'ok';   // 미완료 학생을 다른 시간으로 옮기면 다시 예정으로
       if (!isDate(o.date) || !isTime(o.time)) return res.status(400).json({ error: '날짜·시간이 올바르지 않아요' });
       if (taken(cur.tid, o.date, o.time, cur.id)) return res.status(409).json({ error: '그 시간에는 이미 다른 학생이 있어요' });
+      const moved = o.date !== cur.date || o.time !== cur.time;
+      if (asker && moved) { o.st = 'req'; o.appr = s(b.appr, 30); }   // 신청한 선생님이 시간을 옮기면 다시 승인받기
       await putRow(token, SLOTS, idx, fromSlot(o));
+      if (asker && moved) return res.status(200).json({ ok: true, pending: true });
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'delete') {   // scope: one(이 날만) / after(이 날부터 같은 묶음 모두)
-      const own = canEdit(me, role, cur.tid) || (cur.st === 'req' && cur.rid === me);
+      const own = canEdit(me, role, cur.tid) || (cur.rid === me && cur.st !== 'done');   // 신청한 선생님은 승인 뒤에도 지울 수 있음
       if (!own) return res.status(403).json({ error: '이 일정은 지울 수 없어요' });
       const targets = b.scope === 'after' && cur.series ? rows.map((r, i) => [r, i]).filter(([r]) => r[0] && r[13] === cur.series && normDate(r[3]) >= cur.date).map(([, i]) => i) : [idx];
       for (const i of targets.sort((a, z) => z - a)) await clearRow(token, SLOTS, i);
@@ -229,7 +234,7 @@ module.exports = async (req, res) => {
     }
     if (b.action === 'status') {   // 완료(done) · 미완료(miss) · 되돌리기(ok)
       if (idx < 0) return res.status(404).json({ error: '없는 일정이에요' });
-      if (!canEdit(me, role, cur.tid)) return res.status(403).json({ error: '이 선생님 일정은 고칠 수 없어요' });
+      if (!canEdit(me, role, cur.tid) && cur.rid !== me) return res.status(403).json({ error: '이 선생님 일정은 고칠 수 없어요' });
       if (cur.st === 'req') return res.status(400).json({ error: '아직 승인 전인 신청이에요' });
       if (!['ok', 'done', 'miss'].includes(b.st)) return res.status(400).json({ error: '상태가 올바르지 않아요' });
       await putRow(token, SLOTS, idx, fromSlot({ ...cur, st: b.st }));

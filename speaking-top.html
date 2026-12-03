@@ -343,6 +343,7 @@ const dayMode=(tid,ds)=>{if(HOLIDAYS[ds]||vacOf(tid,ds))return 'no';if(!isNat(ti
   if(ME.role==='director'||ME.id===tid||!v||v==='ALL'||v===ME.id)return 'edit';return isNat(ME.id)?'no':'req'};
 const dayOk=(tid,ds)=>dayMode(tid,ds)==='edit';
 const apprOf=s=>s.appr||s.tid;
+const asker=s=>!canEdit(s.tid)&&s.rid===ME.id&&!isNat(ME.id);   // 다른 선생님 칸에 신청해서 넣은 내 학생
 // 반별 색 (같은 반은 어디서나 같은 색 · 빨강=미완료, 회색=완료와 겹치지 않게)
 const CPAL=['#FFE08A','#A9D2F5','#FFB8DA','#BDE8A8','#D4C2F5','#FFC69E','#A6E3DA','#E3EE9A','#C9D3E6','#F5D6A8','#E8B8F0','#B8EBC8'];
 let CLSIDX={};   // 반 이름 → 색 번호 (전체 반을 가나다순으로 정렬해 붙여서 모든 선생님 화면에서 같은 색)
@@ -413,7 +414,7 @@ function render(){
       if(!shut)html+=TIMES[wd].map(t=>{const s=SLOTS.find(x=>x.tid===SEL&&x.date===ds&&x.time===t);
         if(!s)return `<div class="sl"><span class="t">${t}</span><div class="e" data-e="${ds}|${t}"></div></div>`;
         const lab=s.st==='done'?L('완료 ✓','Done ✓'):`${s.cls?`<i class="cn">${esc(s.cls)}</i>`:''}${esc(s.en||s.ko)}<small>${esc(s.ko&&s.en&&LANG!=='en'?s.ko:'')}</small>`;
-        const drag=ed&&(s.st==='ok'||s.st==='miss');
+        const drag=(ed||asker(s))&&(s.st==='ok'||s.st==='miss');
         return `<div class="sl"><span class="t">${t}</span><div class="st ${s.st}" style="--cc:${clsColor(s.cls)}" data-s="${esc(s.id)}" ${drag?'draggable="true"':''} title="${s.st==='done'?'':esc(s.cls+' '+s.ko+' '+s.en)}">${lab}</div></div>`}).join('');
       html+=`</div>`}
     html+=`</div>`}
@@ -422,11 +423,11 @@ function render(){
   if(lost.length)toast(L(`${tn(SEL)} 선생님 일정 ${lost.length}개가 날짜·시간 모양이 달라 달력에 못 그렸어요 (예: ${lost[0].date} ${lost[0].time})`,`${lost.length} of ${tn(SEL)}'s bookings could not be drawn (e.g. ${lost[0].date} ${lost[0].time})`),1);
   // 빈칸: 누르면 넣기 · 학생 끌어 놓기 · 일정 옮기기
   document.querySelectorAll('.can [data-e]').forEach(e=>{const [d,t]=e.dataset.e.split('|');e.onclick=()=>openAdd(d,t);
-    const okMove=ed&&dayOk(SEL,d);
-    e.ondragover=v=>{if(DRAGR||(DRAG&&okMove)){v.preventDefault();e.classList.add('over');
+    const canMv=()=>{const dg=DRAG&&SLOTS.find(x=>x.id===DRAG);return !!dg&&(ed?dayOk(SEL,d):asker(dg)&&dayMode(SEL,d)==='req')};   // 끄는 순간 확인
+    e.ondragover=v=>{if(DRAGR||canMv()){v.preventDefault();e.classList.add('over');
       if(DRAGR){const r=ROSTER.find(x=>x.id===DRAGR);e.dataset.lab=`${rName(r)} → ${L('여기에 넣기','drop here')}`;showTip(v,`${fmtD(d)} ${t}`,L(`${rName(r)} 넣기`,`Add ${rName(r)}`),'')}else e.dataset.lab=''}};
     e.ondragleave=()=>{e.classList.remove('over');hideTip()};
-    e.ondrop=v=>{v.preventDefault();e.classList.remove('over');hideTip();if(DRAGR)placeRoster(DRAGR,d,t);else if(DRAG&&okMove)moveTo(DRAG,d,t)}});
+    e.ondrop=v=>{v.preventDefault();e.classList.remove('over');hideTip();if(DRAGR)placeRoster(DRAGR,d,t);else if(canMv())moveTo(DRAG,d,t)}});
   if(DAY_ADMIN.includes(ME.id)&&isNat(SEL))document.querySelectorAll('.day[data-d]').forEach(e=>{const d=e.dataset.d;if(HOLIDAYS[d])return;
     e.addEventListener('dragover',v=>{if(DRAGT!=null){v.preventDefault();e.classList.add('tover')}});
     e.addEventListener('dragleave',v=>{if(!e.contains(v.relatedTarget))e.classList.remove('tover')});
@@ -674,7 +675,7 @@ function phoneRows(sp,mp,dp){const row=(lab,v)=>v?`<dt>${lab}</dt><dd class="tel
 function bindCopy(){document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.cp).then(()=>toast(L('번호를 복사했어요','Number copied'))).catch(()=>toast(L('복사하지 못했어요','Could not copy'),1))})}
 const stName=st=>({ok:L('예정','Booked'),req:L('신청 중','Requested'),done:L('완료','Done'),miss:L('미완료','Missed')}[st]||st);
 function openInfo(id){
-  const s=SLOTS.find(x=>x.id===id);if(!s)return;const ed=canEdit(s.tid),mine=s.st==='req'&&s.rid===ME.id;
+  const s=SLOTS.find(x=>x.id===id);if(!s)return;const ak=asker(s),ed=canEdit(s.tid)||(ak&&s.st!=='req'),mine=s.st==='req'&&s.rid===ME.id;
   pop(`<div class="ph"><h4>${esc(s.en||s.ko)} ${s.en&&s.ko?`<span style="font-weight:600;color:var(--soft)">${esc(s.ko)}</span>`:''}<span class="stp ${s.st}">${stName(s.st)}</span><small>${fmtD(s.date)} · ${s.time} · ${T(esc(s.tname||tn(s.tid)))}${s.st==='req'?` · <b style="color:var(--red)">${L(`${esc(s.rname)} 선생님 신청 → ${esc(tn(apprOf(s)))} 선생님 승인 기다림`,`requested by ${esc(s.rname)} → waiting for ${esc(tn(apprOf(s)))}`)}</b>`:''}</small></h4><button class="x" aria-label="close">✕</button></div>
     <dl class="info"><dt>${L('반명','Class')}</dt><dd>${esc(s.cls)||'-'}</dd><dt>${L('레벨','Level')}</dt><dd>${lvName(s.lv)}</dd>
       ${phoneRows(s.phone,s.mph,s.dph)}<dt>${L('특이사항','Notes')}</dt><dd style="white-space:pre-wrap">${esc(s.memo)||'-'}</dd></dl>
@@ -706,9 +707,11 @@ function openInfo(id){
 }
 async function moveTo(id,date,time){
   const s=SLOTS.find(x=>x.id===id);if(!s||(s.date===date&&s.time===time))return;
-  if(!dayOk(s.tid,date))return toast(L(`${fmtD(date)}에는 바로 옮길 수 없어요`,`You cannot move to ${fmtD(date)}`),1);
-  const old={date:s.date,time:s.time,st:s.st};s.date=date;s.time=time;if(s.st==='miss')s.st='ok';render();
-  try{await post({action:'update',id,fields:{date,time}});toast(L(`${fmtD(date)} ${time}로 옮겼어요`,`Moved to ${fmtD(date)} ${time}`))}
+  const ak=asker(s);
+  if(ak?dayMode(s.tid,date)!=='req':!dayOk(s.tid,date))return toast(L(`${fmtD(date)}에는 바로 옮길 수 없어요`,`You cannot move to ${fmtD(date)}`),1);
+  const appr=ak&&isNat(s.tid)?dayOwner(s.tid,date):'';
+  const old={date:s.date,time:s.time,st:s.st,appr:s.appr};s.date=date;s.time=time;if(ak){s.st='req';s.appr=appr}else if(s.st==='miss')s.st='ok';render();
+  try{await post({action:'update',id,fields:{date,time},appr});toast(ak?L(`${fmtD(date)} ${time}로 옮겼어요 · ${tn(appr||s.tid)} 선생님 승인을 다시 기다려요`,`Moved to ${fmtD(date)} ${time} · waiting for ${tn(appr||s.tid)} to approve again`):L(`${fmtD(date)} ${time}로 옮겼어요`,`Moved to ${fmtD(date)} ${time}`))}
   catch(e){Object.assign(s,old);render();toast(e.message,1)}
 }
 /* ===== 학부모 안내 문자 =====
