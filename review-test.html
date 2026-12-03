@@ -94,6 +94,7 @@
   .seg button{ border:0; background:transparent; cursor:pointer; font-weight:800; font-size:max(12px,calc(var(--u)*1)); padding:.55em 1.1em; white-space:nowrap; }
   .seg button.on{ background:var(--blk); color:#fff; }
   /* 시험지별: 레벨 카드 안에 시험지 줄 + 그 시험지를 쓰는 반들 */
+  .tp.sj{ grid-template-columns:auto auto 1fr auto !important; } .tp.sj.on .cls{ text-decoration:line-through; text-decoration-thickness:2px; opacity:.45; }
   .tp{ display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:calc(var(--u)*.7*var(--k,1));
     padding:calc(var(--u)*.55*var(--k,1)) calc(var(--u)*1); border-top:1.5px solid var(--blk); cursor:pointer; user-select:none; background:#FFFDF5; }
   .tp:first-child{ border-top:0; } .tp:hover{ background:#FFF6DB; }
@@ -185,7 +186,7 @@
   <a class="pill" href="staff-home.html">← For Staff</a>
   <span class="brand">Review Test<span>.</span></span>
   <span class="sp"></span>
-  <div class="seg" id="view"><button data-v="p">시험지별 (레벨)</button><button data-v="t">선생님별</button></div>
+  <div class="seg" id="view"><button data-v="p">시험지별 (레벨)</button><button data-v="t">선생님별</button><button data-v="s">과목별</button></div>
   <button class="pill" id="todayBtn">캘린더</button>
   <button class="pill" id="slipBtn">반별 표지 인쇄</button>
   <button class="pill dark" id="printBtn">인쇄하기</button>
@@ -362,9 +363,9 @@ function render(){
     (NOTES[DS]?`<span class="tag note">${NOTES[DS][0]} · ${NOTES[DS][1]}</span>`:'')+
     (list.some(x=>x.jr)?`<span class="tag alert">Jr. Test</span>`:'')+
     (DONE[DS]?`<span class="tag dn">✕ 완료 · ${esc(DONE[DS].name)}</span>`:'');
-  const PT=VIEW==='p'?papersOf(list).flatMap(g=>g.tests):null;   // 시험지별이면 종류 단위로 셈
+  const PT=VIEW!=='t'?papersOf(list).flatMap(g=>g.tests):null;   // 시험지별·과목별이면 종류 단위로 셈
   const done=PT?PT.filter(t=>t.items.every(x=>chk.has(x.id))).length:list.filter(x=>chk.has(x.id)).length,total=PT?PT.length:list.length;
-  $('#stat').innerHTML=list.length?`<span class="chip y">${VIEW==='p'?`시험지 <b>${papersOf(list).reduce((a,g)=>a+g.tests.length,0)}</b>종류 · `:''}총 <b>${list.reduce((a,x)=>a+qty(x),0)}</b>장</span><span class="chip${done===total?' done':''}">뽑음 <b>${done}</b> / ${total}</span>`:'';
+  $('#stat').innerHTML=list.length?`<span class="chip y">${VIEW!=='t'?`시험지 <b>${papersOf(list).reduce((a,g)=>a+g.tests.length,0)}</b>종류 · `:''}총 <b>${list.reduce((a,x)=>a+qty(x),0)}</b>장</span><span class="chip${done===total?' done':''}">뽑음 <b>${done}</b> / ${total}</span>`:'';
   if(!list.length){
     const why=OFF[DS]||(wd===0||wd===6?'Weekend':DS<TERM_FROM||DS>TERM_TO?'Out of term':'No Class');
     $('#board').innerHTML=`<div class="empty"><div><div class="big">${esc(why)}</div><div class="sm">${wd===0||wd===6?'주말이에요':'이 날은 수업이 없어요'} · 옆 화살표로 날짜를 바꿔요</div></div></div>`;
@@ -372,6 +373,7 @@ function render(){
   }
   document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));
   if(VIEW==='p'){renderPapers(list,chk,d,wd,m,n);return}
+  if(VIEW==='s'){renderSubjects(list,chk,d,wd,m,n);return}
   // 선생님마다: 반마다 따로 한 줄 (같은 레벨이 여러 반이어도 분리), 레벨 → 번호 → 과목 → Day → 수업 시간 순
   const by={};list.forEach(x=>{const g=(by[x.t]=by[x.t]||{}),k=x.id;(g[k]=g[k]||{...x,ids:[],q:0}).ids.push(x.id);g[k].q+=qty(x)});
   const names=Object.keys(by).sort((a,b)=>(ORDER.indexOf(a)+99*(ORDER.indexOf(a)<0))-(ORDER.indexOf(b)+99*(ORDER.indexOf(b)<0)));
@@ -431,6 +433,27 @@ function renderPapers(list,chk,d,wd,m,n){
   $('#print').innerHTML=`<h1>Review Test · ${WD[wd]}, ${MON[d.getMonth()]} ${d.getDate()}</h1>
     <div class="sub0">${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${WK[wd]}) · 시험지 ${P.reduce((a,g)=>a+g.tests.length,0)}종류 · 총 ${list.reduce((a,x)=>a+qty(x),0)}장${m?' · MWF '+Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(', '):''}${n?' · T/TH Day '+n:''}${NOTES[DS]?' · '+NOTES[DS][1]:''}</div>
     <div class="cols">${P.map(g=>`<div class="t"><h2><span>${(LVF[g.lv[0]]||[''])[0]} ${g.lv[1]}</span><span>${g.tests.length}종류</span></h2>${g.tests.map(t=>`<div class="r rp"><span class="sq"></span><b>${t.ps||t.sub} ${t.jr?'Jr. Test':t.label}</b><span></span><b>${t.items.reduce((a,x)=>a+qty(x),0)||''}${t.items.reduce((a,x)=>a+qty(x),0)?'장':''}</b></div>`).join('')}</div>`).join('')}</div>`;
+}
+
+// 과목별: 과목(LF·GW / FW·RA / NS·AD / PS) → 그 과목 시험지(레벨 + Day) · 반이 달라도 같은 시험지는 한 줄
+const SUBG=[['LF','GW'],['FW','RA'],['NS','AD'],['PS']],SUBC={LF:'c-yel',FW:'c-mag',NS:'c-blu',PS:'c-red'};
+function renderSubjects(list,chk,d,wd,m,n){
+  const P=papersOf(list).flatMap(g=>g.tests.map(t=>({...t,lv:g.lv})));
+  const G=SUBG.map(g=>({name:g.join(' · '),key:g[0],tests:P.filter(t=>g.includes(t.sub))})).filter(g=>g.tests.length);
+  const other=P.filter(t=>!SUBG.flat().includes(t.sub));if(other.length)G.push({name:'기타',key:'PS',tests:other});
+  const lvTxt=t=>`${(LVF[t.lv[0]]||[t.lv[0]])[0]} ${t.lv.slice(1)}`;
+  $('#board').innerHTML=G.map((g,i)=>{const all=g.tests.flatMap(t=>t.items),k=all.filter(x=>chk.has(x.id)).length;
+    return `<div class="card ${SUBC[g.key]||COLORS[i%4]}${k===all.length?' all':''}"><span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+      <div class="ch"><span class="num">${pad(i+1)}</span><h3>${esc(g.name)}</h3><span class="cnt">${g.tests.length}종류</span></div>
+      <div class="rows">${g.tests.map(t=>{const ids=t.items.map(x=>x.id),c=ids.filter(id=>chk.has(id)).length;
+        return `<div class="tp sj${c===ids.length?' on':c?' part':''}" data-ids="${esc(ids.join(','))}" title="누르면 이 시험지 전체 뽑음 표시">
+          <span class="box">${c===ids.length?'✓':''}</span><span class="cls">${lvTxt(t)}</span><span class="what"><span class="s ${t.sub}">${t.ps||t.sub}</span>${t.jr?'<span class="jr">Jr. Test</span>':t.label}</span><span class="n">${qtxt(t.items.reduce((a,x)=>a+qty(x),0))}</span></div>`}).join('')}</div></div>`}).join('');
+  fit();
+  document.querySelectorAll('.tp').forEach(r=>r.onclick=()=>toggle(r.dataset.ids.split(',')));
+  // 인쇄 (흑백): 과목별 시험지 목록
+  $('#print').innerHTML=`<h1>Review Test · ${WD[wd]}, ${MON[d.getMonth()]} ${d.getDate()}</h1>
+    <div class="sub0">${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${WK[wd]}) · 과목별 · 시험지 ${P.length}종류 · 총 ${list.reduce((a,x)=>a+qty(x),0)}장${m?' · MWF '+Object.entries(m).map(([k,v])=>`${k[0]}/${k[1]} Day ${v}`).join(', '):''}${n?' · T/TH Day '+n:''}${NOTES[DS]?' · '+NOTES[DS][1]:''}</div>
+    <div class="cols">${G.map(g=>`<div class="t"><h2><span>${esc(g.name)}</span><span>${g.tests.length}종류</span></h2>${g.tests.map(t=>{const q=t.items.reduce((a,x)=>a+qty(x),0);return `<div class="r rt"><span class="sq"></span><b>${lvTxt(t)}</b><b>${t.ps||t.sub} ${t.jr?'Jr. Test':t.label}</b><b>${q?q+'장':''}</b></div>`}).join('')}</div>`).join('')}</div>`;
 }
 const L2=(n,w)=>`${n}${w}`;
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;try{localStorage.setItem('rt-view',VIEW)}catch(e){}render()});
