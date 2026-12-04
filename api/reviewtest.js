@@ -7,6 +7,36 @@ const LOG = 'RTLog';
 const RT_ACCESS = ['cyjdj00', 'cyjdj02', 'cyjdj05', 'cyjdjpt'];   // Tina · Ryan · Hazel · 알바 (review-test.html과 같은 목록)
 const HEAD = ['시각', '아이디', '이름', '수업날짜', '동작', '항목ID', '내용'];
 
+// ===== 학생 수 관리 (Tina · Ryan만 고침) — 학생 이름은 저장하지 않고 반별 명수만 =====
+//  RTRoster 탭: 1행 머리글, 2행 A저장시각 B아이디 C이름 D반별 명수(JSON {"MF|I3-A":8, ...})
+//  아직 저장한 적이 없으면 아래 BASE_QTY(대표님 확인 2026-12-04)를 써요. 키: 존|반 (MF·MM·MT = 월수금 앞·중간·뒤, TF·TT = 화목 앞·뒤)
+const ROSTER = 'RTRoster';
+const ROSTER_ADMIN = ['cyjdj00', 'cyjdj02'];   // Tina 원장님 · Ryan
+const RHEAD = ['저장시각', '아이디', '이름', '반별 명수(JSON)'];
+const BASE_QTY = {"MF|W1-A": 2, "MF|I1-A": 12, "MF|I2-A": 9, "MF|I2-B": 8, "MF|I3-A": 10, "MF|I3-B": 12, "MF|I4-A": 10, "MM|I2-A": 11, "MM|I3-A": 8, "MM|I3-B": 8, "MM|I4-A": 8, "MM|I4-B": 9, "MM|N1-A": 12, "MM|N1-B": 12, "MM|N2-A": 9, "MT|N1-A": 8, "MT|N1-B": 7, "MT|N3-A": 10, "MT|N3-B": 9, "MT|N4-A": 8, "MT|G1-A": 6, "TF|W2-A": 5, "TF|I1-A": 11, "TF|I2-A": 8, "TF|I2-B": 10, "TF|I3-A": 12, "TF|I3-B": 11, "TF|I4-A": 10, "TF|I4-B": 10, "TT|N1-A": 12, "TT|N1-B": 11, "TT|N2-A": 10, "TT|N2-B": 10, "TT|N3-A": 7, "TT|N3-B": 10, "TT|N4-A": 7, "TT|G1-A": 9, "TT|G3-A": 8};
+const KEYS = Object.keys(BASE_QTY);
+async function ensureRosterTab(token) {
+  const meta = await call(`${base()}?fields=sheets.properties.title`, token);
+  if ((meta.sheets || []).some((x) => x.properties.title === ROSTER)) return;
+  await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: ROSTER } } }] }) });
+  await call(`${base()}/values/${encodeURIComponent(`${ROSTER}!A1:D1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [RHEAD] }) });
+}
+async function readQty(token) {
+  await ensureRosterTab(token);
+  const d = await call(`${base()}/values/${encodeURIComponent(`${ROSTER}!A2:D2`)}`, token);
+  const r = (d.values || [])[0] || [];
+  let saved = null; try { saved = r[3] ? JSON.parse(r[3]) : null; } catch (e) { saved = null; }
+  const qty = { ...BASE_QTY };
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) KEYS.forEach((k) => { const n = +saved[k]; if (Number.isInteger(n) && n >= 0) qty[k] = n; });
+  return { qty, at: saved ? r[0] || '' : '', by: saved ? r[2] || '' : '' };
+}
+function cleanQty(q) {   // 아는 반만, 0~40 정수만
+  if (!q || typeof q !== 'object') return null;
+  const out = {};
+  for (const k of KEYS) { const n = +q[k]; if (!Number.isInteger(n) || n < 0 || n > 40) return null; out[k] = n; }
+  return out;
+}
+
 function b64u(input) {
   return Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -85,6 +115,11 @@ module.exports = async (req, res) => {
     if (!SHEET_ID) throw new Error('GOOGLE_SHEET_ID 환경변수가 없어요');
     const token = await getAccessToken();
     await ensureTab(token);
+    if (req.method === 'GET' && req.query && req.query.roster) {   // ?roster=1&me=아이디 → 반별 학생 수
+      const me = s(req.query.me, 30);
+      if (!RT_ACCESS.includes(me)) return res.status(403).json({ error: '이 기능을 쓸 수 없는 계정이에요' });
+      return res.status(200).json(await readQty(token));
+    }
     if (req.method === 'GET') {   // ?date=YYYY-MM-DD → 그날 뽑은 항목 + 끝낸 날짜 전체
       const date = s(req.query && req.query.date, 10);
       const st = state(await readLog(token));
@@ -94,6 +129,18 @@ module.exports = async (req, res) => {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const me = s(b.me, 30), name = s(b.meName, 30), date = s(b.date, 10);
     if (!RT_ACCESS.includes(me)) return res.status(403).json({ error: '이 기능을 쓸 수 없는 계정이에요' });
+    if (b.action === 'roster') {   // 학생 수 관리 저장 — Tina · Ryan만
+      if (!ROSTER_ADMIN.includes(me)) return res.status(403).json({ error: '학생 수 관리는 Tina 원장님 · Ryan만 고칠 수 있어요' });
+      const q = cleanQty(b.qty);
+      if (!q) return res.status(400).json({ error: '반별 명수가 올바르지 않아요 (0~40 숫자)' });
+      const cur = await readQty(token);
+      if (!b.force && (b.base || '') !== (cur.at || '')) return res.status(409).json({ error: `그 사이 ${cur.by || '다른 사람'}님이 ${cur.at}에 먼저 저장했어요`, conflict: true, at: cur.at, by: cur.by });
+      const t = now();
+      await call(`${base()}/values/${encodeURIComponent(`${ROSTER}!A2:D2`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [[t, me, name, JSON.stringify(q)]] }) });
+      const diff = KEYS.filter((k) => cur.qty[k] !== q[k]).map((k) => `${k} ${cur.qty[k]}→${q[k]}`).join(', ');
+      await append(token, [[t, me, name, t.slice(0, 10), '학생수저장', '', s(diff || '변화 없음', 300)]]);
+      return res.status(200).json({ ok: true, at: t, by: name, qty: q });
+    }
     if (!isDate(date)) return res.status(400).json({ error: '날짜가 올바르지 않아요' });
     const t = now();
     if (b.action === 'check') {   // 뽑음 / 취소 — items: [{id, desc}]

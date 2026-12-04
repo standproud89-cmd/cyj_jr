@@ -118,6 +118,36 @@
   .toast{ position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(20px); opacity:0; background:var(--blk); color:#fff; font-weight:700; padding:12px 20px; border-radius:14px; transition:.2s; pointer-events:none; z-index:30; }
   .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
 
+  /* 학생 수 관리 (Tina · Ryan) — 엑셀과 같은 순서(월수금 앞·중간·뒤 / 화목 앞·뒤), 화면은 정이조 톤 */
+  .rov{ position:fixed; inset:0; z-index:60; background:var(--paper); display:flex; flex-direction:column; }
+  .rbar{ display:flex; align-items:center; gap:calc(var(--u)*1.6); padding:calc(var(--u)*1.8) calc(var(--u)*3) calc(var(--u)*1.2); flex-wrap:wrap; }
+  .rbar .ko{ font-weight:700; color:var(--soft); font-size:max(12px,calc(var(--u)*1)); }
+  .rbar .dirty{ background:var(--mag); color:#fff; border-color:var(--mag); }
+  .rbody{ flex:1; overflow:auto; padding:calc(var(--u)*.6) calc(var(--u)*3) calc(var(--u)*4); }
+  .rsec{ margin-bottom:calc(var(--u)*2.6); }
+  .rsec .rh{ display:flex; align-items:center; gap:10px; margin-bottom:calc(var(--u)*1.2); flex-wrap:wrap; }
+  .rsec .rh h3{ margin:0; font-family:var(--en); font-weight:800; font-size:max(22px,calc(var(--u)*2.4)); letter-spacing:-.01em; }
+  .rsec .rh h3 span{ color:var(--mag); }
+  .rgrp{ display:flex; align-items:stretch; gap:calc(var(--u)*1.2); margin-bottom:calc(var(--u)*1.4); }
+  .rgrp .zl{ flex:0 0 calc(var(--u)*9); min-width:96px; display:flex; flex-direction:column; justify-content:center; gap:4px; padding-right:4px; border-right:2.5px dashed var(--line); }
+  .rgrp .zl b{ font-family:var(--en); font-weight:800; font-size:max(17px,calc(var(--u)*1.7)); }
+  .rgrp .zl small{ font-weight:700; color:var(--soft); font-size:max(11px,calc(var(--u)*.9)); }
+  .rtiles{ flex:1; display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:calc(var(--u)*1); }
+  .rt{ position:relative; background:#fff; border:2.5px solid var(--blk); border-radius:calc(var(--u)*1.1); box-shadow:3px 3px 0 var(--blk); overflow:hidden; display:flex; flex-direction:column; }
+  .rt .rth{ background:var(--cc); border-bottom:2px solid var(--blk); padding:.4em .6em .35em; display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .rt .rth b{ font-family:var(--en); font-weight:800; font-size:max(15px,calc(var(--u)*1.45)); letter-spacing:-.01em; white-space:nowrap; line-height:1.1; }
+  .rt .rth small{ font-family:var(--en); font-weight:700; font-size:max(10px,calc(var(--u)*.85)); opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rt.c-blu .rth, .rt.c-mag .rth, .rt.c-red .rth{ color:#fff; }
+  .rt .rtb{ flex:1; display:flex; align-items:center; justify-content:center; gap:3px; padding:.3em .3em .35em; }
+  .rt input{ width:1.5em; border:0; background:transparent; text-align:center; font-family:var(--en); font-weight:800; font-size:max(28px,calc(var(--u)*3.2)); color:var(--blk); outline:0; padding:0;
+    -moz-appearance:textfield; appearance:textfield; }
+  .rt input::-webkit-outer-spin-button, .rt input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .rt .rtb span{ font-weight:800; font-size:max(12px,calc(var(--u)*1)); color:var(--soft); }
+  .rt:focus-within{ box-shadow:3px 3px 0 var(--blk), 0 0 0 3px var(--blu); }
+  .rt.full .rtb{ background:var(--yel); } .rt.full input{ color:var(--red); }
+  .rt.chg{ border-color:var(--mag); box-shadow:3px 3px 0 var(--mag); }
+  .rt.chg::after{ content:'수정'; position:absolute; left:6px; bottom:4px; font-size:10px; font-weight:800; color:var(--mag); }
+
   /* 끝낸 날짜 달력 팝업 */
   .ov{ position:fixed; inset:0; background:rgba(26,23,23,.45); display:grid; place-items:center; z-index:40; padding:16px; }
   .pop{ background:#fff; border:2.5px solid var(--blk); border-radius:18px; box-shadow:6px 6px 0 var(--blk); width:min(1080px,100%); max-height:calc(100dvh - 32px); overflow:auto; position:relative; padding:22px 26px 20px; }
@@ -188,6 +218,7 @@
   <span class="sp"></span>
   <div class="seg" id="view"><button data-v="p">시험지별 (레벨)</button><button data-v="t">선생님별</button><button data-v="s">과목별</button></div>
   <button class="pill" id="todayBtn">캘린더</button>
+  <button class="pill" id="rosBtn" hidden>학생 수 관리</button>
   <button class="pill" id="slipBtn">반별 표지 인쇄</button>
   <button class="pill dark" id="printBtn">인쇄하기</button>
 </div>
@@ -207,6 +238,7 @@
 <div id="slips"></div>
 <div class="toast" id="toast"></div>
 <div class="ov" id="ov" hidden></div>
+<div class="rov" id="rov" hidden></div>
 
 <script>
 /* ===== 접근: Tina 원장님 · Ryan · Hazel · 알바(cyjdjpt) (staff-home.html의 RT_ACCESS와 같은 목록) ===== */
@@ -282,9 +314,10 @@ const JR_DAY=20, WIND_JR={'2027-02-12':[59]};   // Day 20 / Wind Lesson 59 = Jr.
 const TERM_FROM='2026-11-30', TERM_TO='2027-02-26';
 const MWF_LIST=Object.keys(MWF_DAYS).sort();
 
-/* ===== 반별 학생 수 = 그 반 시험지 장수 (대표님 엑셀 2026-12-02 · 12월 신규생 포함 · 대기생 제외)
+/* ===== 반별 학생 수 = 그 반 시험지 장수 (대표님 엑셀 2026-12-02 · 12/4 확인: M(M) I3-A 8명 · T(F) I3-B 11명)
+   학생 수 관리(Tina·Ryan)에서 저장한 숫자가 있으면 그걸로 바뀜
    키: 존|반 — 한 반의 FW · LF · NS(또는 PS·GW·RA·AD) 장수는 같음 ===== */
-const QTY={"MF|W1-A": 2, "MF|I1-A": 12, "MF|I2-A": 9, "MF|I2-B": 8, "MF|I3-A": 10, "MF|I3-B": 12, "MF|I4-A": 10, "MM|I2-A": 11, "MM|I3-A": 9, "MM|I3-B": 8, "MM|I4-A": 8, "MM|I4-B": 9, "MM|N1-A": 12, "MM|N1-B": 12, "MM|N2-A": 9, "MT|N1-A": 8, "MT|N1-B": 7, "MT|N3-A": 10, "MT|N3-B": 9, "MT|N4-A": 8, "MT|G1-A": 6, "TF|W2-A": 5, "TF|I1-A": 11, "TF|I2-A": 8, "TF|I2-B": 10, "TF|I3-A": 12, "TF|I3-B": 10, "TF|I4-A": 10, "TF|I4-B": 10, "TT|N1-A": 12, "TT|N1-B": 11, "TT|N2-A": 10, "TT|N2-B": 10, "TT|N3-A": 7, "TT|N3-B": 10, "TT|N4-A": 7, "TT|G1-A": 9, "TT|G3-A": 8};
+const QTY={"MF|W1-A": 2, "MF|I1-A": 12, "MF|I2-A": 9, "MF|I2-B": 8, "MF|I3-A": 10, "MF|I3-B": 12, "MF|I4-A": 10, "MM|I2-A": 11, "MM|I3-A": 8, "MM|I3-B": 8, "MM|I4-A": 8, "MM|I4-B": 9, "MM|N1-A": 12, "MM|N1-B": 12, "MM|N2-A": 9, "MT|N1-A": 8, "MT|N1-B": 7, "MT|N3-A": 10, "MT|N3-B": 9, "MT|N4-A": 8, "MT|G1-A": 6, "TF|W2-A": 5, "TF|I1-A": 11, "TF|I2-A": 8, "TF|I2-B": 10, "TF|I3-A": 12, "TF|I3-B": 11, "TF|I4-A": 10, "TF|I4-B": 10, "TT|N1-A": 12, "TT|N1-B": 11, "TT|N2-A": 10, "TT|N2-B": 10, "TT|N3-A": 7, "TT|N3-B": 10, "TT|N4-A": 7, "TT|G1-A": 9, "TT|G3-A": 8};
 const qty=x=>QTY[x.z+'|'+x.c]||0;
 const qtxt=n=>n?`${n}<small>장</small>`:'';
 
@@ -514,8 +547,69 @@ function buildSlips(){
 }
 $('#slipBtn').onclick=()=>{if(!buildSlips())return toast('이 날은 수업이 없어요');document.body.classList.add('slips');window.print()};
 addEventListener('afterprint',()=>document.body.classList.remove('slips'));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)return closeCal();if(!$('#ov').hidden)return;if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
+document.addEventListener('keydown',e=>{if(!$('#rov').hidden)return;if(e.key==='Escape'&&!$('#ov').hidden)return closeCal();if(!$('#ov').hidden)return;if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)});
 if(ME&&RT_ACCESS.includes(ME))render();
+
+/* ===== 학생 수 관리 — Tina 원장님(cyjdj00) · Ryan(cyjdj02)만 =====
+   대표님 엑셀과 같은 모양(반 머리글 색 · 담임 줄)에 학생 이름 없이 반별 명수만 · [저장]하면 시험지 장수에 바로 반영
+   저장 위치: 구글시트 RTRoster 탭 (누가 어느 반을 몇 → 몇으로 바꿨는지는 RTLog에도 한 줄) */
+const ROSTER_ADMIN=['cyjdj00','cyjdj02'];
+const RLAYOUT=[{"title":"월수금반","parts":[],"cols":[{"c":"W1-A","z":"MF","t":"Chloe","hb":"#E46C0A","tb":"#FCE4D6"},{"c":"I1-A","z":"MF","t":"Hazel","hb":"#0070C0","tb":"#FCE4D6"},{"c":"I2-A","z":"MF","t":"Chloe","hb":"#7030A0","tb":"#FCE4D6"},{"c":"I2-B","z":"MF","t":"Justin","hb":"#7030A0","tb":"#FCE4D6"},{"c":"I3-A","z":"MF","t":"Lily","hb":"#D99694","tb":"#FCE4D6"},{"c":"I3-B","z":"MF","t":"Rachel","hb":"#D99694","tb":"#FCE4D6"},{"c":"I4-A","z":"MF","t":"Ryan","hb":"#FFFF00","tb":"#FCE4D6"},{"sep":1},{"c":"I2-A","z":"MM","t":"Justin","hb":"#7030A0","tb":"#FCE4D6"},{"c":"I3-A","z":"MM","t":"Justin","hb":"#D99694","tb":"#FCE4D6"},{"c":"I3-B","z":"MM","t":"Clara","hb":"#D99694","tb":"#FCE4D6"},{"c":"I4-A","z":"MM","t":"Ryan","hb":"#FFFF00","tb":"#FCE4D6"},{"c":"I4-B","z":"MM","t":"Hazel","hb":"#FFFF00","tb":"#FCE4D6"},{"c":"N1-A","z":"MM","t":"Rachel","hb":"#00B050","tb":"#FCE4D6"},{"c":"N1-B","z":"MM","t":"Clara","hb":"#00B050","tb":"#FCE4D6"},{"c":"N2-A","z":"MM","t":"Lily","hb":"#92CDDD","tb":"#FCE4D6"},{"sep":1},{"c":"N1-A","z":"MT","t":"Rachel","hb":"#00B050","tb":"#FCE4D6"},{"c":"N1-B","z":"MT","t":"Justin","hb":"#00B050","tb":"#FCE4D6"},{"c":"N3-A","z":"MT","t":"Hazel","hb":"#568ED4","tb":"#FCE4D6"},{"c":"N3-B","z":"MT","t":"Chloe","hb":"#568ED4","tb":"#FCE4D6"},{"c":"N4-A","z":"MT","t":"Lily","hb":"#00B0F0","tb":"#FCE4D6"},{"c":"G1-A","z":"MT","t":"Ryan","hb":"#FAC090","tb":"#FCE4D6"}]},{"title":"화목반 17개","parts":[[0,9,"(앞)8개 3:10~5:15"],[10,20,"(뒤)9개반 5:20~7:44"]],"cols":[{"c":"W1-A","z":"TF","t":"","hb":"#808080","tb":"#808080"},{"c":"W2-A","z":"TF","t":"Clara","hb":"#E46C0A","tb":"#FCE4D6"},{"c":"I1-A","z":"TF","t":"Ryan","hb":"#0070C0","tb":"#FCE4D6"},{"c":"I2-A","z":"TF","t":"Rachel","hb":"#7030A0","tb":"#FCE4D6"},{"c":"I2-B","z":"TF","t":"Clara","hb":"#7030A0","tb":"#FCE4D6"},{"c":"I3-A","z":"TF","t":"Justin","hb":"#D99694","tb":"#FCE4D6"},{"c":"I3-B","z":"TF","t":"Lily","hb":"#D99694","tb":"#FCE4D6"},{"c":"I4-A","z":"TF","t":"Hazel","hb":"#FFFF00","tb":"#FCE4D6"},{"c":"I4-B","z":"TF","t":"Chloe","hb":"#FFFF00","tb":"#FCE4D6"},{"sep":1},{"c":"N1-A","z":"TT","t":"Chloe","hb":"#00B050","tb":"#FCE4D6"},{"c":"N1-B","z":"TT","t":"Rachel","hb":"#00B050","tb":"#FCE4D6"},{"c":"N2-A","z":"TT","t":"Ryan","hb":"#92CDDD","tb":"#FCE4D6"},{"c":"N2-B","z":"TT","t":"Lily","hb":"#92CDDD","tb":"#FCE4D6"},{"c":"N3-A","z":"TT","t":"Clara","hb":"#568ED4","tb":"#FCE4D6"},{"c":"N3-B","z":"TT","t":"Clara","hb":"#568ED4","tb":"#FCE4D6"},{"c":"N4-A","z":"TT","t":"Ryan","hb":"#00B0F0","tb":"#FCE4D6"},{"c":"G1-A","z":"TT","t":"Justin","hb":"#FAC090","tb":"#FCE4D6"},{"c":"G2-A","z":"TT","t":"Hazel","hb":"#666666","tb":"#666666"},{"c":"G3-A","z":"TT","t":"Hazel","hb":"#FFE699","tb":"#FCE4D6"}]}];
+let ROS_AT='',ROS_BY='',ROS_DIRTY=false,RQ=null;   // RQ = 팝업에서 고치는 중인 숫자
+async function pullRoster(){   // 모두: 반별 학생 수 받아서 QTY에 반영
+  try{const r=await fetch('/api/reviewtest?roster=1&me='+encodeURIComponent(ME),{cache:'no-store'});const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||r.status);
+    Object.assign(QTY,d.qty||{});ROS_AT=d.at||'';ROS_BY=d.by||'';render();if(!$('#rov').hidden&&!ROS_DIRTY)drawRoster();return true}
+  catch(e){return false}}
+if(ROSTER_ADMIN.includes(ME))$('#rosBtn').hidden=false;
+if(ME&&RT_ACCESS.includes(ME))pullRoster();
+function openRoster(){
+  if(!ROSTER_ADMIN.includes(ME))return;
+  $('#rov').hidden=false;document.body.style.overflow='hidden';
+  RQ={...QTY};ROS_DIRTY=false;drawRoster();pullRoster();
+}
+function closeRoster(){
+  if(ROS_DIRTY&&!confirm('저장하지 않은 수정이 있어요. 저장하지 않고 닫을까요?'))return;
+  ROS_DIRTY=false;$('#rov').hidden=true;document.body.style.overflow='';
+}
+const RZONE={MF:['앞','M(F) 2:30~'],MM:['중간','M(M) 4:10~'],MT:['뒤','M(T) 5:57~'],TF:['앞','T(F) 3:10~5:15'],TT:['뒤','T(T) 5:20~7:44']};
+function drawRoster(){
+  if(!ROS_DIRTY)RQ={...QTY};
+  const sec=RLAYOUT.map((b,bi)=>{
+    const live=b.cols.filter(c=>!c.sep&&(c.z+'|'+c.c) in QTY),zones=[...new Set(live.map(c=>c.z))];
+    const sum=live.reduce((n,c)=>n+(+RQ[c.z+'|'+c.c]||0),0),tth=bi===1;
+    const grp=zones.map(z=>{const cs=live.filter(c=>c.z===z);
+      return `<div class="rgrp"><div class="zl"><b>${RZONE[z][0]}</b><small>${RZONE[z][1]}</small><small>${cs.length}개 반</small></div><div class="rtiles">${cs.map(c=>{
+        const k=c.z+'|'+c.c,n=+RQ[k]||0;
+        return `<label class="rt ${(LVF[c.c[0]]||['','c-yel'])[1]}${n>=12?' full':''}${n!==QTY[k]?' chg':''}"><div class="rth"><b>${esc(c.c)}</b><small>${esc(c.t)}</small></div>
+          <div class="rtb"><input type="number" inputmode="numeric" min="0" max="40" value="${n}" data-q="${k}" data-bi="${bi}"><span>명</span></div></label>`}).join('')}</div></div>`}).join('');
+    return `<div class="rsec"><div class="rh"><h3>${tth?'Tue · Thu':'Mon · Wed · Fri'}<span>.</span></h3><span class="chip">${tth?'화목반':'월수금반'} <b>${live.length}</b>개</span><span class="chip y">학생 <b id="rsum${bi}">${sum}</b>명</span></div>${grp}</div>`}).join('');
+  $('#rov').innerHTML=`<div class="rbar"><button class="pill" id="rX">← 닫기</button><span class="brand">Students<span>.</span></span>
+      <span class="ko">학생 수 관리 · 반별 학생 수 = 그 반 과목별 시험지 장수 · [저장]하면 바로 반영</span><span class="sp"></span>
+      <span class="chip">${ROS_AT?`마지막 저장 ${esc(ROS_AT)} · ${esc(ROS_BY)}`:'대표님 엑셀(12/4) 기준'}</span><span class="chip dirty" id="rDirty" ${ROS_DIRTY?'':'hidden'}>저장 안 한 수정 있음</span>
+      <button class="pill dark" id="rSave">저장</button></div>
+    <div class="rbody">${sec}</div>`;
+  $('#rX').onclick=closeRoster;$('#rSave').onclick=saveRoster;
+  const ins=[...$('#rov').querySelectorAll('[data-q]')];
+  ins.forEach((el,ix)=>{
+    el.onfocus=()=>el.select();
+    el.oninput=()=>{const k=el.dataset.q,n=Math.max(0,Math.min(40,parseInt(el.value,10)||0));RQ[k]=n;ROS_DIRTY=true;
+      const t=el.closest('.rt');t.classList.toggle('full',n>=12);t.classList.toggle('chg',n!==QTY[k]);
+      $('#rsum'+el.dataset.bi).textContent=ins.filter(x=>x.dataset.bi===el.dataset.bi).reduce((a,x)=>a+(+RQ[x.dataset.q]||0),0);
+      $('#rDirty').hidden=false};
+    el.onkeydown=e=>{if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();const n=ins[ix+(e.shiftKey?-1:1)];if(n)n.focus()}};
+  });
+}
+async function saveRoster(force){
+  const bt=$('#rSave');bt.disabled=true;bt.textContent='저장 중…';
+  try{const d=await api({action:'roster',date:ymd(new Date()),qty:RQ,base:ROS_AT,force:force===true});
+    ROS_AT=d.at||'';ROS_BY=d.by||ME_NAME;ROS_DIRTY=false;Object.assign(QTY,d.qty||{});render();drawRoster();toast('저장했어요 · 시험지 장수에 바로 반영됐어요')}
+  catch(e){bt.disabled=false;bt.textContent='저장';
+    if(/먼저 저장/.test(e.message)){if(confirm(e.message+'\n\n내 화면 숫자로 덮어쓸까요? (취소하면 그대로 두고, 닫았다 다시 열면 최신 숫자를 볼 수 있어요)'))saveRoster(true)}
+    else toast('저장하지 못했어요 · '+e.message)}
+}
+$('#rosBtn').onclick=openRoster;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rov').hidden)closeRoster()});
+addEventListener('beforeunload',e=>{if(ROS_DIRTY){e.preventDefault();e.returnValue=''}});
 </script>
 </body>
 </html>
