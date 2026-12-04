@@ -161,12 +161,14 @@ module.exports = async (req, res) => {
       b.action = 'add';
     }
     if (b.action === 'add') {   // 여러 달 한꺼번에 (같은 묶음ID) — 본인/권한 있는 페이지는 바로, 아니면 '신청'
-      const list = (Array.isArray(b.items) ? b.items : []).slice(0, 6).map(clean);
+      const raw = (Array.isArray(b.items) ? b.items : []).slice(0, 6), list = raw.map(clean);
       if (!list.length) return res.status(400).json({ error: '넣을 일정이 없어요' });
       const tid = list[0].tid, appr = s(b.appr, 30);
       // 원어민 달력에서 다른 한국인 선생님 날이면 → 그 선생님께 신청 (원장님은 바로)
-      const direct = canEdit(me, role, tid) && !(appr && appr !== me && role !== 'director');
-      if (!direct && NATIVES.includes(me)) return res.status(403).json({ error: '다른 선생님 일정은 신청할 수 없어요' });
+      const dirOf = (a) => canEdit(me, role, tid) && !(a && a !== me && role !== 'director');
+      const apprI = (i) => (raw[i] && typeof raw[i].appr === 'string') ? s(raw[i].appr, 30) : appr;   // 원어민 달력: 달마다 그 날 담당 선생님이 다를 수 있음
+      const direct = dirOf(appr);
+      if (NATIVES.includes(me) && list.some((o, i) => !dirOf(apprI(i)))) return res.status(403).json({ error: '다른 선생님 일정은 신청할 수 없어요' });
       const series = 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const bl = (await read(token, BLOCKS)).filter((r) => r[0] && r[1] === tid);
       const onVac = (d) => bl.some((r) => normDate(r[2]) <= d && d <= normDate(r[3]));
@@ -175,10 +177,12 @@ module.exports = async (req, res) => {
         if (!isDate(o.date) || !isTime(o.time) || o.tid !== tid) return;
         if (onVac(o.date)) { skipped.push(o.date + ' ' + o.time + ' (휴가)'); return; }
         if (taken(o.tid, o.date, o.time) || out.some((x) => x[3] === o.date && x[4] === o.time)) { skipped.push(o.date + ' ' + o.time); return; }
-        out.push(fromSlot({ ...o, id: series + '-' + i, st: direct ? 'ok' : 'req', rid: me, rname: meName,   /* 넣은(신청한) 선생님 — 원어민 SPK TOP 안내 문자 보내는 분 */ series, note: '', appr: direct ? '' : (appr || '') }));
+        const ai = apprI(i), di = dirOf(ai);
+        out.push(fromSlot({ ...o, id: series + '-' + i, st: di ? 'ok' : 'req', rid: me, rname: meName,   /* 넣은(신청한) 선생님 — 원어민 SPK TOP 안내 문자 보내는 분 */ series, note: '', appr: di ? '' : (ai || '') }));
       });
       await append(token, SLOTS, out);
-      return res.status(200).json({ ok: true, added: out.length, replaced, skipped, pending: !direct, slots: out.map(toSlot) });
+      const pendN = out.filter((r) => r[10] === 'req').length;
+      return res.status(200).json({ ok: true, added: out.length, replaced, skipped, pending: pendN > 0, pendN, slots: out.map(toSlot) });
     }
     const idx = rows.findIndex((r) => r[0] === s(b.id, 40));
     if (['update', 'delete', 'decide', 'note'].includes(b.action) && idx < 0) return res.status(404).json({ error: '없는 일정이에요 (다른 선생님이 지웠을 수 있어요)' });
