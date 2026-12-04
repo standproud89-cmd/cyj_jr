@@ -325,11 +325,12 @@ const DAYS=['월','화','수','목','금'];
 const WHO=['부','모','조부','조모','기타'];
 const ONL=['톡트리','빅박스','북퀴즈'];
 const LV3=['잘함','보통','안함'];
-const newFin=()=>({lvl:'',days:[],time:'',phone:'',who:'',whoEtc:'',s:{},globe:false,onl:'',onlGood:[],book:'',note:''});
+const newFin=()=>({cur:'',lvl:'',days:[],time:'',phone:'',who:'',whoEtc:'',s:{},globe:false,onl:'',onlGood:[],book:'',note:''});
 const fin=newFin();
 const t12=t=>{if(!t)return '';const[h,m]=t.split(':').map(Number);return `${h<12?'오전':'오후'} ${h%12||12}:${String(m).padStart(2,'0')}`};
 const subj=()=>fin.globe?['GW','RA','AD']:['LF','FW','NS'];
 const chips=(arr,sel,k)=>`<div class="chips sel" data-k="${k}">${arr.map(v=>`<button type="button" data-v="${v}" class="${(Array.isArray(sel)?sel.includes(v):sel===v)?'on':''}">${v}</button>`).join('')}</div>`;
+const fLvl=()=>fin.cur||fin.lvl?`이번 학기 ${fin.cur||'-'} → 다음 학기 ${fin.lvl||'-'}`:'';
 const fWho=()=>fin.who==='기타'?(fin.whoEtc||'기타'):fin.who;
 const fDays=()=>fin.days.length?fin.days.join('·')+'요일':'';
 const fPhone=()=>[fDays(),t12(fin.time),fin.phone].filter(Boolean).join(' / ');
@@ -337,7 +338,9 @@ const fScore=()=>subj().map(s=>`${s} ${fin.s[s]===''||fin.s[s]==null?'-':fin.s[s
 const fOnl=()=>{const a=[];if(fin.onl)a.push('온라인 '+fin.onl+(fin.onl==='잘함'&&fin.onlGood.length?` (${fin.onlGood.join(', ')})`:''));if(fin.book)a.push('교재 숙제 '+fin.book);return a.join(' / ')};
 function finPanel(){
   return `
-  <div class="field"><span class="fl">1. 다음 학기 레벨</span><select data-f="lvl"><option value="">선택</option>${LEVELS.map(l=>`<option ${fin.lvl===l?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="field"><span class="fl">1. 레벨</span>
+    <div class="row2"><div class="field"><label>이번 학기</label><select data-f="cur"><option value="">선택</option>${LEVELS.map(l=>`<option ${fin.cur===l?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><label>다음 학기</label><select data-f="lvl"><option value="">선택</option>${LEVELS.map(l=>`<option ${fin.lvl===l?'selected':''}>${l}</option>`).join('')}</select></div></div></div>
   <div class="field"><span class="fl">2. 전화영어 진행 시간</span>
     <div class="sub"><div class="lab">요일 <small>(여러 개 선택)</small></div>${chips(DAYS,fin.days,'days')}
     <div class="row2"><div class="field"><label>시간</label><input type="time" data-f="time" value="${fin.time}"></div><div class="field"><label>진행 번호</label><input type="text" data-f="phone" value="${esc(fin.phone)}" placeholder="010-0000-0000"></div></div></div></div>
@@ -362,7 +365,7 @@ function bindFin(){
     renderPanel();renderStage();}));
 }
 function finText(){
-  return `[마무리 상담] ${fmt(st.date)}\n학생: ${st.student||'-'}${st.cls?' ('+st.cls+')':''} · 담당: ${st.teacher||'-'}\n\n[다음학기 선생님께]\n\n1. 다음 학기 레벨: ${fin.lvl||'-'}\n2. 전화영어 진행 시간: ${fPhone()||'-'}\n3. 주상담자: ${fWho()||'-'}\n4. 지난 학기 주테 성적: ${fScore()}\n5. 온라인 학습 특이: ${fOnl()||'-'}\n6. 학생 특이사항:\n${fin.note.trim()||'-'}`;
+  return `[마무리 상담] ${fmt(st.date)}\n학생: ${st.student||'-'}${st.cls?' ('+st.cls+')':''} · 담당: ${st.teacher||'-'}\n\n[다음학기 선생님께]\n\n1. 레벨: ${fLvl()||'-'}\n2. 전화영어 진행 시간: ${fPhone()||'-'}\n3. 주상담자: ${fWho()||'-'}\n4. 지난 학기 주테 성적: ${fScore()}\n5. 온라인 학습 특이: ${fOnl()||'-'}\n6. 학생 특이사항:\n${fin.note.trim()||'-'}`;
 }
 function finStage(){
   const cell=(v,html)=>v?`<td>${html}</td>`:`<td class="empty">아직 입력 전</td>`;
@@ -375,7 +378,7 @@ function finStage(){
       <div style="text-align:right"><div style="font-size:17px;font-weight:800">${esc(st.student||'학생 이름')}</div><div class="meta">${esc(st.cls||'반')}</div></div></div>
     <div class="memo"><div class="memo-h">[다음학기 선생님께]</div>
     <table class="rec2">
-      <tr><th>1. 다음 학기 레벨</th>${cell(fin.lvl,`<span class="lvl">${esc(fin.lvl)}</span>`)}</tr>
+      <tr><th>1. 레벨</th>${cell(fLvl(),`<span style="color:var(--ink-soft);font-weight:700">이번 학기</span> <span class="lvl" style="color:var(--ink)">${esc(fin.cur||'-')}</span> <span style="margin:0 6px;color:var(--ink-soft)">→</span> <span style="color:var(--ink-soft);font-weight:700">다음 학기</span> <span class="lvl">${esc(fin.lvl||'-')}</span>`)}</tr>
       <tr><th>2. 전화영어 진행 시간</th>${cell(fPhone(),[fDays()&&`<span class="tag">${fDays()}</span>`,fin.time&&`<span class="tag">${t12(fin.time)}</span>`,fin.phone&&`<span style="font-weight:700">${esc(fin.phone)}</span>`].filter(Boolean).join(' '))}</tr>
       <tr><th>3. 주상담자</th>${cell(fWho(),`<span class="tag">${esc(fWho())}</span>`)}</tr>
       <tr><th>4. 지난 학기 주테 성적</th><td>${subj().map(s=>`<span class="sc"><b>${s}</b>${fin.s[s]===''||fin.s[s]==null?'<span style="color:#B5BBBE">-</span>':`<strong>${fin.s[s]}</strong>`}</span>`).join('')}</td></tr>
@@ -489,7 +492,7 @@ function rosterClasses(){   // Speaking Top에 올린 명단(내가 올린 것 �
   return [...mine.map(c=>({cls:c.cls,students:c.students||[]})),...Object.keys(up).filter(k=>!mine.some(c=>c.cls===k)).map(k=>({cls:k,students:up[k],up:true}))];
 }
 function hasDraft(type,cls,stu){const d=jget(D_KEY)[dKey(type,cls,stu)];if(!d)return false;
-  if(type===FIN){const f=d.fin||{};return !!(f.lvl||f.days&&f.days.length||f.time||f.phone||f.who||f.onl||f.book||(f.note||'').trim()||Object.values(f.s||{}).some(v=>v!==''&&v!=null))}
+  if(type===FIN){const f=d.fin||{};return !!(f.lvl||f.cur||f.days&&f.days.length||f.time||f.phone||f.who||f.onl||f.book||(f.note||'').trim()||Object.values(f.s||{}).some(v=>v!==''&&v!=null))}
   return Object.values(d.ans||{}).some(v=>v!==undefined&&v!==null&&String(v).trim()!=='')}
 function rosterPanel(){
   const list=rosterClasses(),cur=list.find(c=>c.cls===RCLS);
@@ -531,8 +534,10 @@ function spkOf(cls,stu){   // 이 학생의 Speaking Top 명단 · 일정
   const sl=(SPK.slots||[]).filter(x=>(x.ros&&x.ros===r.id)||(x.cls===cls&&((r.ko&&x.ko===r.ko)||(r.en&&x.en===r.en)))).filter(x=>x.st!=='req'||x.rid===ME_ID).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   return {r,sl};
 }
-function spkFill(){   // 마무리 상담 2번·3번이 비어 있을 때만 채움 (이미 쓴 값은 그대로)
-  if(st.type!==FIN)return false;const o=spkOf(st.cls,st.student);if(!o||!o.sl.length)return false;
+function lvlFromCls(c){const m=String(c||'').match(/\)\s*([WING])(\d)/i)||String(c||'').match(/(?:^|[^A-Z])([WING])(\d)(?!\d)/i);
+  if(!m)return '';const v={W:'Wind',I:'Island',N:'Nation',G:'Globe'}[m[1].toUpperCase()]+' '+m[2];return LEVELS.includes(v)?v:''}
+function spkFill(){   // 마무리 상담 2번·3번이 비어 있을 때만 채움 (이미 쓴 값은 그대로) · 1번 이번 학기 레벨은 반 코드로
+  if(st.type!==FIN)return false;if(!fin.cur){const v=lvlFromCls(st.cls);if(v)fin.cur=v}const o=spkOf(st.cls,st.student);if(!o||!o.sl.length)return false;
   const last=o.sl[o.sl.length-1],WD=['일','월','화','수','목','금','토'];let ch=false;
   if(!fin.days.length){fin.days=[...new Set(o.sl.map(x=>WD[new Date(x.date+'T00:00').getDay()]))].filter(d=>DAYS.includes(d)).sort((a,b)=>DAYS.indexOf(a)-DAYS.indexOf(b));ch=true}
   if(!fin.time&&/^\d{1,2}:\d{2}$/.test(last.time)){let [h,m]=last.time.split(':').map(Number);if(SPK_PM&&h<12)h+=12;fin.time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');ch=true}
@@ -557,12 +562,12 @@ function exportXls(){
   if(!window.XLSX)return alert('엑셀 도구를 불러오지 못했어요. 새로 고침 후 다시 해 주세요');
   saveDraft();const cur=rosterClasses().find(c=>c.cls===RCLS);if(!cur)return;
   const D=jget(D_KEY),type=st.type,keep={st:JSON.parse(JSON.stringify(st)),fin:JSON.parse(JSON.stringify(fin))};
-  const cols=type===FIN?['다음 학기 레벨','전화영어 진행 시간','주상담자','지난 학기 주테 성적','온라인 학습 특이','학생 특이사항']:TYPES[type].map((it,i)=>`${i+1}. ${it.l}`);
+  const cols=type===FIN?['이번 학기 레벨','다음 학기 레벨','전화영어 진행 시간','주상담자','지난 학기 주테 성적','온라인 학습 특이','학생 특이사항']:TYPES[type].map((it,i)=>`${i+1}. ${it.l}`);
   const aoa=[['반','학생','상담일','담당',...cols,'상담 기록 글']];
   cur.students.forEach(n=>{const d=D[dKey(type,cur.cls,n)];
     st.cls=cur.cls;st.student=n;st.ans={};applyDraft(d);if(!d){st.date='';}
     let vals;
-    if(type===FIN)vals=[fin.lvl,fPhone(),fWho(),Object.values(fin.s||{}).some(v=>v!==''&&v!=null)?fScore():'',fOnl(),(fin.note||'').trim()];
+    if(type===FIN)vals=[fin.cur||'',fin.lvl,fPhone(),fWho(),Object.values(fin.s||{}).some(v=>v!==''&&v!=null)?fScore():'',fOnl(),(fin.note||'').trim()];
     else vals=TYPES[type].map(it=>{const v=st.ans[key(it)];return it.t==='rate'?(v===undefined||v===null?'':it.o[v]):(v||'').trim()});
     aoa.push([cur.cls,n,d?d.date||'':'',d?d.teacher||'':'',...vals,d&&hasDraft(type,cur.cls,n)?recText():'']);
   });
