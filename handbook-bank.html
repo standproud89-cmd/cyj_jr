@@ -193,6 +193,10 @@
   #qz .kb div{ display:flex; gap:calc(var(--q)*.45); }
   #qz .kb button{ width:calc(var(--q)*3.6); height:calc(var(--q)*3.6); border:2.5px solid var(--blk); border-radius:10px; background:#fff; font-family:var(--en); font-weight:800; font-size:calc(var(--q)*1.7); cursor:pointer; box-shadow:2px 2px 0 var(--blk); }
   #qz .kb button.w{ width:auto; padding:0 1em; font-family:'Pretendard',sans-serif; font-size:calc(var(--q)*1.3); }
+  body.qz-on{ overflow:hidden; overscroll-behavior:none; }
+  #qz{ user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; overscroll-behavior:none; overflow:hidden; }
+  #qz *{ -webkit-user-drag:none; }
+  #qz .kb button{ touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
   #qz .kb button:active{ transform:translate(2px,2px); box-shadow:0 0 0 var(--blk); }
   #qz .qact{ display:flex; gap:10px; justify-content:center; }
   #qz .fb{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:rgba(255,255,255,.93); font-weight:800; font-size:calc(var(--q)*3.6); text-align:center; padding:20px; }
@@ -208,6 +212,16 @@
   #qz .board .p.tried{ color:var(--gray2); }
   #qz .res{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--q)*1.6); }
   #qz .res h2{ margin:0; font-family:var(--en); font-weight:800; font-size:calc(var(--q)*4); }
+  #qz .pod{ display:flex; align-items:flex-end; justify-content:center; gap:calc(var(--q)*1.4); width:min(900px,92vw); }
+  #qz .pod .col{ flex:1; max-width:280px; display:flex; flex-direction:column; align-items:stretch; gap:8px; }
+  #qz .pod .nm{ text-align:center; font-weight:800; font-size:calc(var(--q)*1.9); line-height:1.25; word-break:keep-all; }
+  #qz .pod .nm small{ display:block; font-family:var(--en); font-size:.7em; color:var(--gray2); margin-top:2px; }
+  #qz .pod .blk{ border:2.5px solid var(--blk); border-radius:14px 14px 0 0; box-shadow:4px 4px 0 var(--blk); background:#fff; display:flex; align-items:flex-start; justify-content:center; padding-top:.3em; font-family:var(--en); font-weight:800; font-size:calc(var(--q)*3.4); }
+  #qz .pod .r1 .blk{ height:calc(var(--q)*15); background:var(--yel); }
+  #qz .pod .r2 .blk{ height:calc(var(--q)*10.5); }
+  #qz .pod .r3 .blk{ height:calc(var(--q)*7.5); }
+  #qz .res .qact{ flex-wrap:wrap; justify-content:center; gap:12px; }
+  #qz .res .qact .btn2{ font-size:calc(var(--q)*1.5); padding:.55em 1.3em; }
   #qz .rank{ display:flex; flex-direction:column; gap:8px; width:min(560px,90vw); }
   #qz .rank div{ display:grid; grid-template-columns:3em 1fr auto; align-items:center; gap:10px; background:#fff; border:2.5px solid var(--blk); border-radius:12px; padding:.5em 1em; font-weight:800; font-size:calc(var(--q)*1.7); box-shadow:3px 3px 0 var(--blk); }
   #qz .rank div:first-child{ background:var(--yel); }
@@ -503,7 +517,8 @@ let IC=(()=>{let o;try{o=JSON.parse(localStorage.getItem(IC_KEY)||'null')}catch(
 const icSave=()=>{try{localStorage.setItem(IC_KEY,JSON.stringify(IC))}catch(e){}};
 let ICDAY=null, ICDATA=null, ICERR='';   // 고른 Day와 그 Day 데이터
 
-const dayReady=d=>!!MADE[keyOf(d,'vocab')]||(st.subj==='NS'&&!!MADE[keyOf(d,'write')])||((st.subj==='FW'||st.subj==='LF')&&!!MADE[keyOf(d,'order')]);
+const seedArea=(d,a)=>{const S=SEED[[st.book,st.subj,st.lv].join('|')];return S&&S[d]&&S[d][a]||null};   // 서버에 아직 없으면 내장 PPT 데이터로 (보캡 없어도 시작)
+const dayReady=d=>!!MADE[keyOf(d,'vocab')]||(st.subj==='NS'&&!!MADE[keyOf(d,'write')])||((st.subj==='FW'||st.subj==='LF')&&(!!MADE[keyOf(d,'order')]||!!seedArea(d,'order')));
 function renderInClass(){
   const S=subjOf(),cls=Object.keys(IC.classes).sort(),cur=IC.last&&IC.classes[IC.last]?IC.last:'';
   return `<div class="icw">
@@ -532,7 +547,7 @@ function icSummary(){
   if(!ICDAY)return 'Day를 하나 골라 주세요';
   if(!ICDATA)return `Day ${ICDAY} 불러오는 중…`;
   const n=ICDATA.qs.length,w=ICDATA.words.length,o=ICDATA.qs.filter(q=>q.t==='order').length;
-  return `Day ${ICDAY} · 단어 ${w}개${o?` · 문장 ${o}개`:''} → <b>${n}문제</b> 랜덤`;
+  return `Day ${ICDAY} · ${[w?`단어 ${w}개`:'',o?`문장 ${o}개`:''].filter(Boolean).join(' · ')||'문제 없음'} → <b>${n}문제</b> 랜덤`;
 }
 function bindInClass(){
   document.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{IC.last=b.dataset.cl;icSave();renderList()});
@@ -550,7 +565,7 @@ function bindInClass(){
     startQuiz(s,n)};
 }
 const stuList=()=>{const e=$('#icStu');return e?e.value.split('\n').map(x=>x.trim()).filter(Boolean):[]};
-async function getArea(d,a){if(!MADE[keyOf(d,a)])return null;
+async function getArea(d,a){if(!MADE[keyOf(d,a)])return a==='order'?seedArea(d,a):null;
   const r=await fetch('/api/handbank?key='+encodeURIComponent(keyOf(d,a)));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j.data||null}
 async function pickIcDay(d){
   const keep={name:$('#icName').value,stu:$('#icStu').value};
@@ -600,7 +615,7 @@ function startQuiz(stu,cname){
       queue:[],cur:null,tried:new Set(),input:[],used:[],timer:null,left:0,phase:'q',title:`${(subjName(subjOf()))} · ${LVNAME[st.lv]} · Day ${ICDAY}`};
   nextStudent();
   let el=$('#qz');if(!el){el=document.createElement('div');el.id='qz';document.body.appendChild(el)}el.hidden=false;
-  document.addEventListener('keydown',qzKey);
+  document.addEventListener('keydown',qzKey);qzLock(true);
   showQ();
 }
 function nextStudent(){if(!QZ.queue.length){let q=shuffle(QZ.stu,R0);if(q.length>1&&q[0]===QZ.cur)q.push(q.shift());QZ.queue=q}QZ.cur=QZ.queue.shift()}
@@ -643,7 +658,7 @@ function drawQ(){
   if(q.t==='scram'){QZ.tiles=shuffleNot(q.w.replace(/\s/g,'').split(''),q.w.replace(/\s/g,''));drawTiles()}
   if(q.t==='order'){QZ.tiles=shuffleNot(q.chunks,q.chunks.join('\u0001'),'\u0001');drawTiles()}
   if(q.t==='type'||q.t==='miss'||q.t==='scram')drawSlots();
-  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>typeKey(b.dataset.k));
+  document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();tapKey(b.dataset.k)};b.onclick=e=>{if(e.detail===0)tapKey(b.dataset.k)}});
   if($('#rs'))$('#rs').onclick=()=>{QZ.input=[];QZ.used=[];drawTiles();if(q.t==='scram')drawSlots()};
 }
 function shuffleNot(arr,right,j=''){let s=arr;for(let k=0;k<10;k++){s=shuffle(arr,R0);if(s.join(j)!==right)break}return s}
@@ -657,9 +672,11 @@ function drawSlots(){const q=curQ(),P=slotPlan(q);let k=0;const cur=QZ.input.len
     const c=QZ.input[k],h=`<span class="sl1${k===cur?' cur':''}">${c?esc(c):''}</span>`;k++;return h}).join('')}
 function needLen(q){return slotPlan(q).filter(p=>p.in).length}
 function fillWord(q){const P=slotPlan(q);let k=0;return P.map(p=>p.gap?' ':p.fix?p.fix:(QZ.input[k++]||'')).join('')}
+let KT={k:'',t:0};   // 화면 자판: 같은 키가 0.12초 안에 또 들어오면(떨림·끌림) 무시
+function tapKey(c){const t=performance.now();if(c===KT.k&&t-KT.t<120)return;KT={k:c,t};typeKey(c)}
 function typeKey(c){if(!QZ||QZ.phase!=='q')return;const q=curQ();if(!['type','miss'].includes(q.t))return;
   if(c==='back')QZ.input.pop();else if(QZ.input.length<needLen(q))QZ.input.push(c);
-  drawSlots();if(QZ.input.length===needLen(q))setTimeout(()=>{if(QZ.phase==='q'&&QZ.input.length===needLen(q))judge(normA(fillWord(q))===normA(q.ans))},250)}
+  drawSlots();if(QZ.input.length===needLen(q))setTimeout(()=>{if(QZ.phase==='q'&&QZ.input.length===needLen(q))judge(normA(fillWord(q))===normA(q.ans))},150)}
 function drawTiles(){const q=curQ();
   $('#tl').innerHTML=QZ.tiles.map((t,i)=>`<button class="tile${q.t==='order'?' ch':''}${QZ.used.includes(i)?' used':''}" data-ti="${i}">${esc(t)}</button>`).join('');
   if(q.t==='order')$('#bt').innerHTML=QZ.used.length?QZ.used.map(i=>`<span class="tile ch">${esc(QZ.tiles[i])}</span>`).join(''):'<span class="ph">여기에 쌓여요</span>';
@@ -670,6 +687,7 @@ function drawTiles(){const q=curQ();
 function qzKey(e){if(!QZ||$('#qz').hidden)return;
   if(QZ.phase!=='q'){if(e.key==='Enter'||e.key===' '){e.preventDefault();const b=$('#qzNext');if(b)b.click()}return}
   const q=curQ();if(!['type','miss'].includes(q.t))return;
+  if(e.repeat&&e.key!=='Backspace'){e.preventDefault();return}   // 꾹 누르고 있으면 반복 입력 안 함
   if(e.key==='Backspace'){e.preventDefault();typeKey('back')}else if(/^[a-zA-Z'-]$/.test(e.key))typeKey(e.key.toLowerCase())}
 const ansText=q=>q.t==='listen'||q.t==='choice'?`${q.w} = ${q.ans}`:q.ans;
 function judge(ok,why){
@@ -700,12 +718,30 @@ function showResult(){stopTimer();QZ.phase='end';
   const order=Object.entries(QZ.score).sort((a,b)=>b[1]-a[1]);let rank=0,prev=null;
   $('#qz').innerHTML=`<div class="qtop"><div class="ttl">Review Quiz<span style="color:var(--mag)">.</span><small>${esc(QZ.title)}${QZ.cls?' · '+esc(QZ.cls):''}</small></div><span class="sp"></span></div>
     <div class="res"><h2>Result<span style="color:var(--mag)">.</span></h2><div class="hint">문제 ${Math.min(QZ.qi,QZ.qs.length)} / ${QZ.qs.length} 진행</div>
-      <div class="rank">${order.map(([n,s],i)=>{if(s!==prev){rank=i+1;prev=s}return `<div><span>${rank}위</span><span>${esc(n)}</span><span>${s}점</span></div>`}).join('')}</div>
-      <div class="qact"><button class="btn2" id="qzAgain">↺ 다시 하기</button><button class="btn2 dark" id="qzBack">설정으로</button></div></div>`;
+      ${podium(order)}
+      <div class="qact"><button class="btn2" id="qzAgain">↺ 다시 하기</button><button class="btn2" id="qzBack">← 설정으로</button><a class="btn2 dark" href="staff-home.html" style="text-decoration:none">For Staff 홈</a></div></div>`;
   $('#qzAgain').onclick=()=>{ICDATA.qs=shuffle(ICDATA.qs,R0);startQuiz(QZ.stu,QZ.cls)};
   $('#qzBack').onclick=closeQuiz;
 }
-function closeQuiz(){stopTimer();const e=$('#qz');if(e)e.hidden=true;document.removeEventListener('keydown',qzKey);QZ=null;try{speechSynthesis.cancel()}catch(e){}}
+// 1~3위만 시상대로 (동점은 같은 칸에 함께, 다음 점수가 다음 등수) — 4위부터는 안 보여요
+function podium(order){const g={};let rank=0,prev=null;
+  order.forEach(([n,s])=>{if(s!==prev){rank++;prev=s}if(rank<=3)(g[rank]=g[rank]||{s,names:[]}).names.push(n)});
+  const col=r=>{const x=g[r];if(!x)return `<div class="col r${r}" style="visibility:hidden"><div class="blk"></div></div>`;
+    const nm=x.names.length>4?x.names.slice(0,4).map(esc).join(', ')+` 외 ${x.names.length-4}명`:x.names.map(esc).join(', ');
+    return `<div class="col r${r}"><div class="nm">${nm}<small>${x.s} pts</small></div><div class="blk">${r}</div></div>`};
+  return `<div class="pod">${col(2)}${col(1)}${col(3)}</div>`}
+// 퀴즈 중에는 우클릭·드래그·글자 선택·스크롤·확대 전부 막기 (끝내면 원래대로)
+const QZB={
+  ctx:e=>e.preventDefault(), drag:e=>e.preventDefault(), sel:e=>e.preventDefault(),
+  wheel:e=>e.preventDefault(), touch:e=>{if(e.touches&&e.touches.length>1)e.preventDefault()}, gest:e=>e.preventDefault(),
+  key:e=>{const k=e.key;if((e.ctrlKey||e.metaKey)&&['+','-','=','0','_','a','A'].includes(k)){e.preventDefault();return}
+    if(['PageUp','PageDown','Home','End','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','F5','F11','F12','ContextMenu'].includes(k)||(k===' '&&!(QZ&&QZ.phase!=='q')))e.preventDefault()}};
+function qzLock(on){const f=on?'addEventListener':'removeEventListener',o={passive:false,capture:true};
+  document.body.classList.toggle('qz-on',on);
+  document[f]('contextmenu',QZB.ctx,o);document[f]('dragstart',QZB.drag,o);document[f]('selectstart',QZB.sel,o);
+  window[f]('wheel',QZB.wheel,o);document[f]('touchmove',QZB.touch,o);document[f]('gesturestart',QZB.gest,o);document[f]('keydown',QZB.key,o);
+  if(on)window.scrollTo(0,0)}
+function closeQuiz(){stopTimer();qzLock(false);const e=$('#qz');if(e)e.hidden=true;document.removeEventListener('keydown',qzKey);QZ=null;try{speechSynthesis.cancel()}catch(e){}}
 function say(t,rate=.9){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=rate;
   const v=speechSynthesis.getVoices().find(x=>/en[-_]US/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 let AC=null;
