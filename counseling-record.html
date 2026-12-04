@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>정이조 | 상담 기록 작성</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   :root{
     --ink:#1C2321;
@@ -245,9 +247,60 @@
   .copybox{width:100%;max-width:720px;font-size:12px;color:var(--ink-soft)}
   .copybox pre{background:#fff;border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-family:inherit;white-space:pre-wrap;color:var(--ink);margin:6px 0 0;font-size:12.5px;line-height:1.7;user-select:text}
   @media print{.copybox{display:none}}
+
+  /* ===== 정이조 CI 톤 (After Class · Speaking Top과 같은 구조·값) — 모양만 바꿈, 기능·인쇄·PDF 내용은 그대로 ===== */
+  :root{ --ink:#1A1717; --ink-soft:#6E6A64; --paper:#F6F5F2; --line:#D9D5CE;
+    --mag:#F0008A; --yel:#FBB800; --labY:#FFE36A; --en:'Outfit','Pretendard',sans-serif; }
+  body{ background:var(--paper); }
+  .topbar{ display:flex; align-items:center; gap:12px; padding:16px 28px 10px; flex-wrap:wrap; position:sticky; top:0; background:var(--paper); z-index:5; }
+  .topbar .pill{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; background:#fff; font-weight:700; font-size:13.5px; color:var(--ink);
+    padding:.5em 1.05em; border-radius:99px; border:2px solid var(--ink); white-space:nowrap; }
+  .topbar .pill:hover{ background:var(--ink); color:#fff; }
+  .tbrand{ font-family:var(--en); font-weight:800; font-size:24px; letter-spacing:-.01em; white-space:nowrap; }
+  .tbrand>span{ color:var(--mag); } .tbrand small{ font-family:'Pretendard',sans-serif; font-size:13px; font-weight:700; color:var(--ink-soft); margin-left:6px; }
+  .tsub{ font-size:12.5px; font-weight:600; color:var(--ink-soft); } .tsp{ flex:1; }
+  .app{ min-height:auto; gap:22px; padding:6px 28px 40px; align-items:flex-start; }
+  .panel{ background:#fff; border:2px solid var(--ink); border-radius:14px; box-shadow:4px 4px 0 var(--ink);
+    width:400px; flex:0 0 400px; padding:18px 18px 22px; position:sticky; top:74px; height:auto; max-height:calc(100vh - 92px); overflow-y:auto; }
+  .stage{ padding:0 0 20px; gap:18px; }
+  .section-title{ display:inline-block; background:var(--labY); border:2px solid var(--ink); border-radius:99px; padding:2px 12px; color:var(--ink);
+    font-size:12.5px; font-weight:800; letter-spacing:0; margin:20px 0 10px; }
+  .panel>.section-title:first-child{ margin-top:0; }
+  .field label{ color:var(--ink); font-weight:800; font-size:12.5px; }
+  .field input[type=text],.field input[type=date],.field select,.field textarea,.field input[type=time],.field input[type=number]{
+    border:2px solid var(--line)!important; border-radius:10px; padding:8px 10px; font-size:13.5px; }
+  .field input:focus,.field select:focus,.field textarea:focus{ outline:none!important; border-color:var(--ink)!important; }
+  .seg{ border:2px solid var(--ink); border-radius:12px; background:var(--ink); gap:2px; display:grid!important; grid-template-columns:1fr 1fr; overflow:hidden; }
+  .seg button{ color:var(--ink); font-weight:800; font-size:13.5px; border:0!important; min-width:0; padding:9px 4px; }
+  .seg button:hover{ background:#FFF6DB; } .seg button.active{ background:var(--ink); color:#fff; }
+  .chips button{ border:2px solid var(--ink); color:var(--ink); font-weight:700; background:#fff; }
+  .chips button:hover{ background:#FFF6DB; }
+  .chips button.on,.chips.sel button.on{ background:var(--ink); border-color:var(--ink); color:#fff; }
+  .fl{ font-weight:800; font-size:13px; } .fl::before{ background:var(--mag); }
+  .rate button{ border-top:2px solid var(--ink)!important; border-right:2px solid var(--ink)!important; border-bottom:2px solid var(--ink)!important;
+    border-left-width:7px!important; border-left-style:solid!important; border-radius:10px; font-weight:700; }
+  .sub{ border-left:2px solid var(--line); }
+  .actions{ margin-top:22px; padding-top:16px; border-top:2px dashed var(--line); }
+  .btn{ border:2px solid var(--ink); border-radius:12px; font-weight:800; font-size:14px; padding:11px 14px; }
+  .btn-primary{ background:var(--ink); color:#fff; box-shadow:3px 3px 0 rgba(0,0,0,.2); } .btn-primary:hover{ background:#333; }
+  .btn-secondary{ background:#fff; color:var(--ink); border:2px solid var(--ink); } .btn-secondary:hover{ background:#FFF6DB; }
+  .add-link{ border:2px dashed var(--line); color:var(--ink-soft); } .add-link:hover{ border-color:var(--ink); color:var(--ink); }
+  .pair-card{ border:2px solid var(--line); border-radius:12px; background:var(--paper); }
+  .page-label{ align-self:center; width:210mm; max-width:100%; color:var(--ink); font-weight:800; font-size:13px; background:#fff; border:2px solid var(--ink);
+    border-radius:99px; padding:6px 16px; }
+  .page{ box-shadow:0 0 0 2px var(--ink), 7px 7px 0 2px var(--ink); border-radius:2px; }   /* 테두리는 바깥 그림자로만 — PDF·인쇄에는 안 찍힘 */
+  .copybox{ max-width:210mm; } .copybox pre{ border:2px dashed var(--line); border-radius:12px; }
+  @media print{ .topbar{ display:none!important; } .page{ box-shadow:none!important; } body{ background:#fff; } .app{ padding:0; } }
 </style>
 </head>
 <body>
+<div class="topbar">
+  <a class="pill" href="staff-home.html">← For Staff</a>
+  <span class="tbrand">Counseling Notes<span>.</span><small>상담 기록 작성</small></span>
+  <span class="tsub">상담 종류를 고르고 채우면 오른쪽에 완성돼요</span>
+  <span class="tsp"></span>
+  <a class="pill" href="after-class.html">After Class · 랩실·보강 ↗</a>
+</div>
 <div class="app">
   <div class="panel" id="panel"></div>
   <div class="stage" id="stage"></div>
@@ -349,9 +402,7 @@ function itemsPanel(){
   }).join('');
 }
 function renderPanel(){
-  document.getElementById('panel').innerHTML=`
-  <a class="back-link" href="staff-home.html">← For Staff</a>
-  <div class="brand"><div class="brand-mark">정</div><div><div class="brand-text">정이조 · 상담 기록 작성</div><div class="brand-sub">상담 종류를 고르고 채우면 오른쪽에 완성돼요</div></div></div>
+  document.getElementById('panel').innerHTML=`${rosterPanel()}
   <div class="section-title">상담 종류</div>
   <div class="seg" id="typeSeg" style="flex-wrap:wrap">${Object.keys(TYPES).map(t=>`<button type="button" data-v="${t}" class="${st.type===t?'active':''}" style="flex:1 1 50%;border-bottom:1px solid var(--line)">${t}</button>`).join('')}</div>
   <div class="section-title">기본 정보</div>
@@ -387,6 +438,7 @@ function bind(){
   document.getElementById('pdfBtn').onclick=exportPDF;
   document.getElementById('copyBtn').onclick=copyText;
   document.getElementById('newBtn').onclick=()=>{st.date=today();st.student='';st.cls='';st.ans={};Object.assign(fin,newFin());renderPanel();renderStage()};
+  bindRoster();
 }
 function recText(){
   if(st.type===FIN)return finText();
@@ -396,7 +448,7 @@ function recText(){
   return `[${st.type}] ${fmt(st.date)}\n학생: ${st.student||'-'}${st.cls?' ('+st.cls+')':''}\n\n${body}`;
 }
 function renderStage(){
-  if(st.type===FIN){document.getElementById('stage').innerHTML=finStage();return}
+  // 마무리 상담도 다른 상담처럼 글로만 보여줌 (기록 카드 없이 드래그·복사)
   document.getElementById('stage').innerHTML=`
   <div class="page-label">미리보기 · ${st.type} <span style="font-weight:600">— 아래 글을 드래그하거나 [텍스트 복사] 버튼으로 한 번에 가져가세요</span></div>
   <div class="page"><div class="page-content">
@@ -422,6 +474,105 @@ async function exportPDF(){
     pdf.save(`상담기록_${st.student||'학생'}_${st.type}_${st.date}.pdf`);
   }catch(e){alert('PDF 생성 중 오류: '+e.message)}finally{b.textContent=o;b.disabled=false}
 }
+/* ===== 학생 명단 → 학생별 상담 기록 (이 기기에 자동 저장) → 반 전체 엑셀로 내려받기 ===== */
+const ME_ID=sessionStorage.getItem('staff_id')||'', IS_DIR=sessionStorage.getItem('staff_role')==='director';
+let CLASSES=[], SPK={roster:[],slots:[]}, RCLS=(()=>{try{return localStorage.getItem('cr-cls')||''}catch(e){return ''}})(), LOADED='';
+const UPL_KEY='cr-upload', D_KEY='cr-drafts';
+const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}};
+const jput=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const dKey=(type,cls,stu)=>[type,(cls||'').trim(),(stu||'').trim()].join('|');
+const spkName=r=>[r.ko,r.en].filter(Boolean).join(' ').trim();
+function rosterClasses(){   // Speaking Top에 올린 명단(내가 올린 것 · 원장님은 전체) + 엑셀로 올린 명단
+  const by={};(SPK.roster||[]).filter(r=>r.cls&&(IS_DIR||r.owner===ME_ID)).forEach(r=>{const n=spkName(r);if(!n)return;(by[r.cls]=by[r.cls]||[]);if(!by[r.cls].includes(n))by[r.cls].push(n)});
+  const mine=Object.keys(by).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(c=>({cls:c,students:by[c]}));
+  const up=jget(UPL_KEY);
+  return [...mine.map(c=>({cls:c.cls,students:c.students||[]})),...Object.keys(up).filter(k=>!mine.some(c=>c.cls===k)).map(k=>({cls:k,students:up[k],up:true}))];
+}
+function hasDraft(type,cls,stu){const d=jget(D_KEY)[dKey(type,cls,stu)];if(!d)return false;
+  if(type===FIN){const f=d.fin||{};return !!(f.lvl||f.days&&f.days.length||f.time||f.phone||f.who||f.onl||f.book||(f.note||'').trim()||Object.values(f.s||{}).some(v=>v!==''&&v!=null))}
+  return Object.values(d.ans||{}).some(v=>v!==undefined&&v!==null&&String(v).trim()!=='')}
+function rosterPanel(){
+  const list=rosterClasses(),cur=list.find(c=>c.cls===RCLS);
+  return `<div class="section-title">학생 명단</div>
+  <div class="row2" style="margin-bottom:10px"><div class="field" style="margin:0"><select id="rCls"><option value="">반 고르기</option>${list.map(c=>`<option ${c.cls===RCLS?'selected':''} value="${esc(c.cls)}">${esc(c.cls)}${c.up?' (엑셀)':' · Speaking Top'}</option>`).join('')}</select></div>
+    <label class="btn btn-secondary" style="padding:8px 10px;font-size:13px;cursor:pointer">📂 명단 엑셀 올리기<input type="file" id="rUp" accept=".xlsx,.xls,.csv" hidden></label></div>
+  ${cur?`<div class="chips" id="rStu">${cur.students.map(n=>`<button type="button" data-n="${esc(n)}" class="${st.cls===cur.cls&&st.student===n?'on':''}">${esc(n)}${hasDraft(st.type,cur.cls,n)?' ✓':''}</button>`).join('')||'<span style="font-size:12.5px;color:var(--ink-soft)">학생이 없어요</span>'}</div>
+    <div style="font-size:12px;color:var(--ink-soft);font-weight:600;line-height:1.6;margin:-4px 0 8px">학생을 누르면 이름·반이 채워지고, 쓴 내용은 이 기기에 자동 저장돼요 (✓ = ${esc(st.type)} 쓴 학생 ${cur.students.filter(n=>hasDraft(st.type,cur.cls,n)).length}/${cur.students.length})</div>
+    <button class="btn btn-primary" id="rXls" type="button" style="width:100%">⬇️ ${esc(cur.cls)} 전체 · ${esc(st.type)} 엑셀로 내려받기</button>`
+    :`<div style="font-size:12.5px;color:var(--ink-soft);font-weight:600;line-height:1.6">반을 고르면 Speaking Top에 올린 학생이 나와요. Speaking Top에 없는 반은 엑셀(반 · 학생 열)을 올려도 돼요.</div>`}`;
+}
+function bindRoster(){
+  const sel=document.getElementById('rCls');if(!sel)return;
+  sel.onchange=()=>{RCLS=sel.value;try{localStorage.setItem('cr-cls',RCLS)}catch(e){}renderPanel()};
+  document.querySelectorAll('#rStu [data-n]').forEach(b=>b.onclick=()=>pickStudent(RCLS,b.dataset.n));
+  const up=document.getElementById('rUp');if(up)up.onchange=e=>{const f=e.target.files[0];if(f)readRoster(f)};
+  const x=document.getElementById('rXls');if(x)x.onclick=exportXls;
+}
+function readRoster(file){
+  if(!window.XLSX)return alert('엑셀 도구를 불러오지 못했어요. 새로 고침 후 다시 해 주세요');
+  const rd=new FileReader();rd.onload=()=>{try{
+    const wb=XLSX.read(new Uint8Array(rd.result),{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    const head=(rows[0]||[]).map(v=>String(v).trim());let ci=head.findIndex(h=>/반|class/i.test(h)),si=head.findIndex(h=>/학생|이름|name/i.test(h));const hasHead=ci>=0||si>=0;
+    if(si<0)si=ci===0?1:0;
+    const up=jget(UPL_KEY);let n=0,fb=document.getElementById('cls').value.trim()||'엑셀 명단';
+    rows.slice(hasHead?1:0).forEach(r=>{const stu=String(r[si]||'').trim();if(!stu)return;const c=(ci>=0?String(r[ci]||'').trim():'')||fb;(up[c]=up[c]||[]);if(!up[c].includes(stu)){up[c].push(stu);n++}});
+    jput(UPL_KEY,up);const first=Object.keys(up).find(k=>up[k].length);if(first&&!rosterClasses().some(c=>c.cls===RCLS))RCLS=first;
+    alert(`학생 ${n}명을 명단에 넣었어요`);renderPanel();
+  }catch(err){alert('엑셀을 읽지 못했어요: '+err.message)}};rd.readAsArrayBuffer(file);
+}
+function applyDraft(d){   // 저장된 기록을 지금 화면에 채움 (지금 상담 종류만)
+  Object.keys(st.ans).forEach(k=>{if(k.startsWith(st.type+'|'))delete st.ans[k]});
+  if(d){Object.assign(st.ans,d.ans||{});if(d.date)st.date=d.date;if(d.teacher)st.teacher=d.teacher;if(d.campus&&CAMPUSES.includes(d.campus))st.campus=d.campus}
+  if(st.type===FIN)Object.assign(fin,newFin(),d&&d.fin?JSON.parse(JSON.stringify(d.fin)):{});
+}
+const SPK_PM=true;    // Speaking Top 시간은 모두 오후 (7:30 → 오후 7:30)
+function spkOf(cls,stu){   // 이 학생의 Speaking Top 명단 · 일정
+  const r=(SPK.roster||[]).find(x=>x.cls===cls&&spkName(x)===stu);if(!r)return null;
+  const sl=(SPK.slots||[]).filter(x=>(x.ros&&x.ros===r.id)||(x.cls===cls&&((r.ko&&x.ko===r.ko)||(r.en&&x.en===r.en)))).filter(x=>x.st!=='req'||x.rid===ME_ID).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  return {r,sl};
+}
+function spkFill(){   // 마무리 상담 2번·3번이 비어 있을 때만 채움 (이미 쓴 값은 그대로)
+  if(st.type!==FIN)return false;const o=spkOf(st.cls,st.student);if(!o||!o.sl.length)return false;
+  const last=o.sl[o.sl.length-1],WD=['일','월','화','수','목','금','토'];let ch=false;
+  if(!fin.days.length){fin.days=[...new Set(o.sl.map(x=>WD[new Date(x.date+'T00:00').getDay()]))].filter(d=>DAYS.includes(d)).sort((a,b)=>DAYS.indexOf(a)-DAYS.indexOf(b));ch=true}
+  if(!fin.time&&/^\d{1,2}:\d{2}$/.test(last.time)){let [h,m]=last.time.split(':').map(Number);if(SPK_PM&&h<12)h+=12;fin.time=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');ch=true}
+  const call=last.callTo||(last.mph||o.r.mph?'m':last.phone||o.r.sph?'s':'d'),num={s:last.phone||o.r.sph,m:last.mph||o.r.mph,d:last.dph||o.r.dph}[call];
+  if(!fin.phone&&num){fin.phone=num;ch=true}
+  const mt=last.msgTo||'';if(!fin.who&&mt){fin.who=mt==='d'?'부':'모';ch=true}
+  return ch;
+}
+function pickStudent(cls,stu){saveDraft();st.cls=cls;st.student=stu;LOADED=dKey(st.type,cls,stu);applyDraft(jget(D_KEY)[LOADED]);spkFill();renderPanel();_renderStage()}
+function saveDraft(){
+  if(!st.student.trim()||!rosterClasses().some(c=>c.cls===st.cls&&c.students.includes(st.student)))return;   // 명단에서 고른 학생만 저장
+  const k=dKey(st.type,st.cls,st.student);
+  if(k!==LOADED){   // 상담 종류·학생이 바뀐 뒤 처음: 저장된 게 있으면 먼저 불러오고 (덮어쓰지 않게)
+    LOADED=k;const d=jget(D_KEY)[k];if(d){applyDraft(d);spkFill();renderPanel();return}
+    if(st.type===FIN){Object.assign(fin,newFin());spkFill();renderPanel()}}
+  const D=jget(D_KEY),ans={};Object.keys(st.ans).forEach(x=>{if(x.startsWith(st.type+'|'))ans[x]=st.ans[x]});
+  D[k]={date:st.date,teacher:st.teacher,campus:st.campus,ans,fin:st.type===FIN?JSON.parse(JSON.stringify(fin)):undefined,at:Date.now()};jput(D_KEY,D);
+}
+const _renderStage=renderStage;
+renderStage=function(){saveDraft();_renderStage();const r=document.getElementById('rStu');if(r&&RCLS)r.querySelectorAll('[data-n]').forEach(b=>{const on=st.cls===RCLS&&st.student===b.dataset.n;b.classList.toggle('on',on);b.textContent=b.dataset.n+(hasDraft(st.type,RCLS,b.dataset.n)?' ✓':'')})};
+function exportXls(){
+  if(!window.XLSX)return alert('엑셀 도구를 불러오지 못했어요. 새로 고침 후 다시 해 주세요');
+  saveDraft();const cur=rosterClasses().find(c=>c.cls===RCLS);if(!cur)return;
+  const D=jget(D_KEY),type=st.type,keep={st:JSON.parse(JSON.stringify(st)),fin:JSON.parse(JSON.stringify(fin))};
+  const cols=type===FIN?['다음 학기 레벨','전화영어 진행 시간','주상담자','지난 학기 주테 성적','온라인 학습 특이','학생 특이사항']:TYPES[type].map((it,i)=>`${i+1}. ${it.l}`);
+  const aoa=[['반','학생','상담일','담당',...cols,'상담 기록 글']];
+  cur.students.forEach(n=>{const d=D[dKey(type,cur.cls,n)];
+    st.cls=cur.cls;st.student=n;st.ans={};applyDraft(d);if(!d){st.date='';}
+    let vals;
+    if(type===FIN)vals=[fin.lvl,fPhone(),fWho(),Object.values(fin.s||{}).some(v=>v!==''&&v!=null)?fScore():'',fOnl(),(fin.note||'').trim()];
+    else vals=TYPES[type].map(it=>{const v=st.ans[key(it)];return it.t==='rate'?(v===undefined||v===null?'':it.o[v]):(v||'').trim()});
+    aoa.push([cur.cls,n,d?d.date||'':'',d?d.teacher||'':'',...vals,d&&hasDraft(type,cur.cls,n)?recText():'']);
+  });
+  Object.assign(st,keep.st);Object.assign(fin,keep.fin);LOADED=dKey(st.type,st.cls,st.student);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=aoa[0].map((h,i)=>({wch:i<2?14:i<4?11:h==='상담 기록 글'?60:28}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,type.replace(/\s/g,''));
+  XLSX.writeFile(wb,`상담기록_${type}_${cur.cls}_${today()}.xlsx`);
+}
+(async()=>{try{const r=await fetch('/api/spktop?t='+Date.now(),{cache:'no-store'});const j=await r.json();SPK={roster:j.roster||[],slots:j.slots||[]}}catch(e){}
+  if(RCLS&&!rosterClasses().some(c=>c.cls===RCLS))RCLS='';renderPanel()})();
 renderPanel();renderStage();
 </script>
 </body>
