@@ -204,7 +204,7 @@
   .stbar{ display:flex; gap:8px; align-items:center; justify-content:flex-end; flex-wrap:wrap; background:#fff; border:1.5px solid var(--blk); border-radius:12px; padding:8px 10px; }
   .stbar span{ margin-right:auto; font-size:12.5px; font-weight:700; color:var(--soft); }
   .side > *{ flex-shrink:0; }
-  .sidetab{ margin-left:0; align-self:stretch; display:grid !important; grid-template-columns:1fr 1fr; position:sticky; top:0; z-index:3; min-height:34px; box-shadow:0 -12px 0 var(--paper); }
+  .sidetab{ margin-left:0; align-self:stretch; display:grid !important; grid-template-columns:1fr .8fr 1fr; position:sticky; top:0; z-index:3; min-height:34px; box-shadow:0 -12px 0 var(--paper); }
   .sidetab button{ padding:.55em 1em; }
   .side > .stu{ flex:1 1 auto; min-height:240px; }
   .stu{ flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:12px 12px 10px; }
@@ -328,6 +328,7 @@
       <h3>Scripts</h3><div class="ko" id="scSub"></div></div>
     <div class="seg sidetab" id="sideTab"></div>
     <div class="card stu" id="stuCard"><div id="stuHead"></div><div id="stuList"></div><div id="tchBox"></div></div>
+    <div class="card stu" id="statBox" hidden></div>
     <div id="infoBox" hidden style="display:flex;flex-direction:column;gap:12px">
       <div class="card"><h3 id="csTtl"></h3><div class="cs" id="cs"></div></div>
       <div class="card lg" id="lg"></div>
@@ -569,10 +570,10 @@ function bindTch(){
 const myRoster=()=>ROSTER.filter(r=>r.owner===ME.id);
 const placedOf=r=>SLOTS.filter(s=>s.ros===r.id).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 function renderSide(){
-  $('#sideTab').innerHTML=`<button class="${SIDE==='stu'?'on':''}" data-side="stu">${ME.id==='cyjdj00'?L('선생님 칸','Teacher days'):L('내 학생','My students')}</button><button class="${SIDE==='info'?'on':''}" data-side="info">${L('기한 · 안내','Deadlines · Guide')}</button>`;
+  $('#sideTab').innerHTML=`<button class="${SIDE==='stu'?'on':''}" data-side="stu">${ME.id==='cyjdj00'?L('선생님 칸','Teacher days'):L('내 학생','My students')}</button><button class="${SIDE==='stat'?'on':''}" data-side="stat">${L('현황','Status')}</button><button class="${SIDE==='info'?'on':''}" data-side="info">${L('기한 · 안내','Deadlines · Guide')}</button>`;
   document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{SIDE=b.dataset.side;renderSide()});
-  $('#stuCard').hidden=SIDE!=='stu';$('#infoBox').hidden=SIDE!=='info';
-  if(SIDE==='stu')renderStu();else renderLegend();
+  $('#stuCard').hidden=SIDE!=='stu';$('#infoBox').hidden=SIDE!=='info';$('#statBox').hidden=SIDE!=='stat';
+  if(SIDE==='stu')renderStu();else if(SIDE==='stat')renderStat();else renderLegend();
 }
 /* ===== 월별 학생 수 · 크로스 체크 · 특이 일정 ===== */
 const LIVE=x=>['ok','req','done','miss'].includes(x.st);
@@ -637,8 +638,13 @@ function natBox(){   // 원어민 달력: 한국인 선생님별 학생 수 (3�
     ${ids.map(id=>`<tr><td><span class="kc" style="--kc:${KCOL[id]||'#fff'}">${id==='?'?L('기타','Other'):esc(tn(id))}</span></td>${TERM.months.map(mm=>cell(cnt(id,mm))).join('')}</tr>`).join('')}
     <tr class="tot"><td>${L('합계','Total')}</td>${TERM.months.map(mm=>cell(new Set(sl.filter(x=>x.date.slice(0,7)===mm).map(stuKey)).size)).join('')}</tr></table>`;
 }
+function renderStat(){   // 오른쪽 '현황' 탭 — 월별 학생 수 · 크로스 체크 · 특이 일정 · 원어민 달력 선생님별 (내 학생 명단 칸은 그대로)
+  const body=natBox()+(countBox()?`<h3 style="margin:0 0 8px">${L('내 학생 월별','My students by month')}</h3>${countBox()}`:'')+oddBox();
+  $('#statBox').innerHTML=`<div style="overflow:auto;min-height:0">${body||`<div class="sempty">${L('원어민 선생님 달력을 열면 선생님별 학생 수가 나와요','Open a native teacher calendar to see students by teacher')}</div>`}</div>`;
+  bindCounts();
+}
 function bindCounts(){
-  document.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const v=+b.dataset.cm;CMON=CMON===v?-1:v;renderStu()});
+  document.querySelectorAll('[data-cm]').forEach(b=>b.onclick=()=>{const v=+b.dataset.cm;CMON=CMON===v?-1:v;renderStat()});
   document.querySelectorAll('[data-k3]').forEach(b=>b.onclick=()=>openK3(b.dataset.k3));
 }
 function openK3(k){   // 학생 3개월 일정 팝업 (명단·특이·크로스 체크에서)
@@ -649,16 +655,16 @@ function openK3(k){   // 학생 3개월 일정 팝업 (명단·특이·크로스
 }
 function renderStu(){
   $('#tchBox').innerHTML=tchPanel();bindTch();
-  if(ME.id==='cyjdj00'){$('#stuHead').innerHTML=`<h3>${L('선생님 칸','Teacher days')}</h3>${natBox()}`;$('#stuList').innerHTML='';$('#stuCard').classList.add('only-t');bindCounts();return}
+  if(ME.id==='cyjdj00'){$('#stuHead').innerHTML=`<h3>${L('선생님 칸','Teacher days')}</h3>`;$('#stuList').innerHTML='';$('#stuCard').classList.add('only-t');return}
   const all=myRoster(),spks=[...new Set(all.map(r=>r.spk).filter(Boolean))];
   if(RSPK&&!spks.includes(RSPK))RSPK='';
-  $('#stuHead').innerHTML=`${natBox()}<h3>${L('내 학생 명단','My students')}</h3>${countBox()}${oddBox()}
+  $('#stuHead').innerHTML=`<h3>${L('내 학생 명단','My students')}</h3>
     <div class="sbtn"><button class="btn sm" id="upBtn">${L('엑셀 올리기','Upload Excel')}</button><button class="btn sm ghost" id="tpBtn">${L('템플릿','Template')}</button></div>
     ${all.length?`<div class="sflt"><input id="rq" placeholder="${L('이름·반 찾기','Search name · class')}" value="${esc(RQ)}">${spks.length>1?`<select id="rspk"><option value="">${L('담당 전체','All teachers')}</option>${spks.map(x=>`<option ${x===RSPK?'selected':''}>${esc(x)}</option>`).join('')}</select>`:''}</div>`:''}`;
   $('#upBtn').onclick=()=>$('#upFile').click();$('#tpBtn').onclick=downloadTemplate;
   if($('#rq'))$('#rq').oninput=e=>{RQ=e.target.value;renderStuList()};
   if($('#rspk'))$('#rspk').onchange=e=>{RSPK=e.target.value;renderStuList()};
-  renderStuList();bindCounts();
+  renderStuList();
 }
 function renderStuList(){
   const all=myRoster(),q=RQ.trim().toLowerCase();
