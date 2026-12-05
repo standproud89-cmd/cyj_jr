@@ -580,10 +580,17 @@ const LIVE=x=>['ok','req','done','miss'].includes(x.st);
 const monOf=mm=>{const [,m]=mm.split('-').map(Number);return {en:MON[m-1].slice(0,3),ko:m+'월'}};
 function myKeys(){   // 내 학생: 내 명단 + 내 달력(한국인)에 넣은 학생 + 내가 신청해서 넣은 학생
   const k=new Set(myRoster().map(r=>r.id));
-  SLOTS.forEach(x=>{if(!LIVE(x))return;if(x.ros&&myRoster().some(r=>r.id===x.ros))return;if((x.tid===ME.id&&!isNat(ME.id))||x.rid===ME.id)k.add(stuKey(x))});
+  SLOTS.forEach(x=>{if(!LIVE(x))return;if((x.tid===ME.id&&!isNat(ME.id))||x.rid===ME.id)k.add(sk(x))});
   return k}
-const slotsOfKey=k=>SLOTS.filter(x=>LIVE(x)&&stuKey(x)===k).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-function keyName(k){const r=ROSTER.find(x=>x.id===k);if(r)return {ko:r.ko,en:r.en,cls:r.cls};const x=SLOTS.find(y=>stuKey(y)===k)||{};return {ko:x.ko||'',en:x.en||'',cls:x.cls||''}}
+// 같은 학생 묶기: 명단ID가 없거나(직접 넣기) 명단을 다시 올려 ID가 바뀌어도 이름(한글+영어)이 같으면 같은 학생으로 봄
+const nmKey=(ko,en)=>String(ko||'').replace(/\s+/g,'')+'|'+String(en||'').replace(/\s+/g,' ').trim().toLowerCase();
+function sk(x){
+  if(x.ros&&ROSTER.some(r=>r.id===x.ros))return x.ros;
+  const nk=nmKey(x.ko,x.en),hit=ROSTER.filter(r=>nmKey(r.ko,r.en)===nk);
+  if(hit.length)return (hit.find(r=>r.owner===ME.id)||hit[0]).id;
+  return 'N:'+nk}
+const slotsOfKey=k=>SLOTS.filter(x=>LIVE(x)&&sk(x)===k).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+function keyName(k){const r=ROSTER.find(x=>x.id===k);if(r)return {ko:r.ko,en:r.en,cls:r.cls};const x=SLOTS.find(y=>sk(y)===k)||{};return {ko:x.ko||'',en:x.en||'',cls:x.cls||''}}
 const kName=k=>{const n=keyName(k);return LANG==='en'?(n.en||n.ko):(n.ko||n.en)};
 function monthStats(keys){   // 달마다: 들어간 학생 수 · 통화 수 · 빠진 학생 · 2번 이상
   return TERM.months.map(mm=>{const per={};keys.forEach(k=>{const n=slotsOfKey(k).filter(x=>x.date.slice(0,7)===mm).length;per[k]=n});
@@ -631,12 +638,12 @@ function natBox(){   // 원어민 달력: 한국인 선생님별 학생 수 (3�
   const sl=SLOTS.filter(x=>x.tid===SEL&&LIVE(x));if(!sl.length)return '';
   const who=x=>{if(KOR.some(([i])=>i===x.rid))return x.rid;const r=ROSTER.find(y=>y.id===x.ros);return r&&KOR.some(([i])=>i===r.owner)?r.owner:'?'};
   const ids=[...new Set(sl.map(who))].sort((a,b)=>KOR.findIndex(([i])=>i===a)-KOR.findIndex(([i])=>i===b));
-  const cnt=(id,mm)=>new Set(sl.filter(x=>who(x)===id&&(!mm||x.date.slice(0,7)===mm)).map(stuKey)).size;
+  const cnt=(id,mm)=>new Set(sl.filter(x=>who(x)===id&&(!mm||x.date.slice(0,7)===mm)).map(sk)).size;
   const cell=n=>`<td class="${n?'':'z'}">${n||'–'}</td>`;
   return `<div style="font-weight:800;font-size:13px;margin:0 0 4px">${L(`${tn(SEL)} 달력 · 선생님별 학생 수`,`${tn(SEL)}'s calendar · students by teacher`)}</div>
     <table class="ntab"><tr><th>${L('선생님','Teacher')}</th>${TERM.months.map(mm=>`<th>${monOf(mm).en}</th>`).join('')}</tr>
     ${ids.map(id=>`<tr><td><span class="kc" style="--kc:${KCOL[id]||'#fff'}">${id==='?'?L('기타','Other'):esc(tn(id))}</span></td>${TERM.months.map(mm=>cell(cnt(id,mm))).join('')}</tr>`).join('')}
-    <tr class="tot"><td>${L('합계','Total')}</td>${TERM.months.map(mm=>cell(new Set(sl.filter(x=>x.date.slice(0,7)===mm).map(stuKey)).size)).join('')}</tr></table>`;
+    <tr class="tot"><td>${L('합계','Total')}</td>${TERM.months.map(mm=>cell(new Set(sl.filter(x=>x.date.slice(0,7)===mm).map(sk)).size)).join('')}</tr></table>`;
 }
 function renderStat(){   // 오른쪽 '현황' 탭 — 월별 학생 수 · 크로스 체크 · 특이 일정 · 원어민 달력 선생님별 (내 학생 명단 칸은 그대로)
   const body=natBox()+(countBox()?`<h3 style="margin:0 0 8px">${L('내 학생 월별','My students by month')}</h3>${countBox()}`:'')+oddBox();
@@ -738,7 +745,8 @@ $('#upFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 };
 // 학생 3개월 일정 (12·1·2월) — 모든 선생님 달력에서 이 학생 일정을 모아 달별로
 function sched3(key){
-  const mine=SLOTS.filter(x=>stuKey(x)===key).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const one=SLOTS.find(x=>stuKey(x)===key),kk=one?sk(one):key;
+  const mine=SLOTS.filter(x=>sk(x)===kk||stuKey(x)===key).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   return `<div style="font-weight:800;font-size:13px;margin:2px 0 8px">${L('3개월 일정','3-month schedule')} <span style="color:var(--soft);font-weight:700">· ${L(`모두 ${mine.length}번`,`${mine.length} call${mine.length===1?'':'s'}`)}</span></div><div class="s3m">${TERM.months.map(mm=>{
     const [,m]=mm.split('-').map(Number),list=mine.filter(x=>x.date.slice(0,7)===mm);
     return `<div class="mc"><div class="mh">${MON[m-1].slice(0,3)}<small>${L(`${m}월`,'')}${list.length?` · ${list.length}${L('번',list.length>1?' calls':' call')}`:''}</small></div>${list.length?list.map(x=>{const sm=smonOf(x);
