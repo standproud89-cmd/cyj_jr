@@ -584,12 +584,21 @@ function myKeys(){   // 내 학생: 내 명단 + 내 달력(한국인)에 넣은
   return k}
 // 같은 학생 묶기: 명단ID가 없거나(직접 넣기) 명단을 다시 올려 ID가 바뀌어도 이름(한글+영어)이 같으면 같은 학생으로 봄
 const nmKey=(ko,en)=>String(ko||'').replace(/\s+/g,'')+'|'+String(en||'').replace(/\s+/g,' ').trim().toLowerCase();
-function sk(x){
-  if(x.ros&&ROSTER.some(r=>r.id===x.ros))return x.ros;
-  const nk=nmKey(x.ko,x.en),hit=ROSTER.filter(r=>nmKey(r.ko,r.en)===nk);
-  if(hit.length)return (hit.find(r=>r.owner===ME.id)||hit[0]).id;
-  return 'N:'+nk}
-const slotsOfKey=k=>SLOTS.filter(x=>LIVE(x)&&sk(x)===k).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+// 속도: 명단·일정 색인을 한 번만 만들어 두고 같은 데이터면 다시 씀 (현황 탭·선생님 바꾸기가 느리던 문제)
+let IDX=null;
+function idx(){
+  if(IDX&&IDX.S===SLOTS&&IDX.n===SLOTS.length&&IDX.R===ROSTER&&IDX.rn===ROSTER.length)return IDX;
+  const ids=new Set(ROSTER.map(r=>r.id)),byName={};
+  ROSTER.forEach(r=>{const k=nmKey(r.ko,r.en);if(!byName[k]||(r.owner===ME.id&&byName[k].owner!==ME.id))byName[k]=r});
+  const key=new Map(),bySk={};
+  SLOTS.forEach(x=>{const k=x.ros&&ids.has(x.ros)?x.ros:(byName[nmKey(x.ko,x.en)]||{}).id||('N:'+nmKey(x.ko,x.en));key.set(x,k);
+    if(LIVE(x))(bySk[k]=bySk[k]||[]).push(x)});
+  Object.values(bySk).forEach(a=>a.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)));
+  return IDX={S:SLOTS,n:SLOTS.length,R:ROSTER,rn:ROSTER.length,byName,key,bySk};
+}
+function sk(x){const I=idx();if(I.key.has(x))return I.key.get(x);
+  return x.ros&&ROSTER.some(r=>r.id===x.ros)?x.ros:((I.byName[nmKey(x.ko,x.en)]||{}).id||'N:'+nmKey(x.ko,x.en))}
+const slotsOfKey=k=>idx().bySk[k]||[];
 function keyName(k){const r=ROSTER.find(x=>x.id===k);if(r)return {ko:r.ko,en:r.en,cls:r.cls};const x=SLOTS.find(y=>sk(y)===k)||{};return {ko:x.ko||'',en:x.en||'',cls:x.cls||''}}
 const kName=k=>{const n=keyName(k);return LANG==='en'?(n.en||n.ko):(n.ko||n.en)};
 function monthStats(keys){   // 달마다: 들어간 학생 수 · 통화 수 · 빠진 학생 · 2번 이상
