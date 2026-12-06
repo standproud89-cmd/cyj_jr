@@ -49,19 +49,20 @@ async function call(url, token, opt = {}) {
 const HEAD = {
   [SLOTS]: ['일정ID', '선생님ID', '선생님', '날짜', '시간', '반명', '학생(한글)', '학생(영어)', '전화번호', '특이사항', '상태', '신청ID', '신청자', '묶음ID', '노트', '수정시각', '레벨', '승인할선생님ID', '명단ID', '엄마폰', '아빠폰', '통화번호', '문자받는분', '스크립트달'],
   [ROSTER]: ['명단ID', '올린선생님ID', '스피킹탑담당', '반명', '학생(한글)', '학생(영어)', '학생폰', '엄마폰', '아빠폰', '레벨', '올린시각'],
-  [BLOCKS]: ['휴가ID', '선생님ID', '시작일', '끝일', '메모', '올린ID', '올린시각'],
+  [BLOCKS]: ['휴가ID', '선생님ID', '시작일', '끝일', '메모', '올린ID', '올린시각', '종류'],
   [DAYS]: ['원어민ID', '날짜', '담당', '지정ID', '지정시각'],
   [SCRIPTS]: ['키', '레벨', '월', '스크립트', '수정ID', '수정시각'],
   [ALERTS]: ['알림ID', '받는ID', '보낸ID', '보낸이름', '시각', '내용', '일정ID', '확인'],
 };
-const COLS = { [SLOTS]: 'X', [SCRIPTS]: 'F', [ROSTER]: 'K', [BLOCKS]: 'G', [DAYS]: 'E', [ALERTS]: 'H' };
+const COLS = { [SLOTS]: 'X', [SCRIPTS]: 'F', [ROSTER]: 'K', [BLOCKS]: 'H', [DAYS]: 'E', [ALERTS]: 'H' };
 let TABS_OK = false;   // 탭 확인은 서버가 켜질 때 한 번만
 async function ensureTabs(token) {
   if (TABS_OK) return;
   const meta = await call(`${base()}?fields=sheets.properties.title`, token);
   const have = new Set((meta.sheets || []).map((x) => x.properties.title));
   for (const t of [SLOTS, SCRIPTS, ROSTER, BLOCKS, DAYS, ALERTS]) {
-    if (have.has(t)) { if (t === SLOTS) await call(`${base()}/values/${encodeURIComponent(`${t}!A1:X1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) }); continue; }
+    if (have.has(t)) { if (t === BLOCKS) await call(`${base()}/values/${encodeURIComponent(`${t}!H1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [['종류']] }) });   // 날짜 막기 '종류' 머리글 (기존 줄은 그대로)
+      if (t === SLOTS) await call(`${base()}/values/${encodeURIComponent(`${t}!A1:X1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) }); continue; }
     await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: t } } }] }) });
     await call(`${base()}/values/${encodeURIComponent(`${t}!A1:${COLS[t]}1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) });
   }
@@ -194,7 +195,7 @@ module.exports = async (req, res) => {
         slots: sl.filter((r) => r[0]).map(toSlot),
         scripts: sc.filter((r) => r[0]).map((r) => ({ key: r[0], lv: r[1], month: r[2], text: r[3] || '', by: r[4] || '', at: r[5] || '' })),
         roster: ro.filter((r) => r[0]).map(toRos),
-        blocks: bl.filter((r) => r[0]).map((r) => ({ id: r[0], tid: r[1] || '', from: normDate(r[2]), to: normDate(r[3]), memo: r[4] || '', by: r[5] || '' })),
+        blocks: bl.filter((r) => r[0]).map((r) => ({ id: r[0], tid: r[1] || '', from: normDate(r[2]), to: normDate(r[3]), memo: r[4] || '', by: r[5] || '', kind: r[7] || '휴가' })),
         days: dy.filter((r) => r[0] && r[1]).map((r) => ({ tid: r[0], date: normDate(r[1]), owner: r[2] || '-' })),
         alerts: al.filter((r) => r[0] && r[1] && r[7] !== 'Y').slice(-300).map((r) => ({ id: r[0], to: r[1], from: r[2] || '', fromName: r[3] || '', at: r[4] || '', text: r[5] || '', sid: r[6] || '' })),
       };
@@ -389,11 +390,12 @@ module.exports = async (req, res) => {
       if (i >= 0) await putRow(token, DAYS, i, vals); else await append(token, DAYS, [vals]);
       return res.status(200).json({ ok: true });
     }
-    if (b.action === 'block_add') {   // 휴가로 막기 — 본인 달력(또는 원장님)
+    if (b.action === 'block_add') {   // 날짜 막기(휴가·WOW·멘토링) — 본인 달력(또는 원장님)
       const tid = s(b.tid, 30), from = s(b.from, 10), to = s(b.to, 10);
       if (!(me === tid || role === 'director')) return res.status(403).json({ error: '내 달력만 막을 수 있어요' });
       if (!isDate(from) || !isDate(to) || from > to) return res.status(400).json({ error: '날짜를 다시 골라주세요' });
-      await append(token, BLOCKS, [['B' + Date.now().toString(36), tid, from, to, s(b.memo, 60), me, now()]]);
+      const kind = ['휴가', 'WOW', '멘토링'].includes(b.kind) ? b.kind : '휴가';   // 날짜 막기 종류 (예전에 막은 줄은 종류 칸이 비어 있어 '휴가'로 봄)
+      await append(token, BLOCKS, [['B' + Date.now().toString(36), tid, from, to, s(b.memo, 60), me, now(), kind]]);
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'block_del') {

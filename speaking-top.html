@@ -384,7 +384,8 @@ const holName=ds=>HOLIDAYS[ds]?L(...HOLIDAYS[ds]):'';
 // 권한: 본인 · 원어민 페이지는 한국인 선생님 모두 · 원장님
 const canEdit=tid=>ME.id===tid||ME.role==='director'||(isNat(tid)&&!isNat(ME.id));
 const canRequest=tid=>!canEdit(tid)&&!isNat(ME.id)&&!isNat(tid);
-const vacOf=(tid,ds)=>BLOCKS.find(b=>b.tid===tid&&b.from<=ds&&ds<=b.to);   // 휴가로 막은 날
+const vacOf=(tid,ds)=>BLOCKS.find(b=>b.tid===tid&&b.from<=ds&&ds<=b.to);   // 날짜 막기로 막은 날 (휴가 · WOW · 멘토링)
+const KINDS=['휴가','WOW','멘토링'],kindL=k=>({'휴가':L('휴가','Vacation'),'WOW':'WOW','멘토링':L('멘토링','Mentoring')})[k||'휴가']||L('휴가','Vacation');
 let DAYSET={};   // 시트에서 지정한 날짜 담당 (Tina·Ryan이 끌어다 놓음) — 기본표(NAT_DAYS)보다 우선, '-' = 비움
 const DAY_ADMIN=['cyjdj00','cyjdj02'];
 const natDay=(tid,ds)=>{if(!isNat(tid))return '';const k=tid+'|'+ds;if(k in DAYSET)return DAYSET[k]==='-'?'':DAYSET[k];return (NAT_DAYS[tid]||{})[ds]||''};   // '' = 담당 없음(누구나)
@@ -486,7 +487,7 @@ function render(){
   $('#mode').textContent=ed?(SEL===ME.id?L('내 페이지 · 빈칸을 눌러 넣기 · 끌어서 옮기기','My page · click an empty slot to add · drag to move')
       :(ME.role==='director'?L('원어민 선생님 페이지 · 어느 날이든 넣기 가능','Native teacher page · you can add on any day'):L('원어민 선생님 페이지 · 내 날은 바로 · 다른 선생님 날은 신청','Native teacher page · your days: add · other days: request')))
     :rq?L('빈칸을 누르면 신청 → 선생님이 승인','Click an empty slot to request → the teacher approves'):L('보기만 가능','View only');
-  const vb=$('#vacBtn');vb.hidden=!(SEL===ME.id||ME.role==='director');vb.textContent=L('휴가로 막기','Block vacation');
+  const vb=$('#vacBtn');vb.hidden=!(SEL===ME.id||ME.role==='director');vb.textContent=L('날짜 막기','Block dates');
   const mb=$('#msgBtn');mb.hidden=!canEdit(SEL);mb.textContent=L('안내 문자','Parent texts');
   // 달력: 월~금, 주 단위
   const first=new Date(Y,M-1,1),last=new Date(Y,M,0);
@@ -497,7 +498,7 @@ function render(){
     for(let k=0;k<5;k++){const d=new Date(w);d.setDate(w.getDate()+k);const ds=ymd(d),inM=d.getMonth()===M-1,hol=holName(ds),wd=d.getDay();
       if(!inM){html+=`<div class="day out"><div class="dh">${d.getDate()}</div></div>`;continue}
       const nv=natDay(SEL,ds),own=dayOwner(SEL,ds),md=dayMode(SEL,ds),vac=vacOf(SEL,ds),shut=hol||nv==='OFF',blk=nv==='X';
-      const tag=hol?`<small>${hol}</small>`:nv==='OFF'?'<small>OFF</small>':blk?`<em class="who blk">${L('⛔ 막음','⛔ Closed')}</em>`:vac?`<em class="who vac">${L('휴가','Vacation')}${vac.memo?' · '+esc(vac.memo):''}</em>`:nv==='ALL'?'<em class="who all">Open to all</em>':own?`<em class="who${own===ME.id?' mine':''}" style="--kc:${KCOL[own]}">${tn(own)}</em>`:'';
+      const tag=hol?`<small>${hol}</small>`:nv==='OFF'?'<small>OFF</small>':blk?`<em class="who blk">${L('⛔ 막음','⛔ Closed')}</em>`:vac?`<em class="who vac">${kindL(vac.kind)}${vac.memo?' · '+esc(vac.memo):''}</em>`:nv==='ALL'?'<em class="who all">Open to all</em>':own?`<em class="who${own===ME.id?' mine':''}" style="--kc:${KCOL[own]}">${tn(own)}</em>`:'';
       html+=`<div class="day${shut?' hol':''}${blk?' blkd':''}${vac?' vac':''}${own&&!vac?' kd':''}${nv==='ALL'&&!vac?' ad':''}${ds===today?' today':''}${md!=='no'?' can':''}${!shut&&md==='no'?' lock':''}${md==='req'?' rqd':''}" data-d="${ds}" ${own?`style="--kc:${KCOL[own]}"`:''}><div class="dh"><span>${d.getDate()}</span>${tag}</div>`;
       if(!shut)html+=TIMES[wd].map(t=>{const s=SLOTS.find(x=>x.tid===SEL&&x.date===ds&&x.time===t);
         if(!s)return `<div class="sl"><span class="t">${t}</span><div class="e" data-e="${ds}|${t}"></div></div>`;
@@ -706,7 +707,7 @@ function renderLegend(){
     const row=(k,lab,st)=>by[k]?`<div class="nl${k===ME.id?' mine':''}"><i style="${st}"></i><b>${lab}</b><span>${by[k].join(', ')}${L('일','')}</span></div>`:'';
     return `<div class="nlg"><div class="nlh">${L(`${tn(SEL)} 선생님 달력 · 이달 담당`,`${tn(SEL)}'s calendar · days this month`)}</div>${KOR.map(([id,n])=>row(id,n,`background:${KCOL[id]}`)).join('')}${row('ALL','Open to all','background:#fff;border-style:dashed')}${row('X',L('⛔ 막은 날','⛔ Closed'),'background:repeating-linear-gradient(135deg,#fff 0 4px,#bbb 4px 6px)')}</div>`})():'';
   $('#lg').innerHTML=natLg+`<div><i class="cl"></i>${L('예정된 학생 · 반마다 색이 달라요 · 누르면 전화번호·노트·완료','Booked · one color per class · click for phone, note, done')}</div><div><i class="rq"></i>${L('신청 중 (승인 기다림)','Requested (waiting for approval)')}</div>
-    <div><i class="dn"></i>${L('완료','Done')}</div><div><i class="ms"></i>${L('미완료 · 끌어서 다른 시간으로','Missed · drag to reschedule')}</div><div><i class="vc"></i>${L('휴가로 막은 날','Vacation (blocked)')}</div>
+    <div><i class="dn"></i>${L('완료','Done')}</div><div><i class="ms"></i>${L('미완료 · 끌어서 다른 시간으로','Missed · drag to reschedule')}</div><div><i class="vc"></i>${L('날짜 막기로 막은 날 (휴가·WOW·멘토링)','Blocked dates (vacation · WOW · mentoring)')}</div>
     <div style="margin-top:6px">${L('· 다른 한국인 선생님 빈칸에는 <b>신청</b> → 그 선생님이 승인<br>· 원어민 달력: <b>내 날</b>·<b>Open to all</b>·담당 없는 날은 바로, <b>다른 선생님 날</b>은 신청 → 그 날 담당 한국인 선생님이 승인<br>· 스크립트는 Tina · Hazel · Ryan 선생님이 고쳐요',
       '· On another Korean teacher\'s page you send a <b>request</b> → they approve<br>· Native calendars: <b>your days</b>, <b>Open to all</b> and untagged days are added right away; <b>another teacher\'s day</b> → request → that Korean teacher approves<br>· Tina, Hazel and Ryan edit the scripts')}</div>`;
 }
@@ -842,7 +843,7 @@ function plan(date,time,appr,skip=[]){   // skip: 바꾸기로 빠질 일정 (�
   const nat=isNat(SEL),apprAt=x=>nat&&dayMode(SEL,ymd(x))==='req'?dayOwner(SEL,ymd(x)):'';
   const out=[nat?{date,time,note:'',appr:apprAt(d0)}:{date,time,note:''}];
   const fit=x=>nat?['edit','req'].includes(dayMode(SEL,ymd(x))):appr?dayMode(SEL,ymd(x))==='req'&&dayOwner(SEL,ymd(x))===appr:dayMode(SEL,ymd(x))===dayMode(SEL,date);
-  const why=x=>{const k=ymd(x);return HOLIDAYS[k]?holName(k):natDay(SEL,k)==='X'?L('막힌 날이라','closed day'):vacOf(SEL,k)?L('휴가','vacation'):!fit(x)?(nat?L('쉬는 날이라','day off'):appr?L(`${tn(appr)} 선생님 날이 아니라`,`not ${tn(appr)}'s day`):L('내 날이 아니라','not your day')):L('그 시간이 차 있어','slot taken')};
+  const why=x=>{const k=ymd(x);return HOLIDAYS[k]?holName(k):natDay(SEL,k)==='X'?L('막힌 날이라','closed day'):vacOf(SEL,k)?kindL(vacOf(SEL,k).kind):!fit(x)?(nat?L('쉬는 날이라','day off'):appr?L(`${tn(appr)} 선생님 날이 아니라`,`not ${tn(appr)}'s day`):L('내 날이 아니라','not your day')):L('그 시간이 차 있어','slot taken')};
   const reqNote=x=>{const a=apprAt(x);return a&&a!==apprAt(d0)?L(`${tn(a)} 선생님 날 → 신청`,`${tn(a)}'s day → request`):''};
   if(nat){   // 원어민 달력: ① 같은 날 → ② 한 주 앞·뒤 → ③ 그 달 내 색상 날(같은 시간, 가장 가까운 날) → ④ 빠짐
     const free=(x,m)=>{const k=ymd(x);return x.getMonth()===m-1&&!HOLIDAYS[k]&&fit(x)&&(TIMES[x.getDay()]||[]).includes(time)&&!SLOTS.some(s=>s.tid===SEL&&s.date===k&&s.time===time&&!skip.includes(s.id))};
@@ -1027,15 +1028,16 @@ function openMsgList(tab){   // 학생별 안내 문자 모아 보기 — 한국
   document.querySelectorAll('[data-mtab]').forEach(b=>b.onclick=()=>openMsgList(b.dataset.mtab));
   document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{const [t,...r]=b.dataset.mk.split('#');openMsg(r.join('#'),t,()=>openMsgList(MSGTAB))});
 }
-/* ===== 휴가 ===== */
+/* ===== 날짜 막기 (휴가 · WOW · 멘토링) ===== */
 function openVac(){
   const mine=BLOCKS.filter(b=>b.tid===SEL).sort((a,b)=>a.from.localeCompare(b.from));
   const min=TERM.months[0]+'-01',[ly,lm]=TERM.months[TERM.months.length-1].split('-').map(Number),max=ymd(new Date(ly,lm,0));
-  pop(`<div class="ph"><h4>${L('휴가로 막기','Block vacation')}<small>${T(tn(SEL))} · ${L('이 기간에는 아무도 학생을 넣을 수 없어요','Nobody can book your slots in this period')}</small></h4><button class="x" aria-label="close">✕</button></div>
+  pop(`<div class="ph"><h4>${L('날짜 막기','Block dates')}<small>${T(tn(SEL))} · ${L('이 기간에는 아무도 학생을 넣을 수 없어요','Nobody can book your slots in this period')}</small></h4><button class="x" aria-label="close">✕</button></div>
     <div class="fg"><label>${L('시작일','From')}<input type="date" id="vF" min="${min}" max="${max}"></label><label>${L('끝일','To')}<input type="date" id="vT" min="${min}" max="${max}"></label>
-      <label class="w">${L('메모 (선택)','Memo (optional)')}<input id="vM" placeholder="${L('예: 휴가','e.g. vacation')}"></label></div>
+      <label>${L('종류','Type')}<select id="vK">${KINDS.map(k=>`<option value="${k}">${kindL(k)}</option>`).join('')}</select></label>
+      <label>${L('메모 (선택)','Memo (optional)')}<input id="vM" placeholder="${L('예: 오후만','e.g. afternoon only')}"></label></div>
     <div class="lg" id="vWarn"></div>
-    ${mine.length?`<div class="vl"><div class="nlh">${L('막아 둔 기간','Blocked periods')}</div>${mine.map(b=>`<div class="vr"><span>${fmtD(b.from)} – ${fmtD(b.to)}${b.memo?' · '+esc(b.memo):''}</span><button class="btn sm red" data-vd="${esc(b.id)}">${L('풀기','Remove')}</button></div>`).join('')}</div>`:''}
+    ${mine.length?`<div class="vl"><div class="nlh">${L('막아 둔 기간','Blocked periods')}</div>${mine.map(b=>`<div class="vr"><span><b>${kindL(b.kind)}</b> · ${fmtD(b.from)} – ${fmtD(b.to)}${b.memo?' · '+esc(b.memo):''}</span><button class="btn sm red" data-vd="${esc(b.id)}">${L('풀기','Remove')}</button></div>`).join('')}</div>`:''}
     <div class="pf"><span class="err" id="vErr"></span><button class="btn ghost" id="vX">${L('닫기','Close')}</button><button class="btn" id="vGo">${L('막기','Block')}</button></div>`);
   $('#vX').onclick=closePop;
   const chk=()=>{const f=$('#vF').value,t=$('#vT').value||f;if(f&&!$('#vT').value)$('#vT').value=f;
@@ -1044,7 +1046,7 @@ function openVac(){
   $('#vF').onchange=chk;$('#vT').onchange=chk;
   $('#vGo').onclick=async()=>{const f=$('#vF').value,t=$('#vT').value||f;if(!f)return $('#vErr').textContent=L('시작일을 골라주세요','Pick a start date');
     if(t<f)return $('#vErr').textContent=L('끝일이 시작일보다 빨라요','End date is before start date');
-    try{await post({action:'block_add',tid:SEL,from:f,to:t,memo:$('#vM').value.trim()});await load();render();openVac();toast(L('막았어요','Blocked'))}catch(e){$('#vErr').textContent=e.message}};
+    try{await post({action:'block_add',tid:SEL,from:f,to:t,kind:$('#vK').value,memo:$('#vM').value.trim()});await load();render();openVac();toast(L('막았어요','Blocked'))}catch(e){$('#vErr').textContent=e.message}};
   document.querySelectorAll('[data-vd]').forEach(b=>b.onclick=async()=>{try{await post({action:'block_del',id:b.dataset.vd});await load();render();openVac();toast(L('풀었어요','Removed'))}catch(e){$('#vErr').textContent=e.message}});
 }
 /* ===== 스크립트 · 노트 ===== */
