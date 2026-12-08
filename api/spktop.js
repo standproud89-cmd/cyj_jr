@@ -305,12 +305,17 @@ module.exports = async (req, res) => {
       }
       if (o.date !== cur.date && rows.some((r) => r[0] && r[0] !== cur.id && r[1] === cur.tid && normDate(r[3]) === o.date && sKey(toSlot(r)) === sKey(o))) return res.status(409).json({ error: '이 학생은 그 날 이미 일정이 있어요' });
       const moved = o.date !== cur.date || o.time !== cur.time;
-      let needAppr = asker && moved;
-      if (needAppr && NATIVES.includes(cur.tid)) {   // 원어민 달력: 내 색 날 · Open to all 날로 옮기면 승인 없이 바로 (다른 선생님 날이면 그 선생님 승인)
-        const ow = await dayOwnerOf(token, cur.tid, o.date);
-        if (ow === me || ow === 'ALL' || ow === '') { needAppr = false; if (cur.st === 'req') o.st = 'ok'; o.appr = ''; }
+      // 신청한 선생님이 옮길 때 승인 다시 정하기 (승인 전 '신청 중'이어도 옮길 수 있음)
+      //  · 원어민 달력: 옮긴 날이 다른 한국인 선생님 날이면 그 선생님 승인 / 내 날 · Open to all · 지정 없음이면 바로 확정
+      //  · 한국인 선생님 달력: 그 선생님 승인
+      let needAppr = false;
+      if (moved && cur.rid === me && role !== 'director' && cur.tid !== me) {
+        let ap = '';
+        if (NATIVES.includes(cur.tid)) { const ow = await dayOwnerOf(token, cur.tid, o.date); if (isKor(ow) && ow !== me) ap = ow; }
+        else ap = cur.tid;
+        if (ap) { needAppr = true; o.st = 'req'; o.appr = ap; }
+        else if (cur.st === 'req') { o.st = 'ok'; o.appr = ''; }
       }
-      if (needAppr) { o.st = 'req'; o.appr = s(b.appr, 30); }   // 신청한 선생님이 다른 선생님 칸으로 옮기면 다시 승인받기
       await putRow(token, SLOTS, idx, fromSlot(o));
       if (moved) await notify(token, me, meName, [{ o, text: `${fd(cur.date)} ${cur.time} → ${fd(o.date)} ${o.time}(으)로 옮겼어요` }]);
       if (needAppr) return res.status(200).json({ ok: true, pending: true });

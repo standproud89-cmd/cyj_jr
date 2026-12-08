@@ -452,14 +452,16 @@ async function load(){
 }
 /* ===== 5초마다 자동 새로고침 — 다른 선생님이 넣은 것도 바로 보이게
    끌기·팝업·입력·넣는 중·창을 안 볼 때는 쉬고, 바뀐 게 있을 때만 다시 그림 */
-const busy=()=>document.hidden||!$('#pop').hidden||DRAG||DRAGR||DRAGT!=null||PLACING||document.body.classList.contains('placing')||document.body.classList.contains('tplacing')
+const busy=()=>document.hidden||(!$('#pop').hidden&&$('#pop').dataset.live!=='req')||DRAG||DRAGR||DRAGT!=null||PLACING||document.body.classList.contains('placing')||document.body.classList.contains('tplacing')
   ||(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
 let POLL_FAIL=0;
 async function poll(){
   if(busy())return;renderBell();if(busy())return;
   try{const r=await fetch('/api/spktop?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const txt=await r.text();POLL_FAIL=0;
     if(txt===LAST_SIG||busy())return;LAST_SIG=txt;const j=JSON.parse(txt);if(j.error)return;
-    const ls=$('#stuList'),y=ls?ls.scrollTop:0;applyData(j,true);render();const ls2=$('#stuList');if(ls2)ls2.scrollTop=y}
+    const ls=$('#stuList'),y=ls?ls.scrollTop:0;applyData(j,true);render();const ls2=$('#stuList');if(ls2)ls2.scrollTop=y;
+    if(!$('#pop').hidden&&$('#pop').dataset.live==='req')showRequests(true);   // 승인 팝업이 열려 있으면 바뀐 신청으로 새로 그림
+    else if($('#pop').hidden&&SLOTS.some(s=>s.st==='req'&&apprOf(s)===ME.id&&!REQSEEN.has(reqSig(s))))showRequests()}
   catch(e){POLL_FAIL++}
 }
 setInterval(()=>{if(POLL_FAIL>3&&Math.random()<.6)return;poll()},5000);   // 계속 실패하면 덜 자주
@@ -509,7 +511,7 @@ function render(){
         if(!s)return `<div class="sl"><span class="t">${t}</span><div class="e" data-e="${ds}|${t}"></div></div>`;
         const sm=smonOf(s),smk=sm!==s.date.slice(0,7)?`<em class="smk" title="${L('스크립트','Script')}: ${smonLabel(sm)}">${MON[+sm.slice(5)-1].slice(0,3)}</em>`:'';   // 다른 달 스크립트면 표시
         const lab=s.st==='done'?L('완료 ✓','Done ✓'):`${s.cls?`<i class="cn">${esc(s.cls)}</i>`:''}${smk}${esc(s.en||s.ko)}<small>${esc(s.ko&&s.en&&LANG!=='en'?s.ko:'')}</small>`;
-        const drag=(ed||asker(s))&&(s.st==='ok'||s.st==='miss');
+        const drag=((ed||asker(s))&&(s.st==='ok'||s.st==='miss'))||pendMine(s);
         return `<div class="sl"><span class="t">${t}</span><div class="st ${s.st}" style="--cc:${clsColor(s.cls)}" data-s="${esc(s.id)}" ${drag?'draggable="true"':''} title="${s.st==='done'?'':esc(s.cls+' '+s.ko+' '+s.en)}">${lab}</div></div>`}).join('');
       html+=`</div>`}
     html+=`</div>`}
@@ -518,7 +520,7 @@ function render(){
   if(lost.length)toast(L(`${tn(SEL)} 선생님 일정 ${lost.length}개가 날짜·시간 모양이 달라 달력에 못 그렸어요 (예: ${lost[0].date} ${lost[0].time})`,`${lost.length} of ${tn(SEL)}'s bookings could not be drawn (e.g. ${lost[0].date} ${lost[0].time})`),1);
   // 빈칸: 누르면 넣기 · 학생 끌어 놓기 · 일정 옮기기
   document.querySelectorAll('.can [data-e]').forEach(e=>{const [d,t]=e.dataset.e.split('|');e.onclick=()=>openAdd(d,t);
-    const canMv=()=>{const dg=DRAG&&SLOTS.find(x=>x.id===DRAG);return !!dg&&(ed?dayOk(SEL,d):asker(dg)&&['edit','req'].includes(dayMode(SEL,d)))};   // 끄는 순간 확인
+    const canMv=()=>{const dg=DRAG&&SLOTS.find(x=>x.id===DRAG);return !!dg&&((asker(dg)||myAsk(dg))?['edit','req'].includes(dayMode(SEL,d)):ed&&dayOk(SEL,d))};   // 끄는 순간 확인
     e.ondragover=v=>{if(DRAGR||canMv()){v.preventDefault();e.classList.add('over');
       if(DRAGR){const r=ROSTER.find(x=>x.id===DRAGR);e.dataset.lab=`${rName(r)} → ${L('여기에 넣기','drop here')}`;showTip(v,`${fmtD(d)} ${t}`,L(`${rName(r)} 넣기`,`Add ${rName(r)}`),'')}else e.dataset.lab=''}};
     e.ondragleave=()=>{e.classList.remove('over');hideTip()};
@@ -839,8 +841,10 @@ function showTip(v,a,b,c){let e=$('#dropTip');if(!e){e=document.createElement('d
 function hideTip(){const e=$('#dropTip');if(e)e.hidden=true}
 
 /* ===== 팝업 ===== */
+const pendMine=s=>!!s&&s.st==='req'&&s.rid===ME.id&&!isNat(ME.id)&&ME.role!=='director';   // 내가 신청해서 아직 승인 전인 학생 (옮기기·고치기 가능)
+const myAsk=s=>!!s&&s.rid===ME.id&&s.tid!==ME.id&&!isNat(ME.id)&&ME.role!=='director';   // 다른 선생님 달력에 내가 넣은 학생 (옮기면 그 날 담당 승인 다시)
 function pop(html,wide){const p=$('#pop');p.innerHTML=`<div class="pin${wide?' wide':''}">${html}</div>`;p.hidden=false;const x=p.querySelector('.x');if(x)x.onclick=closePop;p.onclick=e=>{if(e.target===p)closePop()}}
-function closePop(){$('#pop').hidden=true}
+function closePop(){$('#pop').hidden=true;delete $('#pop').dataset.live}
 function nthWeekday(y,m,wd,n){const f=new Date(y,m-1,1);let d=1+((wd-f.getDay()+7)%7)+(n-1)*7;const last=new Date(y,m,0).getDate();while(d>last)d-=7;return new Date(y,m-1,d)}
 function plan(date,time,appr,skip=[]){   // skip: 바꾸기로 빠질 일정 (그 자리는 빈칸으로 봄)
   const d0=parse(date),wd=d0.getDay(),n=Math.ceil(d0.getDate()/7),from=TERM.months.indexOf(date.slice(0,7));
@@ -960,9 +964,9 @@ function openInfo(id){
 async function moveTo(id,date,time){
   const s=SLOTS.find(x=>x.id===id);if(!s||(s.date===date&&s.time===time))return;
   const ak=asker(s);
-  const am=dayMode(s.tid,date),reAsk=ak&&am==='req';   // 신청 학생: 내 색 날·Open to all이면 바로, 다른 선생님 날이면 다시 승인
-  if(ak?!['edit','req'].includes(am):!dayOk(s.tid,date))return toast(L(`${fmtD(date)}에는 바로 옮길 수 없어요`,`You cannot move to ${fmtD(date)}`),1);
-  const appr=reAsk&&isNat(s.tid)?dayOwner(s.tid,date):'';
+  const pm=myAsk(s),am=dayMode(s.tid,date),reAsk=(ak||pm)&&am==='req';   // 신청 학생(승인 전 포함): 내 색 날·Open to all이면 바로, 다른 선생님 날이면 그 선생님 승인
+  if((ak||pm)?!['edit','req'].includes(am):!dayOk(s.tid,date))return toast(L(`${fmtD(date)}에는 바로 옮길 수 없어요`,`You cannot move to ${fmtD(date)}`),1);
+  const appr=reAsk?(isNat(s.tid)?dayOwner(s.tid,date):s.tid):'';
   const old={date:s.date,time:s.time,st:s.st,appr:s.appr};s.date=date;s.time=time;if(reAsk){s.st='req';s.appr=appr}else if(s.st==='miss'||s.st==='req')s.st='ok';render();
   try{await post({action:'update',id,fields:{date,time},appr});toast(reAsk?L(`${fmtD(date)} ${time}로 옮겼어요 · ${tn(appr||s.tid)} 선생님 승인을 다시 기다려요`,`Moved to ${fmtD(date)} ${time} · waiting for ${tn(appr||s.tid)} to approve again`):L(`${fmtD(date)} ${time}로 옮겼어요`,`Moved to ${fmtD(date)} ${time}`))}
   catch(e){Object.assign(s,old);render();toast(e.message,1)}
@@ -1117,15 +1121,20 @@ function openScripts(lv,mi,edit){
   function confirmLeave(){$('#sErr').textContent=L('저장하지 않은 내용이 있어요 · 저장하거나 다시 눌러 버리기','Unsaved changes · save, or click again to discard');if(confirmLeave.t){confirmLeave.t=0;return true}confirmLeave.t=1;setTimeout(()=>confirmLeave.t=0,3000);return false}
 }
 // 들어올 때: 나에게 들어온 신청을 팝업으로
-function showRequests(){
-  const rq=SLOTS.filter(s=>s.st==='req'&&apprOf(s)===ME.id);if(!rq.length)return;
+let REQSEEN=new Set(),REQSNAP={};   // 본 신청 · 묶음별 마지막 날짜 (바뀌면 '방금 바뀜' 표시)
+const reqSig=s=>[s.id,s.date,s.time,s.appr].join('|');
+function showRequests(live){
+  const rq=SLOTS.filter(s=>s.st==='req'&&apprOf(s)===ME.id);
+  if(!rq.length){if(live){$('#pop .reqs').innerHTML=`<div class="sempty">${L('신청한 선생님이 일정을 바꾸거나 취소해서 남은 신청이 없어요','The requests were changed or withdrawn')}</div>`;setTimeout(()=>{if($('#pop').dataset.live==='req')closePop()},2500)}return}
   const groups={};rq.forEach(s=>(groups[s.series||s.id]=groups[s.series||s.id]||[]).push(s));
+  const chg={};Object.entries(groups).forEach(([k,g])=>{const sig=g.map(x=>x.date+' '+x.time).sort().join(',');if(REQSNAP[k]&&REQSNAP[k]!==sig)chg[k]=1;else if(live&&!REQSNAP[k])chg[k]=2;REQSNAP[k]=sig});
+  rq.forEach(s=>REQSEEN.add(reqSig(s)));
   pop(`<div class="ph"><h4>${L(`새 신청 ${Object.keys(groups).length}건`,`${Object.keys(groups).length} new request(s)`)}<small>${L('다른 선생님이 내 칸(또는 원어민 달력의 내 날)에 학생을 신청했어요','Other teachers requested your slots (or your days on a native calendar)')}</small></h4><button class="x" aria-label="close">✕</button></div>
-    <div class="reqs">${Object.entries(groups).map(([k,g])=>{const s=g[0];return `<div class="rq"><div><b>${esc(s.en||s.ko)} ${s.en&&s.ko?esc(s.ko):''}</b> · ${esc(s.cls)}<br>${L(`${esc(s.rname)} 선생님 신청`,`from ${esc(s.rname)}`)}${s.tid!==ME.id?` · <b>${L(`${esc(tn(s.tid))} 선생님 달력`,`${esc(tn(s.tid))}'s calendar`)}</b>`:''}
+    <div class="reqs">${Object.entries(groups).map(([k,g])=>{const s=g[0];return `<div class="rq"${chg[k]?' style="border-color:var(--mag);border-style:solid;background:#FFF4FA"':''}><div>${chg[k]?`<span class="pill" style="font-size:11px;padding:1px 8px;background:var(--mag);color:#fff;border-color:var(--mag)">${chg[k]===1?L('🔄 방금 바뀜','🔄 just changed'):L('새 신청','new')}</span> `:''}<b>${esc(s.en||s.ko)} ${s.en&&s.ko?esc(s.ko):''}</b> · ${esc(s.cls)}<br>${L(`${esc(s.rname)} 선생님 신청`,`from ${esc(s.rname)}`)}${s.tid!==ME.id?` · <b>${L(`${esc(tn(s.tid))} 선생님 달력`,`${esc(tn(s.tid))}'s calendar`)}</b>`:''}
       <div class="d">${g.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>fmtD(x.date)+' '+x.time).join(' · ')}</div></div>
       <div class="a"><button class="btn red" data-no="${esc(s.id)}">${L('거절','Decline')}</button><button class="btn" data-ok="${esc(s.id)}">${L('승인','Approve')}</button></div></div>`}).join('')}</div>
     <div class="pf"><button class="btn ghost" id="rX">${L('나중에','Later')}</button></div>`);
-  $('#rX').onclick=closePop;
+  $('#pop').dataset.live='req';$('#rX').onclick=closePop;
   const go=async(id,approve)=>{try{await post({action:'decide',id,approve});toast(approve?L('승인했어요','Approved'):L('거절했어요','Declined'));await load();render();
       SLOTS.some(s=>s.st==='req'&&apprOf(s)===ME.id)?showRequests():closePop()}catch(e){toast(e.message,1)}};
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>go(b.dataset.ok,true));
