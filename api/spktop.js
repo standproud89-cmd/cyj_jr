@@ -152,6 +152,11 @@ function dupRows(rows) {
   return dup;
 }
 // Tina가 '칸 막기'(X)로 막은 날짜 (SpkDays 탭, 원어민 달력)
+async function dayOwnerOf(token, tid, date) {   // 원어민 달력 날짜 담당: 선생님ID · ALL · X(막음) · OFF · ''(지정 없음)
+  const dy = await read(token, DAYS);
+  const r = dy.find((x) => x[0] === tid && normDate(x[1]) === date);
+  return r ? String(r[2] || '').trim() : '';
+}
 async function closedDays(token, tid) {
   const dy = await read(token, DAYS);
   return new Set(dy.filter((r) => r[0] === tid && String(r[2] || '').trim() === 'X').map((r) => normDate(r[1])));
@@ -293,12 +298,22 @@ module.exports = async (req, res) => {
       if (!isDate(o.date) || !isTime(o.time)) return res.status(400).json({ error: '날짜·시간이 올바르지 않아요' });
       if (taken(cur.tid, o.date, o.time, cur.id)) return res.status(409).json({ error: '그 시간에는 이미 다른 학생이 있어요' });
       if (o.date !== cur.date && (await closedDays(token, cur.tid)).has(o.date)) return res.status(409).json({ error: '그 날은 막힌 날이라 옮길 수 없어요' });
+      if (o.date !== cur.date) {   // 날짜 막기(휴가·WOW·멘토링)로 막은 날로는 못 옮김 (막힌 날에 있던 학생을 빼내는 건 가능)
+        const bl = (await read(token, BLOCKS)).filter((r) => r[0] && r[1] === cur.tid);
+        if (bl.some((r) => normDate(r[2]) <= o.date && o.date <= normDate(r[3]))) return res.status(409).json({ error: '그 날은 날짜 막기로 막힌 날이라 옮길 수 없어요' });
+        if (NATIVES.includes(cur.tid) && (await dayOwnerOf(token, cur.tid, o.date)) === 'OFF') return res.status(409).json({ error: '그 날은 쉬는 날이라 옮길 수 없어요' });
+      }
       if (o.date !== cur.date && rows.some((r) => r[0] && r[0] !== cur.id && r[1] === cur.tid && normDate(r[3]) === o.date && sKey(toSlot(r)) === sKey(o))) return res.status(409).json({ error: '이 학생은 그 날 이미 일정이 있어요' });
       const moved = o.date !== cur.date || o.time !== cur.time;
-      if (asker && moved) { o.st = 'req'; o.appr = s(b.appr, 30); }   // 신청한 선생님이 시간을 옮기면 다시 승인받기
+      let needAppr = asker && moved;
+      if (needAppr && NATIVES.includes(cur.tid)) {   // 원어민 달력: 내 색 날 · Open to all 날로 옮기면 승인 없이 바로 (다른 선생님 날이면 그 선생님 승인)
+        const ow = await dayOwnerOf(token, cur.tid, o.date);
+        if (ow === me || ow === 'ALL' || ow === '') { needAppr = false; if (cur.st === 'req') o.st = 'ok'; o.appr = ''; }
+      }
+      if (needAppr) { o.st = 'req'; o.appr = s(b.appr, 30); }   // 신청한 선생님이 다른 선생님 칸으로 옮기면 다시 승인받기
       await putRow(token, SLOTS, idx, fromSlot(o));
       if (moved) await notify(token, me, meName, [{ o, text: `${fd(cur.date)} ${cur.time} → ${fd(o.date)} ${o.time}(으)로 옮겼어요` }]);
-      if (asker && moved) return res.status(200).json({ ok: true, pending: true });
+      if (needAppr) return res.status(200).json({ ok: true, pending: true });
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'delete') {   // scope: one(이 날만) / after(이 날부터 같은 묶음 모두)

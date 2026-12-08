@@ -398,11 +398,16 @@ const dayMode=(tid,ds)=>{if(HOLIDAYS[ds]||vacOf(tid,ds))return 'no';if(!isNat(ti
 const dayOk=(tid,ds)=>dayMode(tid,ds)==='edit';
 const apprOf=s=>s.appr||s.tid;
 const asker=s=>!canEdit(s.tid)&&s.rid===ME.id&&!isNat(ME.id);   // 다른 선생님 칸에 신청해서 넣은 내 학생
-// 반별 색 (같은 반은 어디서나 같은 색 · 빨강=미완료, 회색=완료와 겹치지 않게)
-const CPAL=['#FFE08A','#A9D2F5','#FFB8DA','#BDE8A8','#D4C2F5','#FFC69E','#A6E3DA','#E3EE9A','#C9D3E6','#F5D6A8','#E8B8F0','#B8EBC8'];
-let CLSIDX={};   // 반 이름 → 색 번호 (전체 반을 가나다순으로 정렬해 붙여서 모든 선생님 화면에서 같은 색)
-const buildCls=()=>{const all=[...new Set([...SLOTS.map(x=>x.cls),...ROSTER.map(x=>x.cls)].map(c=>String(c||'').trim().toUpperCase()).filter(Boolean))].sort();CLSIDX={};all.forEach((c,i)=>CLSIDX[c]=i)};
-const clsColor=c=>{c=String(c||'').trim().toUpperCase();if(!c)return '#FFE08A';const i=CLSIDX[c];return i==null?'#FFE08A':CPAL[i%CPAL.length]};
+// 반별 색 — 반마다 고정 색 (명단·일정이 늘어도 절대 안 바뀜 · 반끼리 같은 색 없음 · 빨강=미완료, 회색=완료와 안 겹치게)
+// 2026 Winter 전체 반 목록 순서대로 색 번호를 고정해 둠. 목록에 없는 반은 반 이름으로 계산한 고정 번호(39번부터).
+const CLS_ORDER=["M(F)W1-A","M(F)I1-A","M(F)I2-A","M(F)I2-B","M(F)I3-A","M(F)I3-B","M(F)I4-A","M(M)I2-A","M(M)I3-A","M(M)I3-B","M(M)I4-A","M(M)I4-B","M(M)N1-A","M(M)N1-B","M(M)N2-A","M(T)N1-A","M(T)N1-B","M(T)N3-A","M(T)N3-B","M(T)N4-A","M(T)G1-A","T(F)W2-A","T(F)I1-A","T(F)I2-A","T(F)I2-B","T(F)I3-A","T(F)I3-B","T(F)I4-A","T(F)I4-B","T(T)N1-A","T(T)N1-B","T(T)N2-A","T(T)N2-B","T(T)N3-A","T(T)N3-B","T(T)N4-A","T(T)G1-A","T(T)G3-A"];
+const clsNorm=c=>String(c||'').toUpperCase().replace(/\s+/g,'').replace(/（/g,'(').replace(/）/g,')');
+const CLSIDX={};CLS_ORDER.forEach((c,i)=>CLSIDX[c]=i);
+const buildCls=()=>{};   // 예전에는 데이터 순서로 색을 붙여서 반이 늘면 색이 바뀌었음 → 이제 고정이라 할 일 없음
+const CLS_PAL=["#F4D67B", "#EE7BF4", "#5FCDF2", "#5FF25F", "#F9B4C5", "#97F7C2", "#97A1F7", "#CDF25F", "#E5966C", "#F7F4D4", "#D0D2FB", "#EA86C7", "#B4F9F5", "#9AD879", "#5FF29A", "#E4B4F9", "#DAF9B4", "#DFBF90", "#5FB0F2", "#5FF2E3", "#F2B05F", "#F2E35F", "#CAD879", "#93F47B", "#A8D3E6", "#E497F7", "#F3C8BA", "#C0EDC9", "#FBD0F3", "#5FE3F2", "#90B4DF", "#79D890", "#DFA090", "#EEE2A0", "#DF90B4", "#B4A8E6", "#79D8BB", "#B997F7"];   // 38색: 서로 가장 다르게 고른 밝은 색 (글씨 잘 보이고 빨강·회색과 안 겹침)
+const clsColor=c=>{c=clsNorm(c);if(!c)return CLS_PAL[0];
+  let i=CLSIDX[c];if(i==null){let h=0;for(const ch of c)h=(h*31+ch.charCodeAt(0))>>>0;i=h%CLS_PAL.length}
+  return CLS_PAL[i%CLS_PAL.length]};
 const lvFromCls=c=>{const m=String(c).toUpperCase().match(/\)\s*([ING])\s*([1-4])/)||String(c).toUpperCase().match(/\b([ING])([1-4])\b/);return m?m[1]+m[2]:''};
 const fmtD=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()} (${L('일월화수목금토'[d.getDay()],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()])})`};
 
@@ -513,7 +518,7 @@ function render(){
   if(lost.length)toast(L(`${tn(SEL)} 선생님 일정 ${lost.length}개가 날짜·시간 모양이 달라 달력에 못 그렸어요 (예: ${lost[0].date} ${lost[0].time})`,`${lost.length} of ${tn(SEL)}'s bookings could not be drawn (e.g. ${lost[0].date} ${lost[0].time})`),1);
   // 빈칸: 누르면 넣기 · 학생 끌어 놓기 · 일정 옮기기
   document.querySelectorAll('.can [data-e]').forEach(e=>{const [d,t]=e.dataset.e.split('|');e.onclick=()=>openAdd(d,t);
-    const canMv=()=>{const dg=DRAG&&SLOTS.find(x=>x.id===DRAG);return !!dg&&(ed?dayOk(SEL,d):asker(dg)&&dayMode(SEL,d)==='req')};   // 끄는 순간 확인
+    const canMv=()=>{const dg=DRAG&&SLOTS.find(x=>x.id===DRAG);return !!dg&&(ed?dayOk(SEL,d):asker(dg)&&['edit','req'].includes(dayMode(SEL,d)))};   // 끄는 순간 확인
     e.ondragover=v=>{if(DRAGR||canMv()){v.preventDefault();e.classList.add('over');
       if(DRAGR){const r=ROSTER.find(x=>x.id===DRAGR);e.dataset.lab=`${rName(r)} → ${L('여기에 넣기','drop here')}`;showTip(v,`${fmtD(d)} ${t}`,L(`${rName(r)} 넣기`,`Add ${rName(r)}`),'')}else e.dataset.lab=''}};
     e.ondragleave=()=>{e.classList.remove('over');hideTip()};
@@ -955,10 +960,11 @@ function openInfo(id){
 async function moveTo(id,date,time){
   const s=SLOTS.find(x=>x.id===id);if(!s||(s.date===date&&s.time===time))return;
   const ak=asker(s);
-  if(ak?dayMode(s.tid,date)!=='req':!dayOk(s.tid,date))return toast(L(`${fmtD(date)}에는 바로 옮길 수 없어요`,`You cannot move to ${fmtD(date)}`),1);
-  const appr=ak&&isNat(s.tid)?dayOwner(s.tid,date):'';
-  const old={date:s.date,time:s.time,st:s.st,appr:s.appr};s.date=date;s.time=time;if(ak){s.st='req';s.appr=appr}else if(s.st==='miss')s.st='ok';render();
-  try{await post({action:'update',id,fields:{date,time},appr});toast(ak?L(`${fmtD(date)} ${time}로 옮겼어요 · ${tn(appr||s.tid)} 선생님 승인을 다시 기다려요`,`Moved to ${fmtD(date)} ${time} · waiting for ${tn(appr||s.tid)} to approve again`):L(`${fmtD(date)} ${time}로 옮겼어요`,`Moved to ${fmtD(date)} ${time}`))}
+  const am=dayMode(s.tid,date),reAsk=ak&&am==='req';   // 신청 학생: 내 색 날·Open to all이면 바로, 다른 선생님 날이면 다시 승인
+  if(ak?!['edit','req'].includes(am):!dayOk(s.tid,date))return toast(L(`${fmtD(date)}에는 바로 옮길 수 없어요`,`You cannot move to ${fmtD(date)}`),1);
+  const appr=reAsk&&isNat(s.tid)?dayOwner(s.tid,date):'';
+  const old={date:s.date,time:s.time,st:s.st,appr:s.appr};s.date=date;s.time=time;if(reAsk){s.st='req';s.appr=appr}else if(s.st==='miss'||s.st==='req')s.st='ok';render();
+  try{await post({action:'update',id,fields:{date,time},appr});toast(reAsk?L(`${fmtD(date)} ${time}로 옮겼어요 · ${tn(appr||s.tid)} 선생님 승인을 다시 기다려요`,`Moved to ${fmtD(date)} ${time} · waiting for ${tn(appr||s.tid)} to approve again`):L(`${fmtD(date)} ${time}로 옮겼어요`,`Moved to ${fmtD(date)} ${time}`))}
   catch(e){Object.assign(s,old);render();toast(e.message,1)}
 }
 /* ===== 학부모 안내 문자 =====
