@@ -248,7 +248,7 @@ const ME=sessionStorage.getItem('staff_id');
 if(!ME)location.replace('coupon-hub.html');
 else if(!RT_ACCESS.includes(ME))location.replace('staff-home.html');
 
-/* ===== 2026 Winter 시간표 (20261119 판) =====
+/* ===== 2026 Winter 시간표 (20261123 판 기준으로 다시 맞춤 · 12/8) =====
    월수금 반: 과목마다 짝(MW=월수, MF=월금, WF=수금)과 담당 선생님
    화목 반: 1·2·3교시 순서대로 [과목, 선생님] — 화·목 같음
    Wind: PS 수업마다 Lesson 번호로 시험지 */
@@ -286,14 +286,14 @@ const TTH=[ // [존, 반, 담임, 강의실, [[1교시 과목,선생님],[2교�
  ['TF','I3-B','Lily',5,[['FW','Ella'],['LF','Lily'],['NS','Tiaan']]],
  ['TF','I4-A','Hazel',6,[['LF','Hazel'],['FW','Ryan'],['NS','Robin']]],
  ['TF','I4-B','Chloe',7,[['LF','Chloe'],['NS','Tiaan'],['FW','Justin']]],
- ['TT','N1-A','Chloe',8,[['NS','Tiaan'],['FW','Chloe'],['LF','Rachel']]],
+ ['TT','N1-A','Chloe',8,[['NS','Tiaan'],['FW','Chloe'],['LF','Ryan']]],   // 12/8 수정: 3교시 LF는 Ryan (시간표 20261123)
  ['TT','N1-B','Rachel',1,[['FW','Rachel'],['NS','Robin'],['LF','Justin']]],
  ['TT','N2-A','Ryan',2,[['NS','Robin'],['FW','Ryan'],['LF','Lily']]],
  ['TT','N2-B','Lily',3,[['LF','Lily'],['FW','Justin'],['NS','Tiaan']]],
  ['TT','N3-A','Carla',4,[['LF','Carla'],['NS','Ella'],['FW','Chloe']]],
  ['TT','N3-B','Carla',5,[['NS','Ella'],['FW','Hazel'],['LF','Carla']]],
  ['TT','N4-A','Ryan',6,[['FW','Ryan'],['LF','Rachel'],['NS','Robin']]],
- ['TT','G1-A','Justin',7,[['GW','Justin'],['AD','Tiaan'],['RA','Ryan']]],
+ ['TT','G1-A','Justin',7,[['GW','Justin'],['AD','Tiaan'],['RA','Rachel']]],   // 12/8 수정: 3교시 RA는 Rachel (시간표 20261123)
  ['TT','G3-A','Hazel',9,[['RA','Hazel'],['GW','Lily'],['AD','Ella']]],
 ];
 /* ===== 학사운영일정 (본사 Homework Due Dates 12월·1월·2월 PDF) =====
