@@ -501,7 +501,10 @@ function rosterPanel(){
     <label class="btn btn-secondary" style="padding:8px 10px;font-size:13px;cursor:pointer">📂 명단 엑셀 올리기<input type="file" id="rUp" accept=".xlsx,.xls,.csv" hidden></label></div>
   ${cur?`<div class="chips" id="rStu">${cur.students.map(n=>`<button type="button" data-n="${esc(n)}" class="${st.cls===cur.cls&&st.student===n?'on':''}">${esc(n)}${hasDraft(st.type,cur.cls,n)?' ✓':''}</button>`).join('')||'<span style="font-size:12.5px;color:var(--ink-soft)">학생이 없어요</span>'}</div>
     <div style="font-size:12px;color:var(--ink-soft);font-weight:600;line-height:1.6;margin:-4px 0 8px">학생을 누르면 이름·반이 채워지고, 쓴 내용은 이 기기에 자동 저장돼요 (✓ = ${esc(st.type)} 쓴 학생 ${cur.students.filter(n=>hasDraft(st.type,cur.cls,n)).length}/${cur.students.length})</div>
-    <button class="btn btn-primary" id="rXls" type="button" style="width:100%">⬇️ ${esc(cur.cls)} 전체 · ${esc(st.type)} 엑셀로 내려받기</button>`
+    <button class="btn btn-primary" id="rXls" type="button" style="width:100%">⬇️ ${esc(cur.cls)} 전체 · ${esc(st.type)} 엑셀로 내려받기</button>
+    <div class="row2" style="margin-top:8px"><button class="btn btn-secondary" id="tplGo" type="button" style="padding:8px 10px;font-size:13px">📝 ${esc(cur.cls)} 상담 템플릿 받기</button>
+      <label class="btn btn-secondary" style="padding:8px 10px;font-size:13px;cursor:pointer;text-align:center">📤 상담 엑셀 올리기<input type="file" id="tplUp" accept=".xlsx,.xls" hidden></label></div>
+    <div style="font-size:12px;color:var(--ink-soft);font-weight:600;line-height:1.6;margin-top:6px">템플릿(개강·1차·2차·마무리 탭)에 채워서 올리면 학생마다 상담 기록 글이 완성돼요</div>`
     :`<div style="font-size:12.5px;color:var(--ink-soft);font-weight:600;line-height:1.6">반을 고르면 Speaking Top에 올린 학생이 나와요. Speaking Top에 없는 반은 엑셀(반 · 학생 열)을 올려도 돼요.</div>`}`;
 }
 function bindRoster(){
@@ -510,6 +513,8 @@ function bindRoster(){
   document.querySelectorAll('#rStu [data-n]').forEach(b=>b.onclick=()=>pickStudent(RCLS,b.dataset.n));
   const up=document.getElementById('rUp');if(up)up.onchange=e=>{const f=e.target.files[0];if(f)readRoster(f)};
   const x=document.getElementById('rXls');if(x)x.onclick=exportXls;
+  const tg=document.getElementById('tplGo');if(tg)tg.onclick=downloadTpl;
+  const tu=document.getElementById('tplUp');if(tu)tu.onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importTpl(f)};
 }
 function readRoster(file){
   if(!window.XLSX)return alert('엑셀 도구를 불러오지 못했어요. 새로 고침 후 다시 해 주세요');
@@ -575,6 +580,114 @@ function exportXls(){
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=aoa[0].map((h,i)=>({wch:i<2?14:i<4?11:h==='상담 기록 글'?60:28}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,type.replace(/\s/g,''));
   XLSX.writeFile(wb,`상담기록_${type}_${cur.cls}_${today()}.xlsx`);
+}
+/* ===== 상담 템플릿 엑셀 — 받기(학생 이름 미리 채움) → 엑셀에서 채우기 → 올리기(학생마다 상담 기록 저장) =====
+   탭: 개강상담 · 1차성적상담 · 2차성적상담 · 마무리상담 (+ 작성법). 필요한 탭만 채워도 됨.
+   템플릿이 아니어도 '성명/학생' 열과 '1. 학생 수업 성취도 및 태도' 같은 항목 제목이 있으면 맞춰서 읽음 */
+const TPL_TYPES=['개강 상담','1차 성적 상담','2차 성적 상담',FIN];
+const tplSheet=t=>t.replace(/\s/g,'');
+const FIN_COLS=['이번 학기 레벨','다음 학기 레벨','전화 요일','전화 시간','진행 번호','주상담자','LF','FW','NS','GW','RA','AD','온라인 학습','잘하는 온라인','교재 숙제','학생 특이사항'];
+const tplCols=t=>t===FIN?FIN_COLS:TYPES[t].map((it,i)=>`${i+1}. ${it.l}`);
+function finRow(){   // 지금 fin → 템플릿 한 줄
+  const sc=k=>fin.s&&fin.s[k]!==''&&fin.s[k]!=null?fin.s[k]:'';
+  return [fin.cur||'',fin.lvl||'',(fin.days||[]).join('·'),fin.time||'',fin.phone||'',fin.who==='기타'?(fin.whoEtc||'기타'):(fin.who||''),
+    ...['LF','FW','NS','GW','RA','AD'].map(sc),fin.onl||'',(fin.onlGood||[]).join(', '),fin.book||'',fin.note||''];
+}
+function downloadTpl(){
+  if(!window.XLSX)return alert('엑셀 도구를 불러오지 못했어요. 새로 고침 후 다시 해 주세요');
+  saveDraft();const cur=rosterClasses().find(c=>c.cls===RCLS);if(!cur)return alert('반을 먼저 골라 주세요');
+  const D=jget(D_KEY),keep={st:JSON.parse(JSON.stringify(st)),fin:JSON.parse(JSON.stringify(fin))},wb=XLSX.utils.book_new();
+  TPL_TYPES.forEach(type=>{
+    const aoa=[['반','학생','상담일','담당',...tplCols(type)]];
+    cur.students.forEach(n=>{const d=D[dKey(type,cur.cls,n)];st.type=type;st.cls=cur.cls;st.student=n;st.ans={};applyDraft(d);if(type===FIN&&!d){Object.assign(fin,newFin());}if(type===FIN)spkFill();
+      const vals=type===FIN?finRow():TYPES[type].map(it=>{const v=st.ans[key(it)];return it.t==='rate'?(v===undefined||v===null||v===''?'':it.o[v]):(v||'')});
+      aoa.push([cur.cls,n,d&&d.date||'',d&&d.teacher||'',...vals])});
+    const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=aoa[0].map((h,i)=>({wch:i===0?11:i===1?16:i<4?11:type===FIN?(/^(LF|FW|NS|GW|RA|AD)$/.test(h)?6:h==='학생 특이사항'?40:14):34}));
+    ws['!freeze']={xSplit:2,ySplit:1};XLSX.utils.book_append_sheet(wb,ws,tplSheet(type))});
+  const help=[['상담 템플릿 작성법'],[''],['· 필요한 탭만 채우면 돼요. 빈칸은 그대로 두면 올릴 때 건너뛰어요.'],['· 반·학생 칸은 고치지 마세요 (학생을 찾는 기준이에요).'],['· 상담일: 2026-12-08 또는 12/8 · 비우면 오늘 날짜'],['· 담당: 비우면 로그인한 선생님 이름'],[''],
+    ['[1차·2차 성적 상담] 숙제·Speaking Top 칸은 아래 보기 중 하나를 쓰거나 번호(1~4)로'],...TYPES['1차 성적 상담'].filter(it=>it.t==='rate').map(it=>[`  ${it.l}: `+it.o.map((o,i)=>`${i+1}) ${o}`).join('  ')]),[''],
+    ['[마무리 상담]'],['  레벨: '+LEVELS.join(', ')],['  전화 요일: 월·수처럼 (월 화 수 목 금)'],['  전화 시간: 7:30 또는 19:30 (모두 오후로 봐요)'],['  주상담자: 부 / 모 / 조부 / 조모 / 그 밖은 직접 쓰기(예: 이모)'],
+    ['  점수: LF·FW·NS 또는 Globe면 GW·RA·AD 칸에 숫자'],['  온라인 학습·교재 숙제: 잘함 / 보통 / 안함'],['  잘하는 온라인: 톡트리, 빅박스, 북퀴즈 중 (여러 개면 쉼표)']];
+  const hw=XLSX.utils.aoa_to_sheet(help);hw['!cols']=[{wch:110}];XLSX.utils.book_append_sheet(wb,hw,'작성법');
+  Object.assign(st,keep.st);Object.assign(fin,keep.fin);LOADED=dKey(st.type,st.cls,st.student);
+  XLSX.writeFile(wb,`상담템플릿_${cur.cls}_${today()}.xlsx`);
+}
+const nz=v=>String(v==null?'':v).replace(/[\s ]/g,'');
+const labN=l=>nz(l).replace(/^\d+[.)]?/,'').replace(/[()·,]/g,'');
+function xDate(v){
+  if(v===''||v==null)return today();
+  if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+  const t=String(v).trim();let m=t.match(/^(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=t.match(/^(\d{1,2})[/.월\s-]+(\d{1,2})/);if(m)return `${new Date().getFullYear()}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;return today();
+}
+function xLevel(v){const t=nz(v).toLowerCase();if(!t)return '';
+  const hit=LEVELS.find(l=>nz(l).toLowerCase()===t);if(hit)return hit;
+  const m=t.match(/^(w|i|n|g|wind|island|nation|globe|윈드|아일랜드|네이션|글로브)(\d)$/);if(!m)return '';
+  const k={w:'Wind',wind:'Wind','윈드':'Wind',i:'Island',island:'Island','아일랜드':'Island',n:'Nation',nation:'Nation','네이션':'Nation',g:'Globe',globe:'Globe','글로브':'Globe'}[m[1]];return LEVELS.includes(k+' '+m[2])?k+' '+m[2]:''}
+function xTime(v){if(v===''||v==null)return '';
+  if(typeof v==='number'&&v<1){const mm=Math.round(v*1440);v=`${Math.floor(mm/60)}:${String(mm%60).padStart(2,'0')}`}
+  const m=String(v).match(/(\d{1,2})\s*[:시]\s*(\d{1,2})?/);if(!m)return '';let h=+m[1];const mi=+(m[2]||0);if(SPK_PM&&h<12)h+=12;return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')}
+function xRate(v,opts){if(v===''||v==null)return undefined;const t=nz(v);if(/^[1-4]$/.test(t)&&+t<=opts.length)return +t-1;
+  let i=opts.findIndex(o=>nz(o)===t);if(i<0)i=opts.findIndex(o=>nz(o).includes(t)||t.includes(nz(o)));return i<0?undefined:i}
+const LV3N=v=>{const t=nz(v);return LV3.find(x=>t.includes(x))||''};
+function matchStu(cls,raw){   // 엑셀 이름 '김윤서(Bella)' → 명단 이름 '김윤서 Bella' (한글 이름으로 맞춤)
+  const t=String(raw||'').trim();if(!t)return '';const ko=(t.match(/[가-힣]{2,}/)||[''])[0],en=(t.match(/\(([^)]+)\)/)||t.match(/[A-Za-z][A-Za-z .'-]*/)||['',''])[1]||'';
+  const c=rosterClasses().find(x=>x.cls===cls);
+  if(c){const hit=c.students.find(n=>ko&&n.replace(/\s/g,'').startsWith(ko))||c.students.find(n=>n===t);if(hit)return hit}
+  return ko?(ko+(en?' '+en.trim():'')):t;
+}
+function sheetType(name,rows){
+  const n=nz(name);let t=TPL_TYPES.find(x=>n.includes(tplSheet(x)));if(t)return t;
+  if(/마무리/.test(n))return FIN;if(/1차/.test(n))return '1차 성적 상담';if(/2차/.test(n))return '2차 성적 상담';if(/개강/.test(n))return '개강 상담';
+  const top=rows.slice(0,5).flat().map(nz).join('|');
+  if(top.includes('다음학기레벨')||top.includes('이번학기레벨'))return FIN;
+  if(top.includes('개강상담')&&!/1차|2차/.test(top))return '개강 상담';
+  if(top.includes(labN('Speaking Top 안내')))return '개강 상담';
+  if(top.includes('1차성적상담'))return '1차 성적 상담';if(top.includes('2차성적상담'))return '2차 성적 상담';
+  if(top.includes(labN('기타 상담 내용')))return '1차 성적 상담';
+  if(top.includes(labN('온라인 숙제 성취도')))return '2차 성적 상담';
+  return '';
+}
+function importTpl(file){
+  if(!window.XLSX)return alert('엑셀 도구를 불러오지 못했어요. 새로 고침 후 다시 해 주세요');
+  const rd=new FileReader();rd.onload=()=>{try{
+    saveDraft();const wb=XLSX.read(new Uint8Array(rd.result),{type:'array'}),D=jget(D_KEY),up=jget(UPL_KEY),fresh=[],clash=[],sum={},firstCls=[];
+    wb.SheetNames.forEach(sn=>{
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:true});if(!rows.length)return;
+      const type=sheetType(sn,rows);if(!type)return;
+      const H=Math.min(rows.length,5),col=f=>{for(let r=0;r<H;r++){const i=rows[r].findIndex(v=>f(nz(v)));if(i>=0)return [r,i]}return [-1,-1]};
+      const [hr,si]=col(v=>/^(학생|성명|이름|학생명)/.test(v));if(si<0)return;
+      const ci=col(v=>/^(반|반명|class)$/i.test(v))[1],di=col(v=>/^상담일/.test(v))[1],ti=col(v=>/^(담당|담임|선생님)$/.test(v))[1];
+      const labs=type===FIN?FIN_COLS:TYPES[type].map(it=>it.l);
+      const fi=labs.map(l=>col(v=>type===FIN?v===nz(l):labN(v)===labN(l))[1]);
+      let last=hr;labs.forEach(l=>{const [r]=col(v=>type===FIN?v===nz(l):labN(v)===labN(l));if(r>last)last=r});
+      rows.slice(last+1).forEach(r=>{
+        const raw=r[si];if(!String(raw||'').trim())return;
+        const cls=String(ci>=0?r[ci]:'').trim()||RCLS||'엑셀 명단',stu=matchStu(cls,raw);
+        const g=i=>fi[i]>=0?r[fi[i]]:'';
+        const ans={},f=newFin();let any=false;
+        if(type===FIN){
+          f.cur=xLevel(g(0));f.lvl=xLevel(g(1));f.days=DAYS.filter(d=>String(g(2)).includes(d));f.time=xTime(g(3));f.phone=String(g(4)).trim();
+          const w=String(g(5)).trim();if(WHO.slice(0,4).includes(w))f.who=w;else if(w){f.who='기타';f.whoEtc=w}
+          const sc=['LF','FW','NS','GW','RA','AD'].map((k,i)=>[k,g(6+i)]);f.globe=sc.slice(3).some(([,v])=>String(v).trim()!=='');
+          sc.forEach(([k,v])=>{if(String(v).trim()!==''&&!isNaN(+v))f.s[k]=+v});
+          f.onl=LV3N(g(12));f.onlGood=ONL.filter(o=>String(g(13)).includes(o));f.book=LV3N(g(14));f.note=String(g(15)||'').trim();
+          any=!!(f.lvl||f.onl||f.book||f.note||Object.keys(f.s).length);   // 템플릿에 미리 들어간 칸(이번 학기 레벨·요일·시간·번호·주상담자)만 있으면 안 쓴 걸로 봄
+        }else TYPES[type].forEach((it,i)=>{const v=g(i);if(it.t==='rate'){const x=xRate(v,it.o);if(x!==undefined){ans[type+'|'+it.k]=x;any=true}}else{const t=String(v==null?'':v).trim();if(t){ans[type+'|'+it.k]=t;any=true}}});
+        if(!any)return;
+        if(!rosterClasses().some(c=>c.cls===cls&&c.students.includes(stu))){(up[cls]=up[cls]||[]);if(!up[cls].includes(stu))up[cls].push(stu)}
+        const k=dKey(type,cls,stu),rec={date:xDate(di>=0?r[di]:''),teacher:String(ti>=0?r[ti]:'').trim()||st.teacher||sessionStorage.getItem('staff_name')||'',campus:st.campus,ans,fin:type===FIN?f:undefined,at:Date.now()};
+        (hasDraft(type,cls,stu)?clash:fresh).push([k,rec]);sum[type]=(sum[type]||0)+1;if(!firstCls.includes(cls))firstCls.push(cls);
+      });
+    });
+    const total=fresh.length+clash.length;if(!total)return alert('채운 상담 내용을 찾지 못했어요.\n탭 이름(개강상담·1차성적상담·2차성적상담·마무리상담)이나 학생·항목 제목을 확인해 주세요');
+    let over=true;if(clash.length)over=confirm(`${clash.length}명은 이 기기에 이미 쓴 상담 기록이 있어요.\n엑셀 내용으로 바꿀까요?\n(취소를 누르면 이미 쓴 학생은 그대로 두고 나머지만 넣어요)`);
+    fresh.concat(over?clash:[]).forEach(([k,rec])=>{D[k]=rec});jput(D_KEY,D);jput(UPL_KEY,up);
+    if(firstCls.length&&!firstCls.includes(RCLS)){RCLS=firstCls[0];try{localStorage.setItem('cr-cls',RCLS)}catch(e){}}
+    LOADED='';if(st.student)applyDraft(D[dKey(st.type,st.cls,st.student)]);
+    renderPanel();_renderStage();
+    alert('올렸어요\n'+Object.entries(sum).map(([t,n])=>`· ${t} ${n}명`).join('\n')+(clash.length&&!over?`\n(이미 쓴 ${clash.length}명은 그대로 둠)`:'')+'\n\n학생을 누르면 정리된 상담 기록 글이 보여요');
+  }catch(err){alert('엑셀을 읽지 못했어요: '+err.message)}};rd.readAsArrayBuffer(file);
 }
 (async()=>{try{const r=await fetch('/api/spktop?t='+Date.now(),{cache:'no-store'});const j=await r.json();SPK={roster:j.roster||[],slots:j.slots||[]}}catch(e){}
   if(RCLS&&!rosterClasses().some(c=>c.cls===RCLS))RCLS='';renderPanel()})();
