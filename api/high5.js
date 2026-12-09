@@ -78,7 +78,7 @@ async function append(token, tab, rows) {   // 마지막 줄 다음 칸을 직�
 const s = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
 const now = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 const clsNorm = (c) => String(c || '').toUpperCase().replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')');
-const limitOf = (cls) => (cls.startsWith('M(') ? 2 : 1);   // 숙제 못 한 날: 월수금 2회 · 화목 1회까지 PASS 쿠폰으로 OK
+const limitOf = (cls) => (cls.startsWith('M(') ? 2 : 1);   // 숙제 안 해 온 날: 월수금 2회 · 화목 1회까지는 뽑기 OK (오답노트 PASS 쿠폰과는 관계없음)
 const toCpn = (r) => ({ id: r[0], month: r[1] || '', cls: r[2] || '', ko: r[3] || '', en: r[4] || '', idx: parseInt(r[5], 10), k: r[6] || '',
   byId: r[7] || '', by: r[8] || '', at: r[9] || '', used: r[10] || '', usedBy: r[12] || '', memo: r[13] || '' });
 const missOf = (v) => String(v || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x >= 1 && x <= 24);
@@ -174,10 +174,7 @@ module.exports = async (req, res) => {
       if (cps.some((r) => parseInt(r[5], 10) === i)) return no(`${i + 1}번은 이미 뽑은 칸이에요`, { taken: true });
       if (cps.some((r) => r[3] === ko)) return no(`${ko} 학생은 이번 달에 이미 뽑았어요`, { taken: true });
       const hrow = (await read(token, HW)).find((r) => r[0] === key + '|' + ko), miss = hrow ? missOf(hrow[4]).length : 0;
-      if (miss) {
-        const passed = (await read(token, CPN)).some((r) => r[0] && r[14] !== '1' && r[2] === cls && r[3] === ko && r[13] === 'HW:' + month);
-        if (miss > limitOf(cls) || !passed) return no(`${ko} 학생은 숙제 기준을 못 채워서 이번엔 못 뽑아요`);
-      }
+      if (miss > limitOf(cls)) return no(`${ko} 학생은 숙제 안 해 온 날이 ${miss}번이라 이번엔 못 뽑아요 (${limitOf(cls) === 2 ? '월수금 2회' : '화목 1회'}까지 OK)`);
       const id = 'H' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
       const vals = [id, month, cls, ko, en, String(i), deck[i], me, meName, now(), '', '', '', '', ''];
       await append(token, CPN, [vals]);

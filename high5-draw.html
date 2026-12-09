@@ -136,7 +136,7 @@
   .dot.o{ background:#DDF4E7; } .dot.x{ background:var(--red); color:#fff; border-color:var(--red); }
 
   a.pill{ text-decoration:none; }
-  .bh .pill,.rd,.left{ white-space:nowrap; } .bh h2{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .bh .pill,.rd,.left{ white-space:nowrap; } .bh .pill[hidden]{ display:none; } .bh h2{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   .pill:disabled{ opacity:.4; cursor:not-allowed; }
   .rd{ font:800 max(12px,calc(var(--u)*.95)) var(--en); background:var(--blk); color:#fff; border-radius:99px; padding:.5em 1em; }
   .stu .st{ font-size:11px; font-weight:800; justify-self:start; }
@@ -151,6 +151,41 @@
   .dot{ cursor:pointer; }
   .pbtn{ font:800 12px 'Pretendard'; border:2px solid var(--blk); border-radius:99px; padding:.3em .9em; background:var(--yel); cursor:pointer; }
   .toast{ position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:var(--blk); color:#fff; font-weight:800; padding:10px 20px; border-radius:99px; z-index:80; }
+
+  /* ===== 쿠폰 프린트 ===== */
+  .prl{ display:flex; flex-direction:column; gap:6px; max-height:52vh; overflow:auto; margin:10px 0; }
+  .prl label{ display:grid; grid-template-columns:auto auto 1fr auto; gap:10px; align-items:center; border:2px solid var(--blk); border-radius:12px; padding:8px 12px; font-weight:800; cursor:pointer; background:#fff; }
+  .prl label small{ color:var(--soft); font-weight:700; margin-left:4px; }
+  .prl label .cn{ font-size:13px; } .prl label .us{ font-size:11px; color:var(--soft); }
+  .prl input{ width:18px; height:18px; accent-color:var(--blk); }
+  #pr{ display:none; }
+  @media print{
+    @page{ size:A4 portrait; margin:10mm; }
+    body > *:not(#pr){ display:none !important; }
+    body{ background:#fff; display:block; height:auto; overflow:visible; }
+    #pr{ display:block; }
+  }
+  #pr, #pr *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .pg{ display:grid; grid-template-columns:repeat(2,93mm); grid-auto-rows:64mm; gap:0; justify-content:center; break-after:page; }
+  .pg:last-child{ break-after:auto; }
+  .pc{ border:1px dashed #9AA3A9; padding:3.5mm; box-sizing:border-box; }
+  .cp{ position:relative; height:100%; border:2.2px solid #1A1717; border-radius:4mm; overflow:hidden; background:#fff; display:grid; grid-template-rows:12mm 1fr auto; font-family:'Pretendard',sans-serif; color:#1A1717; }
+  .cp .hd{ background:linear-gradient(135deg,#FFE58A 0%,#FBB800 38%,#FFE9A8 55%,#E9A800 100%); border-bottom:2.2px solid #1A1717; display:flex; align-items:center; padding:0 4mm; gap:2mm; position:relative; }
+  .cp .hd b{ font:800 14pt 'Outfit','Pretendard',sans-serif; letter-spacing:.02em; }
+  .cp .hd b i{ font-style:normal; color:#F0008A; }
+  .cp .hd span{ font:800 7pt 'Outfit','Pretendard',sans-serif; letter-spacing:.18em; opacity:.75; }
+  .cp .hd em{ margin-left:auto; margin-right:9mm; font:800 9pt 'Outfit',sans-serif; font-style:normal; background:#1A1717; color:#FBB800; border-radius:99px; padding:.5mm 2.5mm; }
+  .cp .hd:after{ content:''; position:absolute; right:-1px; top:-1px; width:0; height:0; border-left:9mm solid transparent; border-top:9mm solid #1A1717; }
+  .cp .bd{ display:grid; grid-template-columns:17mm 1fr; align-items:center; gap:3mm; padding:2.5mm 4mm 1mm; }
+  .cp .em{ width:17mm; height:17mm; border:2px solid #1A1717; border-radius:3mm; display:flex; align-items:center; justify-content:center; font-size:22pt; background:var(--bc); }
+  .cp .nm{ font-weight:900; font-size:14.5pt; line-height:1.15; letter-spacing:-.02em; }
+  .cp .ds{ font-size:7.6pt; font-weight:700; color:#5C666D; margin-top:1mm; line-height:1.3; }
+  .cp .ft{ display:grid; grid-template-columns:1fr auto; align-items:end; gap:3mm; padding:0 4mm 3mm; }
+  .cp .who{ border-top:1.5px dashed #1A1717; padding-top:1.6mm; }
+  .cp .who b{ font-size:13pt; font-weight:900; } .cp .who b small{ font:700 9pt 'Outfit','Pretendard',sans-serif; color:#5C666D; margin-left:1.5mm; }
+  .cp .who div{ font:700 7pt 'Outfit','Pretendard',sans-serif; color:#5C666D; margin-top:.6mm; letter-spacing:.02em; }
+  .cp .ok{ width:15mm; height:15mm; border:1.6px dashed #1A1717; border-radius:50%; display:flex; align-items:center; justify-content:center; text-align:center; font-size:6pt; font-weight:800; color:#8A949A; line-height:1.2; }
+  .cp.used:after{ content:'USED'; position:absolute; left:50%; top:52%; transform:translate(-50%,-50%) rotate(-14deg); font:800 24pt 'Outfit',sans-serif; color:rgba(250,54,0,.75); border:3px solid rgba(250,54,0,.75); border-radius:3mm; padding:0 4mm; }
 </style>
 </head>
 <body>
@@ -165,7 +200,7 @@
 </div>
 <div class="main">
   <div class="card boardWrap">
-    <div class="bh"><h2 id="bTitle"></h2><span class="sp"></span><button class="pill" id="shufBtn"></button><button class="pill dark" id="goBtn"></button><span class="left" id="left"></span></div>
+    <div class="bh"><h2 id="bTitle"></h2><span class="sp"></span><button class="pill" id="prBtn"></button><button class="pill" id="shufBtn"></button><button class="pill dark" id="goBtn"></button><span class="left" id="left"></span></div>
     <div class="turn" id="turn" hidden></div>
     <div class="board" id="board"></div>
   </div>
@@ -176,6 +211,7 @@
   </div>
 </div>
 <canvas id="fx"></canvas>
+<div id="pr"></div>
 <script>
 const API='/api/high5';
 const ME={id:sessionStorage.getItem('staff_id')||'',name:sessionStorage.getItem('staff_name')||'',role:sessionStorage.getItem('staff_role')||''};
@@ -218,13 +254,11 @@ let D={board:null,coupons:[],hw:{},roster:[],limit:2}, SEL='', BUSY=false;
 const monthC=()=>D.coupons.filter(c=>c.month===MONTH);
 const drawnBy=i=>monthC().find(c=>c.idx===i);
 const enOf=ko=>(D.roster.find(x=>x.ko===ko)||{}).en||'';
-// 학생 상태: done(이번 달 뽑음) · ok · pass(PASS 쿠폰 쓰면 OK) · x(이번엔 못 뽑아요)
+// 학생 상태: done(이번 달 뽑음) · ok · x(숙제 못 한 날이 월수금 2회·화목 1회 넘음 → 이번엔 못 뽑아요) — 오답노트 PASS 쿠폰은 숙제와 관계없음
 function stOf(ko){
   if(monthC().some(c=>c.ko===ko))return 'done';
   const miss=(D.hw[ko]||[]).length;if(!miss)return 'ok';
-  const mc=D.coupons.filter(c=>c.ko===ko);
-  if(miss<=D.limit&&mc.some(c=>c.memo==='HW:'+MONTH))return 'ok';
-  if(miss<=D.limit&&mc.some(c=>c.k==='wrong'&&!c.used))return 'pass';
+  if(miss<=D.limit)return 'ok';
   return 'x';
 }
 async function load(){
@@ -240,8 +274,9 @@ function render(){
   $('#bTitle').textContent=`${mi[2]} Board`;
   const n=monthC().length;
   $('#shufBtn').textContent='🔀 '+(D.board?L('다시 섞기','Reshuffle'):L('이번 달 판 섞기','Shuffle this month'));
-  $('#shufBtn').disabled=!!n;$('#shufBtn').title=n?L('이미 뽑은 학생이 있어서 섞을 수 없어요','Already drawn this month'):'';
-  $('#goBtn').textContent='🎯 '+L('뽑을 학생 고르기','Choose student');$('#goBtn').disabled=!D.board;
+  $('#shufBtn').disabled=!!n;$('#shufBtn').hidden=!!n;   // 뽑기 시작한 달은 섞기 버튼 숨김 (어차피 못 섞음)$('#shufBtn').title=n?L('이미 뽑은 학생이 있어서 섞을 수 없어요','Already drawn this month'):'';
+  $('#goBtn').textContent='🎯 '+L('뽑을 학생 고르기','Choose student');
+  $('#prBtn').textContent='🖨 '+L('쿠폰 프린트','Print');$('#prBtn').disabled=!n;$('#prBtn').title=n?'':L('아직 뽑은 쿠폰이 없어요','No coupons yet');$('#goBtn').disabled=!D.board;
   $('#left').textContent=D.board?`${L('남은 칸','Left')} ${25-n} / 25`:'– / 25';
   $('#sideT').textContent=L('학생','Students');
   $('#sideH').innerHTML=L('[🎯 뽑을 학생 고르기] → 카드 한 장 누르기<br>이름을 누르면 → 받은 쿠폰 · 사용하기','[🎯 Choose student] → tap one card<br>Tap a name → coupons · use');
@@ -260,7 +295,7 @@ function drawBoard(){
 }
 function drawStus(){
   if(!D.roster.length){$('#stus').innerHTML=`<div class="msg">${L('Speaking Top 명단에 이 반 학생이 없어요.<br>Speaking Top에서 명단을 올리면 여기 바로 떠요.','No students in the Speaking Top roster for this class.')}</div>`;return}
-  const tg={done:`<span class="tag dn">${L('뽑음','Drawn')}</span>`,pass:`<span class="tag ps">📝 PASS</span>`,x:`<span class="tag x">✕</span>`,ok:''};
+  const tg={done:`<span class="tag dn">${L('뽑음','Drawn')}</span>`,x:`<span class="tag x">✕</span>`,ok:''};
   $('#stus').innerHTML=D.roster.map(({ko,en})=>{const st=stOf(ko);return `<button class="stu${SEL===ko?' sel':''}" data-n="${esc(ko)}"><b>${esc(ko)}<small>${esc(en)}</small></b>${tg[st]}</button>`}).join('');
   document.querySelectorAll('.stu').forEach(b=>b.onclick=()=>wallet(b.dataset.n));
 }
@@ -271,7 +306,7 @@ function setTurn(quiet){const t=$('#turn');if(!SEL){t.hidden=true;$('#board').cl
 function pickWho(){
   if(!D.board)return toast(L('이번 달 판을 먼저 섞어 주세요','Shuffle the board first'));
   if(!D.roster.length)return toast(L('이 반 학생 명단이 없어요','No students'));
-  const sub={done:L('이번 달 뽑음','Drawn'),pass:L('PASS 쿠폰 쓰면 OK','Use PASS first'),x:L('숙제 기준 ✕','Homework ✕'),ok:''};
+  const sub={done:L('이번 달 뽑음','Drawn'),x:L('뽑기 X','No draw'),ok:''};
   const ov=document.createElement('div');ov.className='ov';
   ov.innerHTML=`<div class="who-pick"><h4>${L('누가 뽑을까요?','Who is drawing?')}</h4><div class="wp">${D.roster.map(({ko,en})=>{const st=stOf(ko);return `<button class="wpb${st!=='ok'?' dn':''}" data-n="${esc(ko)}" ${st!=='ok'?'disabled':''}>${esc(ko)}<small>${esc(en)}</small>${sub[st]?`<span class="wt">${sub[st]}</span>`:''}</button>`}).join('')}</div>
     <div style="text-align:right;margin-top:12px"><button class="btn w" id="wx">${L('취소','Cancel')}</button></div></div>`;
@@ -346,24 +381,54 @@ $('#hwBtn').onclick=()=>{
   const ov=document.createElement('div');ov.className='ov';
   const res=ko=>{const m=miss[ko].filter(d=>days.includes(d)).length,st=(()=>{const keep=D.hw[ko];D.hw[ko]=miss[ko];const s=stOf(ko);D.hw[ko]=keep;return s})();
     if(st==='done')return `<span class="hw ok">${L('이번 달 뽑음','Drawn')}</span>`;
-    if(!m||st==='ok')return `<span class="hw ok">${L('뽑기 OK','OK')}</span>`;
-    if(st==='pass')return `<button class="pbtn" data-pass="${esc(ko)}">📝 ${L('PASS 쿠폰 쓰기','Use PASS')}</button>`;
-    return `<span class="hw x">${m<=D.limit?L('PASS 쿠폰 없음','No PASS'):L('이번엔 못 뽑아요','Not this time')}</span>`};
-  const draw=()=>{ov.innerHTML=`<div class="hwbox"><h4>${L('숙제 확인','Homework check')} · Day ${days[0]}–${days[7]}</h4><div class="rule">${L(`숙제를 다 했으면 뽑기 OK · 못 한 날이 ${D.limit}번까지면 <b>오답노트 PASS 쿠폰</b>을 쓰고 뽑아요 (${CLS.startsWith('M(')?'월수금 2회':'화목 1회'})<br>칸을 눌러 ○ / ✕ 바꾸기`,`All done → OK · up to ${D.limit} missed → use a <b>PASS coupon</b><br>Tap to switch ○ / ✕`)}</div>
+    if(st==='ok')return `<span class="hw ok">${L('뽑기 OK','Draw OK')}</span>`;
+    return `<span class="hw x">${L('뽑기 X','No draw')}</span>`};
+  const draw=()=>{ov.innerHTML=`<div class="hwbox"><h4>${L('숙제 확인','Homework check')} · Day ${days[0]}–${days[7]}</h4><div class="rule">${L(`숙제 안 해 온 날이 <b>${D.limit}번까지</b>면 뽑기 OK (${CLS.startsWith('M(')?'월수금 2회':'화목 1회'})<br>칸을 눌러 ○ / ✕ 바꾸기`,`Up to <b>${D.limit}</b> missed homework → Draw OK<br>Tap to switch ○ / ✕`)}</div>
     <div style="max-height:56vh;overflow:auto"><table class="hwt"><tr><th>${L('학생','Student')}</th>${days.map(d=>`<th>D${d}</th>`).join('')}<th>${L('결과','Result')}</th></tr>
     ${D.roster.map(({ko,en})=>`<tr><td>${esc(ko)} <span style="color:var(--soft);font-size:12px">${esc(en)}</span></td>${days.map(d=>{const x=miss[ko].includes(d);return `<td><span class="dot ${x?'x':'o'}" data-k="${esc(ko)}" data-d="${d}">${x?'✕':'○'}</span></td>`}).join('')}<td>${res(ko)}</td></tr>`).join('')}</table></div>
     <div style="text-align:right;margin-top:12px"><button class="btn" id="sv">${L('저장','Save')}</button></div></div>`;
     ov.querySelectorAll('.dot').forEach(e=>e.onclick=()=>{const a=miss[e.dataset.k],d=+e.dataset.d,j=a.indexOf(d);if(j>=0)a.splice(j,1);else a.push(d);draw()});
-    ov.querySelectorAll('[data-pass]').forEach(b=>b.onclick=async()=>{const ko=b.dataset.pass;
-      const c=D.coupons.find(x=>x.ko===ko&&x.k==='wrong'&&!x.used);if(!c)return;
-      if(!confirm(`${ko} · ${K.wrong.n}\n${L('숙제 대신 사용할까요?','Use it for homework?')}`))return;
-      b.disabled=true;try{await saveHw(ko);const r=await api({action:'use',id:c.id,forHw:MONTH});Object.assign(c,r.coupon);tone(880,0,.12);tone(1175,.1,.2);draw()}catch(e){alert(e.message);b.disabled=false}});
     ov.querySelector('#sv').onclick=async()=>{const bt=ov.querySelector('#sv');bt.disabled=true;
       try{for(const {ko} of D.roster)await saveHw(ko);ov.remove();toast(L('저장했어요','Saved'));render()}catch(e){alert(e.message);bt.disabled=false}}};
   const saveHw=async ko=>{const a=miss[ko].slice().sort((x,y)=>x-y),b=(D.hw[ko]||[]).slice().sort((x,y)=>x-y);if(a.join()===b.join())return;
     const r=await api({action:'hw',month:MONTH,cls:CLS,ko,miss:a});D.hw[ko]=r.miss};
   draw();document.body.appendChild(ov);
 };
+
+// ===== 쿠폰 프린트 (A4 한 장에 8개 · 점선 따라 자르기) =====
+function couponHTML(c){
+  const k=K[c.k]||K.wrong,mi=MONTHS.find(m=>m[0]===c.month)||mInfo();
+  const kname={wrong:'오답노트 PASS 쿠폰',st1:'스티커 1개 쿠폰',st3:'스티커 3개 쿠폰',snack:'간식 쿠폰'}[c.k];
+  const kdesc={wrong:'오답노트를 PASS 할 수 있어요. (월수금 2회, 화목 1회)',st1:'스티커 1개로 바꿔요',st3:'스티커 3개로 바꿔요',snack:'간식 하나 골라요'}[c.k];
+  const d=String(c.at||'').slice(0,10).replace(/-/g,'.');
+  return `<div class="pc"><div class="cp${c.used?' used':''}" style="--bc:${k.c}">
+    <div class="hd"><b>HIGH5<i>.</i></b><span>COUPON</span><em>No.${String(c.idx+1).padStart(2,'0')}</em></div>
+    <div class="bd"><div class="em">${k.e}</div><div><div class="nm">${kname}</div><div class="ds">${kdesc}</div></div></div>
+    <div class="ft"><div class="who"><b>${esc(c.ko)}<small>${esc(c.en)}</small></b><div>${clsLabel(c.cls)} · ${mi[2].toUpperCase()} · DAY ${mi[3]}${d?' · '+d:''}</div></div><div class="ok">사용<br>확인</div></div>
+  </div></div>`;
+}
+function printPick(){
+  const list=monthC().slice().sort((a,b)=>a.ko.localeCompare(b.ko,'ko'));
+  if(!list.length)return toast(L('아직 뽑은 쿠폰이 없어요','No coupons yet'));
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="hwbox" style="width:min(560px,92vw)"><h4>🖨 ${L('쿠폰 프린트','Print coupons')} · ${clsLabel(CLS)} · ${mInfo()[2]}</h4>
+    <div class="rule">${L('프린트할 쿠폰을 골라요 · A4 한 장에 8개 (점선 따라 자르기)','Pick coupons · 8 per A4 page')}</div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:800;margin-top:8px;cursor:pointer"><input type="checkbox" id="pa"${list.some(c=>c.used)?'':' checked'} style="width:18px;height:18px;accent-color:var(--blk)"> ${L('전체','All')}</label>
+    <div class="prl">${list.map(c=>`<label><input type="checkbox" value="${esc(c.id)}"${c.used?'':' checked'}><span>${K[c.k].e}</span><span>${esc(c.ko)}<small>${esc(c.en)}</small></span><span class="cn">${K[c.k].n}${c.used?` <span class="us">· ${L('사용함','used')}</span>`:''}</span></label>`).join('')}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn w" id="pc">${L('취소','Cancel')}</button><button class="btn" id="pp">🖨 ${L('프린트','Print')}</button></div></div>`;
+  document.body.appendChild(ov);
+  const boxes=[...ov.querySelectorAll('.prl input')];
+  ov.querySelector('#pa').onchange=e=>boxes.forEach(b=>b.checked=e.target.checked);
+  ov.querySelector('#pc').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  ov.querySelector('#pp').onclick=()=>{
+    const ids=boxes.filter(b=>b.checked).map(b=>b.value),sel=list.filter(c=>ids.includes(c.id));
+    if(!sel.length)return toast(L('쿠폰을 하나 이상 골라요','Pick at least one'));
+    let h='';for(let i=0;i<sel.length;i+=8)h+=`<div class="pg">${sel.slice(i,i+8).map(couponHTML).join('')}</div>`;
+    $('#pr').innerHTML=h;ov.remove();
+    const done=()=>{$('#pr').innerHTML='';removeEventListener('afterprint',done)};addEventListener('afterprint',done);
+    (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>window.print(),150));
+  };
+}
 // 컨페티
 const cv=$('#fx'),cx=cv.getContext('2d');let P=[];
 function confetti(k){cv.width=innerWidth;cv.height=innerHeight;const cols=['#FBB800','#F0008A','#0076CF','#FA3600','#1A1717'],n=k==='st3'||k==='snack'?220:140,run=P.length;
@@ -371,7 +436,7 @@ function confetti(k){cv.width=innerWidth;cv.height=innerHeight;const cols=['#FBB
   if(!run)requestAnimationFrame(step)}
 function step(){cx.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.6;p.vx*=.99;p.r+=p.vr;p.t++;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);cx.restore()});
   P=P.filter(p=>p.y<cv.height+40&&p.t<220);if(P.length)requestAnimationFrame(step);else cx.clearRect(0,0,cv.width,cv.height)}
-$('#shufBtn').onclick=shuffleBoard;$('#goBtn').onclick=pickWho;
+$('#shufBtn').onclick=shuffleBoard;$('#prBtn').onclick=printPick;$('#goBtn').onclick=pickWho;
 $('#cls').onchange=e=>{if(BUSY)return;CLS=e.target.value;SEL='';try{sessionStorage.setItem('h5_cls',CLS)}catch(x){}load()};
 $('#mon').onchange=e=>{if(BUSY)return;MONTH=e.target.value;SEL='';load()};
 $('#back').textContent='← For Staff';
