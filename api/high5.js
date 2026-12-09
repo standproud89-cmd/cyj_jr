@@ -3,18 +3,21 @@ const crypto = require('crypto');
 //  H5Boards  : A키(월|반) B월 C반 D판(쿠폰 25개, 쉼표) E섞은ID F섞은분 G섞은시각
 //  H5Coupons : A쿠폰ID B월 C반 D학생(한글) E학생(영어) F칸(0~24) G쿠폰 H뽑은ID I뽑은분 J뽑은시각 K사용시각 L사용ID M사용분 N메모 O지움(1)
 //  H5Hw      : A키(월|반|학생) B월 C반 D학생 E숙제 못 한 Day(쉼표) F고친ID G고친분 H고친시각
+//  H5Log     : A시각 B한일 C월 D반 E학생 F칸 G쿠폰 H쿠폰ID I누가ID J누가 K내용   — 모든 동작을 한 줄씩 쌓음 (지우지 않음)
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
-const BRD = 'H5Boards', CPN = 'H5Coupons', HW = 'H5Hw', ROSTER = 'SpkRoster';
+const BRD = 'H5Boards', CPN = 'H5Coupons', HW = 'H5Hw', LOG = 'H5Log', ROSTER = 'SpkRoster';
 const HEAD = {
   [BRD]: ['키', '월', '반', '판', '섞은ID', '섞은분', '섞은시각'],
   [CPN]: ['쿠폰ID', '월', '반', '학생', '영어이름', '칸', '쿠폰', '뽑은ID', '뽑은분', '뽑은시각', '사용시각', '사용ID', '사용분', '메모', '지움'],
   [HW]: ['키', '월', '반', '학생', '못한Day', '고친ID', '고친분', '고친시각'],
+  [LOG]: ['시각', '한일', '월', '반', '학생', '칸', '쿠폰', '쿠폰ID', '누가ID', '누가', '내용'],
 };
-const COLS = { [BRD]: 'G', [CPN]: 'O', [HW]: 'H' };
+const COLS = { [BRD]: 'G', [CPN]: 'O', [HW]: 'H', [LOG]: 'K' };
 // 시간표(2026 Winter 20261123)의 High 5 담당 — M(T)·T(T) 반만
 const H5_CLASSES = ['M(T)N1-A', 'M(T)N1-B', 'M(T)N3-A', 'M(T)N3-B', 'M(T)N4-A', 'M(T)G1-A',
   'T(T)N1-A', 'T(T)N1-B', 'T(T)N2-A', 'T(T)N2-B', 'T(T)N3-A', 'T(T)N3-B', 'T(T)N4-A', 'T(T)G1-A', 'T(T)G3-A'];
 const MONTHS = ['2026-12', '2027-01', '2027-02'];   // 12월 Day 8 · 1월 Day 16 · 2월 Day 24
+const KN = { wrong: '오답노트 PASS', st1: '스티커 1개', st3: '스티커 3개', snack: '간식' };
 const DECK = [...Array(10).fill('wrong'), ...Array(3).fill('st1'), ...Array(5).fill('st3'), ...Array(7).fill('snack')];
 
 function b64u(input) {
@@ -50,7 +53,7 @@ async function ensureTabs(token) {
   if (TABS_OK) return;
   const meta = await call(`${base()}?fields=sheets.properties.title`, token);
   const have = new Set((meta.sheets || []).map((x) => x.properties.title));
-  for (const t of [BRD, CPN, HW]) {
+  for (const t of [BRD, CPN, HW, LOG]) {
     if (have.has(t)) continue;
     await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: t } } }] }) });
     await call(`${base()}/values/${encodeURIComponent(`${t}!A1:${COLS[t]}1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) });
@@ -121,6 +124,7 @@ module.exports = async (req, res) => {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const me = s(b.me, 30), meName = s(b.meName, 30);
     if (!me) return res.status(401).json({ error: '로그인이 필요해요' });
+    const log = (act, o, detail) => append(token, LOG, [[now(), act, o.month || '', o.cls || '', o.ko || '', o.idx >= 0 ? String(o.idx + 1) + '번' : '', KN[o.k] || '', o.id || '', me, meName, s(detail, 400)]]).catch(() => {});
 
     if (b.action === 'use') {   // 쿠폰 사용 (forHw: 그 달 숙제 못 한 날 대신 쓰는 PASS)
       const rows = await read(token, CPN);
@@ -132,6 +136,7 @@ module.exports = async (req, res) => {
       if (forHw && (r[6] !== 'wrong' || !MONTHS.includes(forHw))) return res.status(400).json({ error: '오답노트 PASS 쿠폰만 숙제 대신 쓸 수 있어요' });
       r[10] = now(); r[11] = me; r[12] = meName; r[13] = forHw ? 'HW:' + forHw : s(b.memo, 100);
       await putRow(token, CPN, idx, r);
+      await log(forHw ? 'PASS 숙제 대신 사용' : '쿠폰 사용', toCpn(r), forHw ? `${forHw} 숙제 못 한 날 대신` : '');
       return res.status(200).json({ ok: true, coupon: toCpn(r) });
     }
 
@@ -142,8 +147,10 @@ module.exports = async (req, res) => {
       const ko = s(b.ko, 40).trim(); if (!ko) return res.status(400).json({ error: '학생이 필요해요' });
       const miss = [...new Set(missOf((Array.isArray(b.miss) ? b.miss : []).join(',')))].sort((x, y) => x - y).join(',');
       const rows = await read(token, HW), key = month + '|' + cls + '|' + ko, idx = rows.findIndex((r) => r[0] === key);
+      const before = idx >= 0 ? String(rows[idx][4] || '') : '';
       const vals = [key, month, cls, ko, miss, me, meName, now()];
       if (idx >= 0) await putRow(token, HW, idx, vals); else await append(token, HW, [vals]);
+      if (before !== miss) await log('숙제 확인', { month, cls, ko }, `못 한 Day: ${before || '없음'} → ${miss || '없음'}`);
       return res.status(200).json({ ok: true, miss: missOf(miss) });
     }
 
@@ -154,6 +161,7 @@ module.exports = async (req, res) => {
       if (cps.length) return res.status(409).json({ error: '이번 달은 이미 뽑은 학생이 있어서 섞을 수 없어요' });
       const deck = shuffled(), vals = [key, month, cls, deck.join(','), me, meName, now()];
       if (bi >= 0) await putRow(token, BRD, bi, vals); else await append(token, BRD, [vals]);
+      await log(bi >= 0 ? '판 다시 섞기' : '판 섞기', { month, cls }, deck.map((k, i) => `${i + 1}:${KN[k]}`).join(' · ') + (bi >= 0 ? ` | 이전 판: ${String(brows[bi][3] || '').split(',').map((k, i) => `${i + 1}:${KN[k] || k}`).join(' · ')}` : ''));
       return res.status(200).json({ ok: true, board: { deck, by: meName, at: vals[6] } });
     }
     if (b.action === 'draw') {   // 학생이 카드 한 장 뽑기
@@ -162,16 +170,18 @@ module.exports = async (req, res) => {
       const ko = s(b.ko, 40).trim(), en = s(b.en, 40).trim();
       if (!(i >= 0 && i < 25) || !deck[i]) return res.status(400).json({ error: '칸 번호가 이상해요' });
       if (!ko) return res.status(400).json({ error: '뽑을 학생을 먼저 골라요' });
-      if (cps.some((r) => parseInt(r[5], 10) === i)) return res.status(409).json({ error: `${i + 1}번은 이미 뽑은 칸이에요`, taken: true });
-      if (cps.some((r) => r[3] === ko)) return res.status(409).json({ error: `${ko} 학생은 이번 달에 이미 뽑았어요`, taken: true });
+      const no = async (msg, extra = {}) => { await log('뽑기 막힘', { month, cls, ko, idx: i }, msg); return res.status(409).json({ error: msg, ...extra }); };
+      if (cps.some((r) => parseInt(r[5], 10) === i)) return no(`${i + 1}번은 이미 뽑은 칸이에요`, { taken: true });
+      if (cps.some((r) => r[3] === ko)) return no(`${ko} 학생은 이번 달에 이미 뽑았어요`, { taken: true });
       const hrow = (await read(token, HW)).find((r) => r[0] === key + '|' + ko), miss = hrow ? missOf(hrow[4]).length : 0;
       if (miss) {
         const passed = (await read(token, CPN)).some((r) => r[0] && r[14] !== '1' && r[2] === cls && r[3] === ko && r[13] === 'HW:' + month);
-        if (miss > limitOf(cls) || !passed) return res.status(409).json({ error: `${ko} 학생은 숙제 기준을 못 채워서 이번엔 못 뽑아요` });
+        if (miss > limitOf(cls) || !passed) return no(`${ko} 학생은 숙제 기준을 못 채워서 이번엔 못 뽑아요`);
       }
       const id = 'H' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
       const vals = [id, month, cls, ko, en, String(i), deck[i], me, meName, now(), '', '', '', '', ''];
       await append(token, CPN, [vals]);
+      await log('뽑기', toCpn(vals), `Day ${{ '2026-12': 8, '2027-01': 16, '2027-02': 24 }[month]} 뽑기`);
       return res.status(200).json({ ok: true, coupon: toCpn(vals) });
     }
     return res.status(400).json({ error: 'unknown action' });
