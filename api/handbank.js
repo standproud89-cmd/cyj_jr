@@ -50,7 +50,7 @@ async function rows(token) {
 }
 const s = (v, n = 60) => String(v == null ? '' : v).slice(0, n);
 const BOOKS = ['Discover', 'Miracle'], SUBJ = ['LF', 'FW', 'NS'], LEVELS = ['I3', 'I4', 'N1', 'N2', 'N3', 'N4', 'G1', 'G2', 'G3', 'G4'];
-const AREAS = { LF: ['vocab', 'order', 'drill'], FW: ['vocab', 'order', 'comp', 'write'], NS: ['vocab', 'write'] };
+const AREAS = { LF: ['vocab', 'order', 'drill', 'gram'], FW: ['vocab', 'order', 'comp', 'write'], NS: ['vocab', 'write'] };
 function keyOf(b) {
   const book = s(b.book, 10), subj = s(b.subj, 4), lv = s(b.lv, 4), day = parseInt(b.day, 10), area = s(b.area, 10);
   if (!BOOKS.includes(book) || !SUBJ.includes(subj) || !LEVELS.includes(lv) || !(day >= 1 && day <= 24) || !(AREAS[subj] || []).includes(area)) return null;
