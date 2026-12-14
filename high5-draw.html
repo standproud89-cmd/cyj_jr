@@ -145,6 +145,17 @@
   .tag.dn{ background:var(--blk); color:#fff; } .tag.ps{ background:#FFE9C2; } .tag.x{ background:#FFE1DA; color:var(--red); border-color:var(--red); }
   .empty{ grid-column:1/-1; grid-row:1/-1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; font-weight:800; color:var(--soft); }
   .empty b{ font-size:22px; color:var(--blk); }
+  .stuW{ position:relative; display:flex; flex-direction:column; }
+  .rmS{ position:absolute; top:-6px; right:-6px; width:22px; height:22px; border-radius:50%; border:1.5px solid var(--blk); background:#fff; font:800 11px var(--en); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; color:var(--soft); }
+  .rmS:hover{ background:var(--red); color:#fff; border-color:var(--red); }
+  .addS{ border:2px dashed var(--blk); border-radius:12px; padding:9px 10px; background:transparent; cursor:pointer; font:800 max(13px,calc(var(--u)*1.05)) 'Pretendard'; color:var(--blk); }
+  .addS:hover{ background:#FFF3C4; }
+  .addF{ display:flex; flex-direction:column; gap:12px; width:min(420px,92vw); }
+  .addF label{ display:flex; flex-direction:column; gap:5px; font-weight:800; font-size:13px; color:var(--soft); }
+  .addF input{ font:700 17px 'Pretendard'; border:2px solid var(--blk); border-radius:12px; padding:.55em .8em; outline:none; color:var(--blk); }
+  .addF input:focus{ box-shadow:0 0 0 3px var(--yel); }
+  .aMsg{ min-height:1.1em; color:var(--red); font-weight:700; font-size:13px; }
+  .aList{ font-size:13px; color:var(--soft); font-weight:600; line-height:1.6; } .aList b{ color:var(--grn); }
   .msg{ padding:20px; text-align:center; color:var(--soft); font-weight:700; }
   .wpb.dn{ opacity:.35; cursor:not-allowed; box-shadow:none; background:var(--paper); }
   .wpb .wt{ display:block; font:800 11px 'Pretendard'; margin-top:4px; color:var(--soft); }
@@ -294,10 +305,47 @@ function drawBoard(){
   bd.classList.toggle('ready',!!SEL);
 }
 function drawStus(){
-  if(!D.roster.length){$('#stus').innerHTML=`<div class="msg">${L('Speaking Top 명단에 이 반 학생이 없어요.<br>Speaking Top에서 명단을 올리면 여기 바로 떠요.','No students in the Speaking Top roster for this class.')}</div>`;return}
   const tg={done:`<span class="tag dn">${L('뽑음','Drawn')}</span>`,x:`<span class="tag x">✕</span>`,ok:''};
-  $('#stus').innerHTML=D.roster.map(({ko,en})=>{const st=stOf(ko);return `<button class="stu${SEL===ko?' sel':''}" data-n="${esc(ko)}"><b>${esc(ko)}<small>${esc(en)}</small></b>${tg[st]}</button>`}).join('');
+  const addB=`<button class="addS" id="addS">＋ ${L('학생 직접 넣기','Add a student')}</button>`;
+  if(!D.roster.length){$('#stus').innerHTML=`<div class="msg">${L('이 반 학생 명단이 없어요.<br>Speaking Top에 명단을 올리거나, 아래에서 직접 넣어 주세요.','No students for this class yet.<br>Upload the Speaking Top roster, or add students below.')}</div>`+addB}
+  else $('#stus').innerHTML=D.roster.map(({ko,en,manual})=>{const st=stOf(ko);return `<div class="stuW"><button class="stu${SEL===ko?' sel':''}" data-n="${esc(ko)}"><b>${esc(ko)}<small>${esc(en)}</small></b>${tg[st]}</button>${manual?`<button class="rmS" data-rm="${esc(ko)}" title="${L('명단에서 빼기','Remove')}" aria-label="${L('명단에서 빼기','Remove')}">✕</button>`:''}</div>`}).join('')+addB;
   document.querySelectorAll('.stu').forEach(b=>b.onclick=()=>wallet(b.dataset.n));
+  document.querySelectorAll('.rmS').forEach(b=>b.onclick=e=>{e.stopPropagation();rmStu(b.dataset.rm)});
+  $('#addS').onclick=addStu;
+}
+// 학생 직접 넣기 — Speaking Top 명단을 안 올린 반용 (한글 이름 필수, 영어 이름은 선택 · 여러 명 이어서 넣기)
+function addStu(){
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="wallet addF"><div style="display:flex;align-items:center"><h4>${L('학생 직접 넣기','Add a student')}<small>${esc(clsLabel(CLS))}</small></h4><span style="flex:1"></span><button class="xb" id="cl" aria-label="닫기">✕</button></div>
+    <label>${L('한글 이름','Korean name')}<input id="aKo" maxlength="20" autocomplete="off" placeholder="${L('예: 김하늘','e.g. 김하늘')}"></label>
+    <label>${L('영어 이름 (선택)','English name (optional)')}<input id="aEn" maxlength="30" autocomplete="off" placeholder="Sky"></label>
+    <div class="aMsg" id="aMsg"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn w" id="aDone">${L('다 넣었어요','Done')}</button><button class="btn" id="aGo">${L('넣기','Add')}</button></div>
+    <div class="aList" id="aList"></div></div>`;
+  document.body.appendChild(ov);
+  const close=()=>{ov.remove();render()};
+  const added=[];
+  const go=async()=>{
+    const ko=$('#aKo').value.trim(),en=$('#aEn').value.trim(),m=$('#aMsg');
+    if(!ko){m.textContent=L('한글 이름을 넣어 주세요','Enter the Korean name');$('#aKo').focus();return}
+    if(D.roster.some(x=>x.ko===ko)){m.textContent=L(`${ko} 학생은 이미 명단에 있어요`,`${ko} is already on the list`);return}
+    $('#aGo').disabled=true;
+    try{await api({action:'st_add',month:MONTH,cls:CLS,ko,en});D.roster.push({ko,en,manual:true});D.roster.sort((a,b)=>a.ko.localeCompare(b.ko,'ko'));
+      added.push(ko+(en?` (${en})`:''));$('#aList').innerHTML=`<b>${L('넣은 학생','Added')}</b> `+added.map(esc).join(' · ');
+      m.textContent='';$('#aKo').value='';$('#aEn').value='';$('#aKo').focus();tone(660,0,.08);tone(990,.06,.12)}
+    catch(e){m.textContent=e.message}
+    $('#aGo').disabled=false;
+  };
+  $('#aGo').onclick=go;$('#aDone').onclick=close;$('#cl').onclick=close;
+  $('#aKo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#aEn').focus()}};
+  $('#aEn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+  ov.onclick=e=>{if(e.target===ov)close()};
+  setTimeout(()=>$('#aKo').focus(),50);
+}
+async function rmStu(ko){
+  const has=D.coupons.some(c=>c.ko===ko);
+  if(!confirm(L(`${ko} 학생을 이 반 명단에서 뺄까요?`,`Remove ${ko} from this class?`)+(has?'\n'+L('받은 쿠폰 기록은 그대로 남아요.','Coupon records stay.'):'')))return;
+  try{await api({action:'st_del',month:MONTH,cls:CLS,ko});if(SEL===ko){SEL='';setTurn()}await load()}catch(e){alert(e.message)}
 }
 function setTurn(quiet){const t=$('#turn');if(!SEL){t.hidden=true;$('#board').classList.remove('ready');return}
   t.hidden=false;
