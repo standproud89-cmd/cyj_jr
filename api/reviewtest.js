@@ -89,7 +89,19 @@ async function append(token, rows) {   // 마지막 줄 다음 칸을 직접 지
   const all = d.values || [];
   let last = all.length; while (last > 0 && !String((all[last - 1] || [])[0] || '').trim()) last--;
   const start = Math.max(last, 1) + 1, end = start + rows.length - 1;
-  await call(`${base()}/values/${encodeURIComponent(`${LOG}!A${start}:G${end}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: rows }) });
+  const put = () => call(`${base()}/values/${encodeURIComponent(`${LOG}!A${start}:G${end}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: rows }) });
+  try { await put(); }
+  catch (e) {   // 시트 칸(기본 1000줄)이 다 차면 줄을 2000개 늘리고 다시 써요
+    if (!/exceeds grid limits|grid limits/i.test(String(e.message))) throw e;
+    await growRows(token, LOG, end);
+    await put();
+  }
+}
+async function growRows(token, tab, need) {
+  const meta = await call(`${base()}?fields=sheets.properties(sheetId,title,gridProperties.rowCount)`, token);
+  const sh = (meta.sheets || []).find((x) => x.properties.title === tab); if (!sh) throw new Error(tab + ' 탭이 없어요');
+  const have = (sh.properties.gridProperties || {}).rowCount || 0;
+  await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ appendDimension: { sheetId: sh.properties.sheetId, dimension: 'ROWS', length: Math.max(2000, need - have + 500) } }] }) });
 }
 const s = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
 const now = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19).replace('T', ' ');
