@@ -59,17 +59,25 @@ async function getAccessToken() {
   return data.access_token;
 }
 const base = () => `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}`;
-async function call(url, token, opt = {}) {
-  const res = await fetch(url, { ...opt, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
-  const data = await res.json();
-  if (data.error) { const e = new Error(JSON.stringify(data.error)); e.gerr = data.error; throw e; }
-  return data;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function call(url, token, opt = {}) {   // 구글 1분 한도(429)에 걸리면 잠깐 쉬었다가 최대 3번 다시 해요
+  for (let n = 0; ; n++) {
+    const res = await fetch(url, { ...opt, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
+    const data = await res.json().catch(() => ({ error: { code: res.status, message: '구글 응답을 읽지 못했어요' } }));
+    if (!data.error) return data;
+    const busy = res.status === 429 || data.error.code === 429 || /RATE_LIMIT|RESOURCE_EXHAUSTED|Quota exceeded/i.test(JSON.stringify(data.error));
+    if (busy && n < 3) { await sleep(1200 * (n + 1) + Math.random() * 600); continue; }
+    const e = new Error(busy ? '구글 시트가 잠깐 바빠요 (1분 사용 한도) · 조금 뒤 자동으로 다시 저장해요' : JSON.stringify(data.error)); e.gerr = data.error; e.busy = busy; throw e;
+  }
 }
+let TAB_OK = false;   // 탭 확인은 서버가 켜져 있는 동안 한 번만 (읽기 횟수 줄이기)
 async function ensureTab(token) {
+  if (TAB_OK) return;
   const meta = await call(`${base()}?fields=sheets.properties.title`, token);
-  if ((meta.sheets || []).some((x) => x.properties.title === LOG)) return;
+  if ((meta.sheets || []).some((x) => x.properties.title === LOG)) { TAB_OK = true; return; }
   await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: LOG } } }] }) });
   await call(`${base()}/values/${encodeURIComponent(`${LOG}!A1:G1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD] }) });
+  TAB_OK = true;
 }
 async function readLog(token) {
   const d = await call(`${base()}/values/${encodeURIComponent(`${LOG}!A2:G`)}`, token);
@@ -149,12 +157,18 @@ module.exports = async (req, res) => {
       await append(token, items.map((x) => [t, me, name, date, b.on ? '뽑음' : '취소', s(x.id, 80), s(x.desc, 120)]));
       return res.status(200).json({ ok: true });
     }
+    if (b.action === 'checks') {  // 뽑음 / 취소 여러 개를 한 번에 — items: [{id, desc, on}] (화면에서 1초쯤 모아서 보냄)
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 200);
+      if (!items.length) return res.status(400).json({ error: '항목이 없어요' });
+      await append(token, items.map((x) => [t, me, name, date, x.on ? '뽑음' : '취소', s(x.id, 80), s(x.desc, 120)]));
+      return res.status(200).json({ ok: true, n: items.length });
+    }
     if (b.action === 'done') {    // 끝낸 날짜 표시 / 취소
       await append(token, [[t, me, name, date, b.on ? '날짜완료' : '완료취소', '', s(b.desc, 120)]]);
       return res.status(200).json({ ok: true, at: t });
     }
     return res.status(400).json({ error: '알 수 없는 요청이에요' });
   } catch (e) {
-    return res.status(500).json({ error: String(e.message || e) });
+    return res.status(e.busy ? 503 : 500).json({ error: String(e.message || e), busy: !!e.busy });
   }
 };

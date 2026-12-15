@@ -372,16 +372,32 @@ async function pull(ds){
   try{const r=await fetch('/api/reviewtest?date='+ds,{cache:'no-store'});const d=await r.json().catch(()=>({error:r.status===404?'api/reviewtest.js가 아직 배포되지 않았어요 (404)':`서버 응답 오류 (${r.status})`}));if(!r.ok||d.error)throw new Error(d.error);
     DONE=d.done||{};LOADED[ds]=1;
     
-    setChk(new Set(d.checks||[]),ds);if(ds===DS)render();if(!$('#ov').hidden)drawCal()}
-  catch(e){LOADED[ds]=1;if(!pull.warned){pull.warned=1;toast('기록 시트에 연결하지 못했어요 · '+e.message)}}
+    {const st=new Set(d.checks||[]);Object.values(QCHK[ds]||{}).forEach(x=>x.on?st.add(x.id):st.delete(x.id));setChk(st,ds)}   /* 아직 못 보낸 체크는 화면에 그대로 */;if(ds===DS)render();if(!$('#ov').hidden)drawCal()}
+  catch(e){LOADED[ds]=1;pull.n=(pull.n||0)+1;if(pull.n<6)setTimeout(()=>pull(ds),8000*pull.n)}   /* 못 불러오면 알림 없이 조금 뒤 다시 (구글 1분 한도) */
 }
 const lvName=c=>{const l=lvOf(c);return `${(LVF[l[0]]||[l[0]])[0]} ${l.slice(1)}`};      // I4-A → Island 4
 const descOf=x=>`${x.t} · ${lvName(x.c)} · ${x.ps||x.sub} ${x.jr?'Jr. Test':x.label}`;
 function toggle(ids){   // 뽑음/취소 — 화면 바로 바꾸고 시트에 기록
   const s=getChk(),on=!ids.every(id=>s.has(id));ids.forEach(id=>on?s.add(id):s.delete(id));setChk(s);render();
   const all=testsOn(DS),items=ids.map(id=>{const x=all.find(y=>y.id===id);return {id,desc:x?descOf(x):''}});
-  api({action:'check',date:DS,on,items}).catch(e=>toast('기록 저장 실패 · '+e.message));
+  queueChk(DS,items.map(x=>({...x,on})));
 }
+/* 뽑음/취소 기록은 1초쯤 모았다가 한 번에 보내요 (구글 1분 사용 한도 때문) · 실패하면 지우지 않고 알림 없이 자동으로 다시 보내요 */
+const QCHK={};let QT=null,QFAIL=0;
+function queueChk(ds,items){items.forEach(x=>{(QCHK[ds]=QCHK[ds]||{})[x.id]=x});clearTimeout(QT);QT=setTimeout(flushChk,1200)}
+async function flushChk(){
+  QT=null;
+  for(const ds of Object.keys(QCHK)){
+    const items=Object.values(QCHK[ds]);if(!items.length){delete QCHK[ds];continue}
+    delete QCHK[ds];
+    try{await api({action:'checks',date:ds,items});QFAIL=0}
+    catch(e){items.forEach(x=>{QCHK[ds]=QCHK[ds]||{};if(!QCHK[ds][x.id])QCHK[ds][x.id]=x});QFAIL++;
+      const wait=Math.min(30000,4000*QFAIL);
+      /* 알림 없이 조용히 다시 보내요 */
+      clearTimeout(QT);QT=setTimeout(flushChk,wait);return}
+  }
+}
+addEventListener('beforeunload',e=>{if(Object.keys(QCHK).some(d=>Object.keys(QCHK[d]).length)){flushChk();e.preventDefault();e.returnValue=''}});
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),t.length>30?5000:1800)}
 
 function render(){
