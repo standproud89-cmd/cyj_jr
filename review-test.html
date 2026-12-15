@@ -539,8 +539,9 @@ function drawCal(){
   $('#cToday').onclick=()=>{DS=ymd(new Date());closeCal();render()};
   document.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{const ds=b.dataset.cd,on=!DONE[ds],old=DONE[ds];
     if(on)DONE[ds]={id:ME,name:ME_NAME,at:''};else delete DONE[ds];drawCal();if(ds===DS)render();
-    try{const r=await api({action:'done',date:ds,on,desc:`${ds} 리뷰 테스트지 ${on?'끝냄':'끝냄 취소'}`});if(on&&DONE[ds])DONE[ds].at=r.at||''}
-    catch(e){if(old)DONE[ds]=old;else delete DONE[ds];drawCal();render();toast('저장하지 못했어요 · '+e.message)}});
+    for(let n=0;n<6;n++){   /* 실패하면 알림 없이 조금 뒤 다시 (화면 표시는 그대로) */
+      try{const r=await api({action:'done',date:ds,on,desc:`${ds} 리뷰 테스트지 ${on?'끝냄':'끝냄 취소'}`});if(on&&DONE[ds])DONE[ds].at=r.at||'';break}
+      catch(e){await new Promise(r=>setTimeout(r,5000*(n+1)))}}});
 }
 $('#ov').onclick=e=>{if(e.target.id==='ov')closeCal()};
 $('#dEn').onclick=()=>{const p=$('#pick');try{p.showPicker()}catch(e){p.focus();p.click()}};
@@ -616,13 +617,13 @@ function drawRoster(){
     el.onkeydown=e=>{if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();const n=ins[ix+(e.shiftKey?-1:1)];if(n)n.focus()}};
   });
 }
-async function saveRoster(force){
+async function saveRoster(force,n=0){
   const bt=$('#rSave');bt.disabled=true;bt.textContent='저장 중…';
   try{const d=await api({action:'roster',date:ymd(new Date()),qty:RQ,base:ROS_AT,force:force===true});
     ROS_AT=d.at||'';ROS_BY=d.by||ME_NAME;ROS_DIRTY=false;Object.assign(QTY,d.qty||{});render();drawRoster();toast('저장했어요 · 시험지 장수에 바로 반영됐어요')}
   catch(e){bt.disabled=false;bt.textContent='저장';
     if(/먼저 저장/.test(e.message)){if(confirm(e.message+'\n\n내 화면 숫자로 덮어쓸까요? (취소하면 그대로 두고, 닫았다 다시 열면 최신 숫자를 볼 수 있어요)'))saveRoster(true)}
-    else toast('저장하지 못했어요 · '+e.message)}
+    else if(n<4){bt.disabled=true;bt.textContent='저장 중…';setTimeout(()=>saveRoster(force,n+1),4000*(n+1))}}   /* 실패하면 알림 없이 다시 · 끝내 안 되면 '저장 안 한 수정 있음' 표시가 그대로 남음 */
 }
 $('#rosBtn').onclick=openRoster;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rov').hidden)closeRoster()});
