@@ -193,6 +193,9 @@
   .ri{ border-left:7px solid var(--cc,var(--yel)) !important; }
   .lg i.cl{ background:linear-gradient(90deg,#FFE08A 0 33%,#B9DCF7 33% 66%,#FFC4E1 66%); }
   .st.done{ background:var(--gray); border-color:var(--gray2); color:var(--soft); font-family:var(--en); }
+  .st.done{ display:flex; align-items:center; font-family:inherit; }
+  .st.done .nm{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .st.done .dtag{ flex:none; margin-left:6px; font-family:var(--en); font-weight:800; }
   .st.miss{ background:var(--red); color:#fff; } .st.miss small{ color:#fff; }
   .day.vac{ background:repeating-linear-gradient(135deg,#F3F1EC 0 7px,#E9E6E0 7px 14px); }
   .day .dh .who.vac{ background:#fff; border-color:var(--soft); color:var(--soft); }
@@ -510,9 +513,10 @@ function render(){
       if(!shut)html+=TIMES[wd].map(t=>{const s=SLOTS.find(x=>x.tid===SEL&&x.date===ds&&x.time===t);
         if(!s)return `<div class="sl"><span class="t">${t}</span><div class="e" data-e="${ds}|${t}"></div></div>`;
         const sm=smonOf(s),smk=sm!==s.date.slice(0,7)?`<em class="smk" title="${L('스크립트','Script')}: ${smonLabel(sm)}">${MON[+sm.slice(5)-1].slice(0,3)}</em>`:'';   // 다른 달 스크립트면 표시
-        const lab=s.st==='done'?L('완료 ✓','Done ✓'):`${s.cls?`<i class="cn">${esc(s.cls)}</i>`:''}${smk}${esc(s.en||s.ko)}<small>${esc(s.ko&&s.en&&LANG!=='en'?s.ko:'')}</small>`;
+        const base=`${s.cls?`<i class="cn">${esc(s.cls)}</i>`:''}${smk}${esc(s.en||s.ko)}<small>${esc(s.ko&&s.en&&LANG!=='en'?s.ko:'')}</small>`;
+        const lab=s.st==='done'?`<span class="nm">${base}</span><b class="dtag">${L('완료 ✓','Done ✓')}</b>`:base;   // 완료: 색은 회색, 학생 정보는 그대로, '완료'는 맨 끝
         const drag=((ed||asker(s))&&(s.st==='ok'||s.st==='miss'))||pendMine(s);
-        return `<div class="sl"><span class="t">${t}</span><div class="st ${s.st}" style="--cc:${clsColor(s.cls)}" data-s="${esc(s.id)}" ${drag?'draggable="true"':''} title="${s.st==='done'?'':esc(s.cls+' '+s.ko+' '+s.en)}">${lab}</div></div>`}).join('');
+        return `<div class="sl"><span class="t">${t}</span><div class="st ${s.st}" style="--cc:${clsColor(s.cls)}" data-s="${esc(s.id)}" ${drag?'draggable="true"':''} title="${esc(s.cls+' '+s.ko+' '+s.en)}">${lab}</div></div>`}).join('');
       html+=`</div>`}
     html+=`</div>`}
   $('#cal').innerHTML=html;fitRows();
