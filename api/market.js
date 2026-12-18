@@ -3,6 +3,8 @@ const crypto = require('crypto');
 //  MktTx : A기록ID B시각 C반 D학생(한글) E학생(영어) F종류 G포인트(+/-) H내용 I누가ID J누가 K취소한 기록ID L취소됨(1) M취소시각
 //          종류: add(부과 +) · pay(결제 -) · undo_add(부과 취소 -) · undo_pay(결제 취소 +)
 //          게임: game(OX 게임 정답 +20) · undo_game(게임 포인트 취소 -)
+//          환불: refund(결제 안의 품목 하나 환불 +) — H에 품목 번호(0부터), K에 원래 결제 기록ID
+//          결제 전체 취소(undo_pay)는 이미 환불한 품목을 빼고 남은 만큼만 돌려줌
 //  MktGame    : A선생님ID B게임 상태(JSON: 명단·문제 번호·고른 답) C고친시각   — 선생님마다 한 판씩, 화면 여러 대가 5초마다 같이 맞춤
 //  MktGameLog : A시각 B선생님ID C선생님 D문제번호 E문제 F반 G학생 H영어 I고른답 J정답 K결과 L포인트
 //  남은 포인트 = 그 학생(반+한글 이름)의 G를 모두 더한 값 — 기록은 지우지 않고 쌓기만 해요 (나중에 게임 포인트도 같은 탭에 쌓을 예정)
@@ -170,13 +172,31 @@ module.exports = async (req, res) => {
       if (gi >= 0) await putRow(token, GAME, gi, vals); else await append(token, GAME, [vals]);
       return res.status(200).json({ ok: true, game: st });
     }
+    if (b.action === 'refund') {   // 결제 한 건 안의 품목 하나만 환불 — 원래 결제 기록은 그대로, 환불 기록(+)을 하나 더 쌓음
+      const id = s(b.id, 40), i = parseInt(b.idx, 10);
+      const r = tx.find((x) => x[0] === id);
+      if (!r || r[5] !== 'pay') return res.status(404).json({ error: '없는 결제 기록이에요' });
+      if (r[11] === '1') return res.status(409).json({ error: '이미 전체 취소한 결제예요' });
+      const items = String(r[7] || '').split('+').map((x) => parseInt(x, 10) || 0);
+      if (!(i >= 0 && i < items.length) || !items[i]) return res.status(400).json({ error: '없는 품목이에요' });
+      if (tx.some((x) => x[5] === 'refund' && x[10] === id && String(x[7]) === String(i))) return res.status(409).json({ error: '이미 환불한 품목이에요' });
+      const k = keyOf(r[2], r[3]), have = bal[k] || 0;
+      const vals = [newId(), now(), r[2], r[3], r[4], 'refund', String(items[i]), String(i), me, meName, id, '', ''];
+      await append(token, TX, [vals]);
+      return res.status(200).json({ ok: true, tx: toTx(vals), pt: have + items[i] });
+    }
     if (b.action === 'undo') {   // 부과 취소 · 결제 취소 — 원래 기록은 남기고 '취소됨' 표시 + 되돌리는 기록을 하나 더 쌓음
       const idx = tx.findIndex((r) => r[0] === s(b.id, 40));
       if (idx < 0) return res.status(404).json({ error: '없는 기록이에요' });
       const r = tx[idx].slice(); while (r.length < 13) r.push('');
       if (r[5] !== 'add' && r[5] !== 'pay' && r[5] !== 'game') return res.status(400).json({ error: '부과·결제·게임 기록만 취소할 수 있어요' });
       if (r[11] === '1') return res.status(409).json({ error: '이미 취소한 기록이에요' });
-      const k = keyOf(r[2], r[3]), have = bal[k] || 0, pt = parseInt(r[6], 10) || 0;
+      const k = keyOf(r[2], r[3]), have = bal[k] || 0;
+      let pt = parseInt(r[6], 10) || 0;
+      if (r[5] === 'pay') {   // 결제 전체 취소: 이미 품목별로 환불한 만큼은 빼고 남은 것만 돌려줌
+        pt += tx.filter((x) => x[5] === 'refund' && x[10] === r[0]).reduce((a, x) => a + (parseInt(x[6], 10) || 0), 0);
+        if (pt >= 0) return res.status(409).json({ error: '품목을 이미 다 환불했어요', pt: have });
+      }
       if (have - pt < 0) return res.status(409).json({ error: `취소하면 포인트가 마이너스가 돼요 (남은 ${have.toLocaleString()}) — 이미 쓴 포인트예요`, pt: have });
       r[11] = '1'; r[12] = now();
       await putRow(token, TX, idx, r);

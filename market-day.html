@@ -123,6 +123,53 @@
   .lr .u:hover{ background:var(--blk); color:#fff; }
   .lr .xd{ font:500 10px var(--mono); letter-spacing:.08em; color:var(--soft); white-space:nowrap; }
   .empty{ color:var(--soft); font-weight:500; font-size:14px; padding:18px 0; line-height:1.6; }
+  /* 결제 내역 */
+  .hd.rh{ align-items:center; gap:10px; flex-wrap:wrap; row-gap:6px; }
+  .tabs{ display:flex; align-items:center; gap:5px; }
+  .rcpt .log{ margin-top:calc(var(--u)*.6); padding-bottom:2px; }
+  .rcpt .vnav{ margin-bottom:4px; }
+  .tabs button{ cursor:pointer; font-weight:700; font-size:13px; border:1.5px solid var(--blk); background:var(--sheet); color:var(--blk); border-radius:99px; padding:.35em 1em; }
+  .tabs button.on{ background:var(--blk); color:#fff; }
+  .hd .sumV{ margin-left:auto; font-weight:600; font-size:12px; color:var(--soft); white-space:nowrap; }
+  .ord{ border:1.5px solid var(--line); border-radius:10px; padding:6px 12px 8px; margin-bottom:0; }
+  .ord.open{ border-color:var(--blk); }
+  .ord.now{ background:#FFF7DD; border-color:#8A5A00; }
+  .ord.x{ opacity:.55; }
+  .oh{ display:flex; align-items:center; gap:8px; cursor:pointer; }
+  .ord.now .oh{ cursor:default; }
+  .vis{ font-weight:800; font-size:12px; border-radius:6px; padding:.2em .6em; background:#EEF0F1; color:var(--blk); white-space:nowrap; }
+  .ord.open .vis{ background:#FFE9A6; color:#6A4300; }
+  .vis.c{ background:#EEF0F1; color:var(--soft); }
+  .oh .at{ font:400 11px var(--mono); letter-spacing:.04em; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .oh .cnt{ margin-left:auto; font-weight:600; font-size:12px; color:var(--soft); white-space:nowrap; }
+  .osum{ display:flex; align-items:baseline; gap:8px; margin-top:6px; }
+  .osum .its{ font:500 12px var(--en); color:var(--soft); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .osum b{ margin-left:auto; font:700 16px var(--en); color:var(--red); white-space:nowrap; }
+  .ord.x .osum b, .ord.x .osum .its{ text-decoration:line-through; color:var(--soft); }
+  .il{ display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px dashed var(--line); font-weight:600; font-size:14px; }
+  .il .nm2{ flex:1; min-width:0; }
+  .il .v{ font:700 15px var(--en); color:var(--red); white-space:nowrap; }
+  .il.r .nm2, .il.r .v{ text-decoration:line-through; color:#B5BABE; }
+  .il .st{ font-weight:700; font-size:11px; color:var(--soft); min-width:48px; text-align:center; white-space:nowrap; }
+  .ord .tot{ display:flex; align-items:center; gap:8px; margin-top:4px; padding-top:6px; border-top:2px dashed var(--blk); }
+  .ord .tot .lab{ font:500 11px var(--mono); letter-spacing:.18em; color:var(--soft); }
+  .ord .tot .rf{ font-weight:600; font-size:12px; color:var(--soft); white-space:nowrap; }
+  .ord .tot b{ margin-left:auto; font:800 18px var(--en); white-space:nowrap; }
+  .rb{ cursor:pointer; font-weight:700; font-size:11px; border:1.5px solid var(--blk); background:var(--sheet); border-radius:99px; padding:.35em .9em; white-space:nowrap; min-width:48px; }
+  .rb:hover{ background:var(--blk); color:#fff; }
+  .vnav{ display:flex; align-items:center; gap:10px; margin:0 0 6px; }
+  .vnav .ar{ cursor:pointer; flex:none; width:34px; height:34px; border-radius:50%; border:2px solid var(--blk); background:var(--sheet); font-size:13px; color:var(--blk); box-shadow:0 3px 0 var(--blk); }
+  .vnav .ar:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--blk); }
+  .vnav .ar:disabled{ opacity:.25; cursor:default; box-shadow:none; }
+  .vnav .vt{ flex:1; min-width:0; text-align:center; display:flex; flex-direction:column; gap:2px; }
+  .vnav .vt b{ font-weight:800; font-size:max(17px,calc(var(--u)*1.5)); }
+  .vnav .vt span{ font:400 11px var(--mono); letter-spacing:.04em; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .vdots{ display:flex; justify-content:center; gap:5px; margin-bottom:6px; flex-wrap:wrap; }
+  @media (max-height:820px){ .rcpt .barcode{ display:none; } .vdots{ display:none; } .rcpt{ padding-bottom:calc(var(--u)*1.6); } }
+  .vdots i{ width:7px; height:7px; border-radius:50%; background:var(--line); }
+  .vdots i.on{ background:var(--blk); }
+  .ord .tot b.xx{ text-decoration:line-through; color:var(--soft); }
+  .ord .tot .st{ font-weight:700; font-size:11px; color:var(--soft); }
   .barcode{ height:28px; margin-top:10px; opacity:.85; background:repeating-linear-gradient(90deg,var(--blk) 0 2px,transparent 2px 4px,var(--blk) 4px 5px,transparent 5px 8px,var(--blk) 8px 11px,transparent 11px 12px); }
 
   /* 팝업 (영수증 한 장) */
@@ -189,7 +236,7 @@
  <div class="col">
   <div class="card paper wallet" id="who"></div>
   <div class="card paper rcpt">
-    <div class="hd"><b>RECEIPT</b><span id="logCnt">포인트 기록</span></div>
+    <div class="hd rh"><b>RECEIPT</b><span id="logCnt" hidden>결제 내역</span><span class="tabs" id="tabs"><button data-t="pay" class="on">결제 내역</button><button data-t="pt">포인트 기록</button></span><span class="sumV" id="sumV"></span></div>
     <div class="log" id="log"></div>
     <div class="barcode" aria-hidden="true"></div>
   </div>
@@ -201,6 +248,7 @@
 const API='/api/market';
 const ME={id:sessionStorage.getItem('staff_id')||'',name:sessionStorage.getItem('staff_name')||'',role:sessionStorage.getItem('staff_role')||''};
 const AMTS=[100,200,300,400,500,600,700,800,900,1000];
+const MAX_ITEMS=3;   // 한 번 결제에 품목 3개까지
 let ROSTER=[], SEL=null, TX=[], CART=[], BUSY=false;
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString();
@@ -254,7 +302,7 @@ async function pick(s){
   if(!s)return;
   if(CART.length&&SEL&&s.k!==SEL.k){const ok=await ask(`<p>${esc(SEL.ko)} 학생이 결제 중이에요 (−${fmt(sum())}).</p><p>결제하지 않고 다른 학생으로 바꿀까요?</p>`,'바꾸기');if(!ok)return}
   if(!SEL||s.k!==SEL.k)CART=[];
-  SEL=s;TX=[];$('res').classList.remove('on');$('q').value='';$('q').blur();
+  SEL=s;TX=[];IDX=0;$('res').classList.remove('on');$('q').value='';$('q').blur();
   render();load();
 }
 
@@ -284,23 +332,81 @@ function render(){
   $('sum').textContent=CART.length?'−'+fmt(sum()):'0';$('sum').classList.toggle('zero',!CART.length);
   $('chips').innerHTML=CART.map(v=>`<i>${v>=1000?'1K':v}</i>`).join('');
   /* 영수증 */
+  $('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
+  const P=orders();
+  $('sumV').textContent=SEL&&P.length?`방문 ${P.length}회 · 총 −${fmt(P.reduce((a,o)=>a+o.paid,0))}`:'';
+  if(TAB==='pay'){renderPay(P);return}
   const rows=[...CART.map(v=>({now:1,v})).reverse(),...TX];
   $('logCnt').textContent=SEL?`${SEL.ko} · 포인트 기록`:'포인트 기록';
   $('log').innerHTML=!SEL?'<div class="empty">학생을 고르면 부과·결제 기록이 다 보여요.</div>'
     :!rows.length?'<div class="empty">아직 기록이 없어요. 오른쪽 위에서 처음 포인트를 부과해 주세요.</div>'
     :rows.map(r=>{
       if(r.now)return `<div class="lr now"><span class="k"><span class="k1"><span class="tag now">결제 중</span>${fmt(r.v)} 금화</span></span><span class="v minus">−${fmt(r.v)}</span><span></span></div>`;
-      const K={add:['add','부과'],pay:['pay','결제'],game:['add','게임'],undo_add:['undo','부과 취소'],undo_pay:['undo','결제 취소'],undo_game:['undo','게임 취소']}[r.kind]||['undo',r.kind];
+      const K={add:['add','부과'],pay:['pay','결제'],game:['add','게임'],undo_add:['undo','부과 취소'],undo_pay:['undo','결제 취소'],undo_game:['undo','게임 취소'],refund:['undo','품목 환불']}[r.kind]||['undo',r.kind];
+      if(r.kind==='refund')return `<div class="lr"><span class="k"><span class="k1"><span class="tag undo">품목 환불</span>${esc(r.by)}</span><span class="k2">${esc(r.at.slice(5))} · 품목 ${(+r.memo||0)+1}</span></span><span class="v plus">+${fmt(r.pt)}</span><span></span></div>`;
       const detail=r.kind==='pay'&&r.memo?' · '+r.memo.split('+').map(x=>fmt(x)).join(' + '):r.memo?' · '+r.memo:'';
-      const act=(r.kind==='add'||r.kind==='pay'||r.kind==='game')?(r.undone?`<span class="xd">취소됨</span>`:`<button class="u" data-id="${esc(r.id)}">${{add:'부과 취소',pay:'결제 취소',game:'게임 취소'}[r.kind]}</button>`):'<span></span>';
+      const act=(r.kind==='add'||r.kind==='pay'||r.kind==='game')?(r.undone?`<span class="xd">취소됨</span>`:r.kind==='pay'&&rem(r)<=0?`<span class="xd">환불됨</span>`:`<button class="u" data-id="${esc(r.id)}">${{add:'부과 취소',pay:'결제 취소',game:'게임 취소'}[r.kind]}</button>`):'<span></span>';
       return `<div class="lr ${r.undone?'x':''}"><span class="k"><span class="k1"><span class="tag ${K[0]}">${K[1]}</span>${esc(r.by)}</span><span class="k2">${esc(r.at.slice(5))}${esc(detail)}</span></span><span class="v ${r.pt>=0?'plus':'minus'}">${r.pt>=0?'+':'−'}${fmt(Math.abs(r.pt))}</span>${act}</div>`;
     }).join('');
   $('log').querySelectorAll('.u').forEach(b=>b.onclick=()=>undo(TX.find(t=>t.id===b.dataset.id)));
+}
+/* 결제 내역: 결제완료 한 번 = 주문 한 건 · 방문 회차는 취소된 결제도 포함해서 셈 */
+let TAB='pay', IDX=0;
+const refunds=id=>TX.filter(t=>t.kind==='refund'&&t.undoOf===id);
+function rem(t){return -t.pt-refunds(t.id).reduce((a,x)=>a+x.pt,0)}   // 결제 한 건에서 아직 환불 안 된 금액
+function orders(){
+  const ps=TX.filter(t=>t.kind==='pay').reverse();   // TX는 최신이 앞 → 뒤집으면 저장된 순서 = 방문 회차
+  return ps.map((t,i)=>{
+    const items=String(t.memo||'').split('+').map(x=>parseInt(x,10)||0).filter(Boolean);
+    const rf=new Set(refunds(t.id).map(x=>+x.memo));
+    const left=t.undone?0:items.reduce((a,v,j)=>a+(rf.has(j)?0:v),0);
+    return {t,n:i+1,items,rf,left,paid:t.undone?0:left};
+  }).reverse();
+}
+function renderPay(P){
+  $('logCnt').textContent=SEL?`${SEL.ko} · 결제 내역`:'결제 내역';
+  if(!SEL){$('log').innerHTML='<div class="empty">학생을 고르면 결제 내역이 다 보여요.</div>';return}
+  const pages=(CART.length?[{now:1}]:[]).concat(P);   // 0 = 가장 최근 (결제 중이면 그게 맨 앞)
+  if(!pages.length){$('log').innerHTML='<div class="empty">아직 결제한 적이 없어요. 금화를 누르고 결제완료를 누르면 여기에 쌓여요.</div>';return}
+  if(CART.length)IDX=0;
+  IDX=Math.max(0,Math.min(IDX,pages.length-1));
+  const o=pages[IDX],total=P.length+(CART.length?1:0),no=o.now?total:o.n;
+  const nav=`<div class="vnav"><button class="ar" data-go="1" ${IDX>=pages.length-1?'disabled':''} aria-label="이전 방문">◀</button>
+    <div class="vt"><b>${no}번째 방문</b><span>${o.now?'결제 중':o.t.undone?'취소된 결제':esc(o.t.at.slice(5))+' · '+esc(o.t.by)}</span></div>
+    <button class="ar" data-go="-1" ${IDX<=0?'disabled':''} aria-label="다음 방문">▶</button></div>
+    <div class="vdots">${pages.slice().reverse().map((_,k)=>`<i class="${pages.length-1-k===IDX?'on':''}"></i>`).join('')}</div>`;
+  let body;
+  if(o.now){
+    body=CART.map((v,j)=>`<div class="il"><span class="nm2">품목 ${j+1}</span><span class="v">−${fmt(v)}</span><span class="st">결제 중</span></div>`).join('')
+      +`<div class="tot"><span class="lab">TOTAL</span><b>−${fmt(sum())}</b></div>`;
+  }else{
+    const t=o.t,allR=!t.undone&&o.left===0,rfSum=o.items.reduce((a,v,j)=>a+(o.rf.has(j)?v:0),0);
+    body=o.items.map((v,j)=>{const r=t.undone||o.rf.has(j);
+      return `<div class="il ${r?'r':''}"><span class="nm2">품목 ${j+1}</span><span class="v">−${fmt(v)}</span>${t.undone?'<span class="st">취소됨</span>':r?'<span class="st">환불됨</span>':`<button class="rb" data-rf="${esc(t.id)}" data-i="${j}">환불</button>`}</div>`}).join('')
+      +`<div class="tot"><span class="lab">TOTAL</span>${rfSum&&!t.undone?`<span class="rf">(환불 ${fmt(rfSum)})</span>`:''}<b class="${t.undone?'xx':''}">−${fmt(t.undone?-t.pt:o.left)}</b>${t.undone?'<span class="st">취소됨</span>':allR?'<span class="st">전체 환불됨</span>':`<button class="rb" data-cx="${esc(t.id)}">전체 취소</button>`}</div>`;
+  }
+  $('log').innerHTML=nav+`<div class="ord open ${o.now?'now':''} ${!o.now&&o.t.undone?'x':''}">${body}</div>`;
+  $('log').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{IDX+=+b.dataset.go;blip();render()});
+  $('log').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>refundItem(TX.find(t=>t.id===b.dataset.rf),+b.dataset.i));
+  $('log').querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>undo(TX.find(t=>t.id===b.dataset.cx)));
+}
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render()});
+async function refundItem(t,i){
+  if(!t||BUSY)return;
+  const v=parseInt(String(t.memo).split('+')[i],10)||0;
+  const ok=await ask(`<p>${esc(t.at.slice(5))} 결제의 <b>품목 ${i+1} (${fmt(v)})</b>을 환불할까요?</p><p style="color:var(--soft);font-size:14px">${esc(SEL.ko)} 학생에게 ${fmt(v)}이 다시 돌아가요. 기록은 '환불됨'으로 남아요.</p>`,'환불');
+  if(!ok)return;BUSY=true;
+  try{
+    const j=await api({action:'refund',id:t.id,idx:i});
+    TX.unshift(j.tx);SEL.pt=j.pt;upd(SEL.k,j.pt);blip();render();
+  }catch(e){buzz();flash(e.message);if(e.data&&e.data.pt!=null){SEL.pt=e.data.pt;render()}}
+  BUSY=false;
 }
 function flash(t){const m=$('msg');if(m){m.textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>m.textContent='',2500)}else alert(t)}
 
 function press(v,b){
   if(!SEL){$('q').focus();search();return}
+  if(CART.length>=MAX_ITEMS){buzz();flash(`한 번에 ${MAX_ITEMS}개까지만 살 수 있어요`);return}
   if(left()-v<0){buzz();flash(`포인트가 모자라요 (남은 ${fmt(left())})`);return}
   CART.push(v);coin();
   b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),110);
@@ -319,7 +425,7 @@ $('done').onclick=async()=>{
   const s=SEL,items=CART.slice(),total=sum();
   try{
     const j=await api({action:'pay',cls:s.cls,ko:s.ko,en:s.en,items});
-    CART=[];SEL.pt=j.pt;TX.unshift(j.tx);upd(s.k,j.pt);render();
+    CART=[];SEL.pt=j.pt;TX.unshift(j.tx);IDX=0;upd(s.k,j.pt);render();
     kaching();popDone(s,total,j.pt);
   }catch(e){buzz();flash(e.message);if(e.data&&e.data.pt!=null){SEL.pt=e.data.pt;render()}}
   BUSY=false;
@@ -337,7 +443,8 @@ async function addPt(){
 async function undo(t){
   if(!t||BUSY)return;
   const isAdd=t.kind!=='pay',nm={add:'부과',pay:'결제',game:'게임'}[t.kind];
-  const ok=await ask(`<p>${esc(t.at.slice(5))} ${nm} <b>${t.pt>=0?'+':'−'}${fmt(Math.abs(t.pt))}</b>을(를) 취소할까요?</p><p style="color:var(--soft);font-size:14px">${isAdd?`${esc(SEL.ko)} 학생 포인트에서 ${fmt(t.pt)}이 빠져요.`:`${esc(SEL.ko)} 학생에게 ${fmt(-t.pt)}이 다시 돌아가요.`} 기록은 '취소됨'으로 남아요.</p>`,nm+' 취소');
+  const amt=t.kind==='pay'?-rem(t):t.pt;
+  const ok=await ask(`<p>${esc(t.at.slice(5))} ${nm} <b>${amt>=0?'+':'−'}${fmt(Math.abs(amt))}</b>을(를) 취소할까요?</p><p style="color:var(--soft);font-size:14px">${isAdd?`${esc(SEL.ko)} 학생 포인트에서 ${fmt(t.pt)}이 빠져요.`:`${esc(SEL.ko)} 학생에게 ${fmt(-amt)}이 다시 돌아가요.`} 기록은 '취소됨'으로 남아요.</p>`,nm+' 취소');
   if(!ok)return;BUSY=true;
   try{
     const j=await api({action:'undo',id:t.id});
