@@ -181,16 +181,16 @@
   .pg:last-child{ break-after:auto; }
   .pc{ border:1px dashed #9AA3A9; padding:3.5mm; box-sizing:border-box; }
   .cp{ position:relative; height:100%; border:2.2px solid #1A1717; border-radius:4mm; overflow:hidden; background:#fff; display:grid; grid-template-rows:12mm 1fr auto; font-family:'Pretendard',sans-serif; color:#1A1717; }
-  .cp .hd{ background:linear-gradient(135deg,#FFE58A 0%,#FBB800 38%,#FFE9A8 55%,#E9A800 100%); border-bottom:2.2px solid #1A1717; display:flex; align-items:center; padding:0 4mm; gap:2mm; position:relative; }
-  .cp .hd b{ font:800 14pt 'Outfit','Pretendard',sans-serif; letter-spacing:.02em; }
-  .cp .hd b i{ font-style:normal; color:#F0008A; }
+  .cp .hd{ background:linear-gradient(135deg,#f2f2f2 0%,#c9c9c9 40%,#f7f7f7 58%,#b5b5b5 100%); border-bottom:2.2px solid #1A1717; display:flex; align-items:center; padding:0 4mm; gap:2mm; position:relative; }
+  .cp .hd b{ font:900 14pt 'Outfit','Pretendard',sans-serif; letter-spacing:.02em; }
+  .cp .hd b i{ font-style:normal; color:#1A1717; }
   .cp .hd span{ font:800 7pt 'Outfit','Pretendard',sans-serif; letter-spacing:.18em; opacity:.75; }
   .cp .hd em{ margin-left:auto; margin-right:9mm; font:800 9pt 'Outfit',sans-serif; font-style:normal; background:#1A1717; color:#FBB800; border-radius:99px; padding:.5mm 2.5mm; }
   .cp .hd:after{ content:''; position:absolute; right:-1px; top:-1px; width:0; height:0; border-left:9mm solid transparent; border-top:9mm solid #1A1717; }
   .cp .bd{ display:grid; grid-template-columns:17mm 1fr; align-items:center; gap:3mm; padding:2.5mm 4mm 1mm; }
   .cp .em{ width:17mm; height:17mm; border:2px solid #1A1717; border-radius:3mm; display:flex; align-items:center; justify-content:center; font-size:22pt; background:var(--bc); }
   .cp .nm{ font-weight:900; font-size:14.5pt; line-height:1.15; letter-spacing:-.02em; }
-  .cp .ds{ font-size:7.6pt; font-weight:700; color:#5C666D; margin-top:1mm; line-height:1.3; }
+  .cp .ds{ font-size:7.8pt; font-weight:700; color:#3d4448; margin-top:1mm; line-height:1.3; }
   .cp .ft{ display:grid; grid-template-columns:1fr auto; align-items:end; gap:3mm; padding:0 4mm 3mm; }
   .cp .who{ border-top:1.5px dashed #1A1717; padding-top:1.6mm; }
   .cp .who b{ font-size:13pt; font-weight:900; } .cp .who b small{ font:700 9pt 'Outfit','Pretendard',sans-serif; color:#5C666D; margin-left:1.5mm; }
@@ -289,7 +289,7 @@ function render(){
   $('#shufBtn').textContent='🔀 '+(D.board?L('다시 섞기','Reshuffle'):L('이번 달 판 섞기','Shuffle this month'));
   $('#shufBtn').disabled=!!n;$('#shufBtn').hidden=!!n;   // 뽑기 시작한 달은 섞기 버튼 숨김 (어차피 못 섞음)$('#shufBtn').title=n?L('이미 뽑은 학생이 있어서 섞을 수 없어요','Already drawn this month'):'';
   $('#goBtn').textContent='🎯 '+L('뽑을 학생 고르기','Choose student');
-  $('#prBtn').textContent='🖨 '+L('쿠폰 프린트','Print');$('#prBtn').disabled=!D.board;$('#prBtn').title=D.board?'':L('이번 달 판을 먼저 섞어 주세요','Shuffle the board first');$('#goBtn').disabled=!D.board;
+  $('#prBtn').textContent='🖨 '+L('쿠폰 프린트','Print');$('#prBtn').disabled=false;$('#prBtn').title='';$('#goBtn').disabled=!D.board;
   $('#left').textContent=D.board?`${L('남은 칸','Left')} ${25-n} / 25`:'– / 25';
   $('#sideT').textContent=L('학생','Students');
   $('#sideH').innerHTML=L('[🎯 뽑을 학생 고르기] → 카드 한 장 누르기<br>이름을 누르면 → 받은 쿠폰 · 사용하기','[🎯 Choose student] → tap one card<br>Tap a name → coupons · use');
@@ -463,23 +463,28 @@ function couponHTML(c){
   </div></div>`;
 }
 function printPick(){
-  if(!D.board)return toast(L('이번 달 판을 먼저 섞어 주세요','Shuffle the board first'));
-  const mo=mInfo()[0],list=D.board.deck.map((k,i)=>({k,idx:i,cls:CLS,month:mo}));
+  const mo=mInfo()[0],list=(D.board?D.board.deck:[]).map((k,i)=>({k,idx:i,cls:CLS,month:mo}));
   const ov=document.createElement('div');ov.className='ov';
   const kinds=['wrong','st1','st3','snack'];
   ov.innerHTML=`<div class="hwbox" style="width:min(620px,92vw)"><h4>🖨 ${L('쿠폰 프린트','Print coupons')} · ${clsLabel(CLS)} · ${mInfo()[2]}</h4>
-    <div class="rule">${L('판에 들어 있는 쿠폰 1–25번을 그대로 프린트해요 (학생 이름 없음) · A4 한 장에 8개','Print board coupons No.1–25 (no names) · 8 per A4')} <b style="margin-left:6px;font-size:11px;padding:1px 6px;border:1.5px solid var(--blk);border-radius:6px">v1221-C</b></div>
+    <div class="rule">${L('판에 들어 있는 쿠폰 1–25번을 그대로 프린트해요 (학생 이름 없음) · A4 한 장에 8개','Print board coupons No.1–25 (no names) · 8 per A4')} <b style="margin-left:6px;font-size:11px;padding:1px 6px;border:1.5px solid var(--blk);border-radius:6px">v1221-E</b></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
       <label style="display:flex;gap:6px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="pa" checked style="width:18px;height:18px;accent-color:var(--blk)"> ${L('전체','All')}</label>
-      ${kinds.map(k=>`<button class="btn w" data-kk="${k}" style="padding:6px 12px;font-size:14px">${K[k].e} ${K[k].n} ${D.board.deck.filter(x=>x===k).length}</button>`).join('')}
+      ${kinds.map(k=>`<button class="btn w" data-kk="${k}" style="padding:6px 12px;font-size:14px">${K[k].e} ${K[k].n} ${list.filter(x=>x.k===k).length}</button>`).join('')}
     </div>
     <div class="prl" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${list.map(c=>`<label style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:1.5px solid #ddd;border-radius:10px;cursor:pointer;text-align:center"><input type="checkbox" value="${c.idx}" checked><span style="font:800 12px 'Outfit'">No.${String(c.idx+1).padStart(2,'0')}</span><span style="font-size:20px">${K[c.k].e}</span><span style="font-size:11px;font-weight:700;line-height:1.2">${K[c.k].n.replace(' 쿠폰','')}</span></label>`).join('')}</div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn w" id="pc">${L('취소','Cancel')}</button><button class="btn" id="pp">🖨 ${L('프린트','Print')}</button></div></div>`;
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn w" id="pset" style="margin-right:auto">🎁 ${L('세트 프린트 (오답노트 2장 · 나머지 1장씩)','Set print')}</button><button class="btn w" id="pc">${L('취소','Cancel')}</button><button class="btn" id="pp">🖨 ${L('프린트','Print')}</button></div></div>`;
   document.body.appendChild(ov);
   const boxes=[...ov.querySelectorAll('.prl input')];
   ov.querySelector('#pa').onchange=e=>boxes.forEach(b=>b.checked=e.target.checked);
-  ov.querySelectorAll('[data-kk]').forEach(b=>b.onclick=()=>{const k=b.dataset.kk;boxes.forEach(x=>x.checked=D.board.deck[+x.value]===k);ov.querySelector('#pa').checked=false});
+  ov.querySelectorAll('[data-kk]').forEach(b=>b.onclick=()=>{const k=b.dataset.kk;boxes.forEach(x=>x.checked=list[+x.value].k===k);ov.querySelector('#pa').checked=false});
   ov.querySelector('#pc').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  ov.querySelector('#pset').onclick=()=>{
+    const mo=mInfo()[0],pages=[['wrong',8],['wrong',8],['st1',8],['st3',8],['snack',8]];
+    $('#pr').innerHTML=pages.map(([k,n])=>`<div class="pg">${Array.from({length:n},(_,i)=>couponHTML({k,idx:i,cls:CLS,month:mo})).join('')}</div>`).join('');ov.remove();
+    const done=()=>{$('#pr').innerHTML='';removeEventListener('afterprint',done)};addEventListener('afterprint',done);
+    (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>window.print(),150));
+  };
   ov.querySelector('#pp').onclick=()=>{
     const sel=boxes.filter(b=>b.checked).map(b=>list[+b.value]);
     if(!sel.length)return toast(L('쿠폰을 하나 이상 골라요','Pick at least one'));
