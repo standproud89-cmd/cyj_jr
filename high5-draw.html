@@ -195,6 +195,7 @@
   .cp .who{ border-top:1.5px dashed #1A1717; padding-top:1.6mm; }
   .cp .who b{ font-size:13pt; font-weight:900; } .cp .who b small{ font:700 9pt 'Outfit','Pretendard',sans-serif; color:#5C666D; margin-left:1.5mm; }
   .cp .who div{ font:700 7pt 'Outfit','Pretendard',sans-serif; color:#5C666D; margin-top:.6mm; letter-spacing:.02em; }
+  .cp .who.blank{ border-top:0; border-bottom:1.5px dashed #1A1717; padding:0; height:0; align-self:end; }
   .cp .ok{ width:15mm; height:15mm; border:1.6px dashed #1A1717; border-radius:50%; display:flex; align-items:center; justify-content:center; text-align:center; font-size:6pt; font-weight:800; color:#8A949A; line-height:1.2; }
   .cp.used:after{ content:'USED'; position:absolute; left:50%; top:52%; transform:translate(-50%,-50%) rotate(-14deg); font:800 24pt 'Outfit',sans-serif; color:rgba(250,54,0,.75); border:3px solid rgba(250,54,0,.75); border-radius:3mm; padding:0 4mm; }
 </style>
@@ -450,9 +451,9 @@ function couponHTML(c){
   const kdesc={wrong:'오답노트를 PASS 할 수 있어요.',st1:'스티커 1개로 바꿔요',st3:'스티커 3개로 바꿔요',snack:'간식 하나 골라요'}[c.k];
   const d=String(c.at||'').slice(0,10).replace(/-/g,'.');
   return `<div class="pc"><div class="cp${c.used?' used':''}" style="--bc:${k.c}">
-    <div class="hd"><b>HIGH5<i>.</i></b><span>COUPON</span><em>No.${String(c.idx+1).padStart(2,'0')}</em></div>
+    <div class="hd"><b>HIGH5<i>.</i></b><span>COUPON</span></div>
     <div class="bd"><div class="em">${k.e}</div><div><div class="nm">${kname}</div><div class="ds">${kdesc}</div></div></div>
-    <div class="ft"><div class="who">${c.ko?`<b>${esc(c.ko)}<small>${esc(c.en)}</small></b>`:''}<div>${clsLabel(c.cls)} · ${mi[2].toUpperCase()}${c.ko?` · DAY ${mi[3]}${d?' · '+d:''}`:''}</div></div><div class="ok">사용<br>확인</div></div>
+    <div class="ft">${c.ko?`<div class="who"><b>${esc(c.ko)}<small>${esc(c.en)}</small></b><div>${clsLabel(c.cls)} · ${mi[2].toUpperCase()} · DAY ${mi[3]}${d?' · '+d:''}</div></div>`:'<div class="who blank"></div>'}<div class="ok">사용<br>확인</div></div>
   </div></div>`;
 }
 function printPick(){
