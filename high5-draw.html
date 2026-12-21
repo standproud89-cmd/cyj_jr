@@ -289,7 +289,7 @@ function render(){
   $('#shufBtn').textContent='🔀 '+(D.board?L('다시 섞기','Reshuffle'):L('이번 달 판 섞기','Shuffle this month'));
   $('#shufBtn').disabled=!!n;$('#shufBtn').hidden=!!n;   // 뽑기 시작한 달은 섞기 버튼 숨김 (어차피 못 섞음)$('#shufBtn').title=n?L('이미 뽑은 학생이 있어서 섞을 수 없어요','Already drawn this month'):'';
   $('#goBtn').textContent='🎯 '+L('뽑을 학생 고르기','Choose student');
-  $('#prBtn').textContent='🖨 '+L('쿠폰 프린트','Print');$('#prBtn').disabled=false;$('#prBtn').title='';$('#goBtn').disabled=!D.board;
+  $('#prBtn').textContent='🖨 '+L('쿠폰 세트 프린트','Print set');$('#prBtn').disabled=false;$('#prBtn').title=L('오답노트 2장 · 스티커1·스티커3·간식 1장씩 (A4 5장)','5 pages');$('#goBtn').disabled=!D.board;
   $('#left').textContent=D.board?`${L('남은 칸','Left')} ${25-n} / 25`:'– / 25';
   $('#sideT').textContent=L('학생','Students');
   $('#sideH').innerHTML=L('[🎯 뽑을 학생 고르기] → 카드 한 장 누르기<br>이름을 누르면 → 받은 쿠폰 · 사용하기','[🎯 Choose student] → tap one card<br>Tap a name → coupons · use');
@@ -462,7 +462,14 @@ function couponHTML(c){
     <div class="ft">${c.ko?`<div class="who"><b>${esc(c.ko)}<small>${esc(c.en)}</small></b><div>${clsLabel(c.cls)} · ${mi[2].toUpperCase()} · DAY ${mi[3]}${d?' · '+d:''}</div></div>`:'<div class="who blank"></div>'}<div class="ok">사용<br>확인</div></div>
   </div></div>`;
 }
-function printPick(){
+function printPick(){printSet()}
+function printSet(){
+  const mo=mInfo()[0],pages=[['wrong',8],['wrong',8],['st1',8],['st3',8],['snack',8]];
+  $('#pr').innerHTML=pages.map(([k,n])=>`<div class="pg">${Array.from({length:n},(_,i)=>couponHTML({k,idx:i,cls:CLS,month:mo})).join('')}</div>`).join('');
+  const done=()=>{$('#pr').innerHTML='';removeEventListener('afterprint',done)};addEventListener('afterprint',done);
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(()=>window.print(),150));
+}
+function printPickOld(){
   const mo=mInfo()[0],list=(D.board?D.board.deck:[]).map((k,i)=>({k,idx:i,cls:CLS,month:mo}));
   const ov=document.createElement('div');ov.className='ov';
   const kinds=['wrong','st1','st3','snack'];
