@@ -235,7 +235,7 @@ const H5T={'M(T)N1-A':'Rachel','M(T)N1-B':'Justin','M(T)N3-A':'Hazel','M(T)N3-B'
   'T(T)N1-A':'Chloe','T(T)N1-B':'Rachel','T(T)N2-A':'Robin','T(T)N2-B':'Lily','T(T)N3-A':'Carla','T(T)N3-B':'Ella','T(T)N4-A':'Ryan','T(T)G1-A':'Justin','T(T)G3-A':'Hazel'};
 const MONTHS=[['2026-12','12월','December',8],['2027-01','1월','January',16],['2027-02','2월','February',24]];   // 그 달 뽑는 날: Day 8 · 16 · 24
 const K={
-  wrong:{n:L('오답노트 PASS 쿠폰','Wrong-Answer Note PASS'),e:'📝',c:'#BFE3FF',d:L('오답노트를 PASS 할 수 있어요. (월수금 2회, 화목 1회)','Skip your wrong-answer note. (MWF 2 times, TTh 1 time)')},
+  wrong:{n:L('오답노트 PASS 쿠폰','Wrong-Answer Note PASS'),e:'📝',c:'#BFE3FF',d:L('오답노트를 PASS 할 수 있어요.','Skip your wrong-answer note.')},
   st1:{n:L('스티커 1개 쿠폰','1 Sticker'),e:'⭐',c:'#FFE58A',d:L('스티커 1개로 바꿔요','Trade for 1 sticker')},
   st3:{n:L('스티커 3개 쿠폰','3 Stickers'),e:'🌟',c:'#FFC2E4',d:L('스티커 3개로 바꿔요','Trade for 3 stickers')},
   snack:{n:L('간식 쿠폰','Snack Coupon'),e:'🍪',c:'#C9F2D6',d:L('간식 하나 골라요','Pick one snack')}};
@@ -287,7 +287,7 @@ function render(){
   $('#shufBtn').textContent='🔀 '+(D.board?L('다시 섞기','Reshuffle'):L('이번 달 판 섞기','Shuffle this month'));
   $('#shufBtn').disabled=!!n;$('#shufBtn').hidden=!!n;   // 뽑기 시작한 달은 섞기 버튼 숨김 (어차피 못 섞음)$('#shufBtn').title=n?L('이미 뽑은 학생이 있어서 섞을 수 없어요','Already drawn this month'):'';
   $('#goBtn').textContent='🎯 '+L('뽑을 학생 고르기','Choose student');
-  $('#prBtn').textContent='🖨 '+L('쿠폰 프린트','Print');$('#prBtn').disabled=!n;$('#prBtn').title=n?'':L('아직 뽑은 쿠폰이 없어요','No coupons yet');$('#goBtn').disabled=!D.board;
+  $('#prBtn').textContent='🖨 '+L('쿠폰 프린트','Print');$('#prBtn').disabled=!D.board;$('#prBtn').title=D.board?'':L('이번 달 판을 먼저 섞어 주세요','Shuffle the board first');$('#goBtn').disabled=!D.board;
   $('#left').textContent=D.board?`${L('남은 칸','Left')} ${25-n} / 25`:'– / 25';
   $('#sideT').textContent=L('학생','Students');
   $('#sideH').innerHTML=L('[🎯 뽑을 학생 고르기] → 카드 한 장 누르기<br>이름을 누르면 → 받은 쿠폰 · 사용하기','[🎯 Choose student] → tap one card<br>Tap a name → coupons · use');
@@ -447,29 +447,34 @@ $('#hwBtn').onclick=()=>{
 function couponHTML(c){
   const k=K[c.k]||K.wrong,mi=MONTHS.find(m=>m[0]===c.month)||mInfo();
   const kname={wrong:'오답노트 PASS 쿠폰',st1:'스티커 1개 쿠폰',st3:'스티커 3개 쿠폰',snack:'간식 쿠폰'}[c.k];
-  const kdesc={wrong:'오답노트를 PASS 할 수 있어요. (월수금 2회, 화목 1회)',st1:'스티커 1개로 바꿔요',st3:'스티커 3개로 바꿔요',snack:'간식 하나 골라요'}[c.k];
+  const kdesc={wrong:'오답노트를 PASS 할 수 있어요.',st1:'스티커 1개로 바꿔요',st3:'스티커 3개로 바꿔요',snack:'간식 하나 골라요'}[c.k];
   const d=String(c.at||'').slice(0,10).replace(/-/g,'.');
   return `<div class="pc"><div class="cp${c.used?' used':''}" style="--bc:${k.c}">
     <div class="hd"><b>HIGH5<i>.</i></b><span>COUPON</span><em>No.${String(c.idx+1).padStart(2,'0')}</em></div>
     <div class="bd"><div class="em">${k.e}</div><div><div class="nm">${kname}</div><div class="ds">${kdesc}</div></div></div>
-    <div class="ft"><div class="who"><b>${esc(c.ko)}<small>${esc(c.en)}</small></b><div>${clsLabel(c.cls)} · ${mi[2].toUpperCase()} · DAY ${mi[3]}${d?' · '+d:''}</div></div><div class="ok">사용<br>확인</div></div>
+    <div class="ft"><div class="who">${c.ko?`<b>${esc(c.ko)}<small>${esc(c.en)}</small></b>`:''}<div>${clsLabel(c.cls)} · ${mi[2].toUpperCase()}${c.ko?` · DAY ${mi[3]}${d?' · '+d:''}`:''}</div></div><div class="ok">사용<br>확인</div></div>
   </div></div>`;
 }
 function printPick(){
-  const list=monthC().slice().sort((a,b)=>a.ko.localeCompare(b.ko,'ko'));
-  if(!list.length)return toast(L('아직 뽑은 쿠폰이 없어요','No coupons yet'));
+  if(!D.board)return toast(L('이번 달 판을 먼저 섞어 주세요','Shuffle the board first'));
+  const mo=mInfo()[0],list=D.board.deck.map((k,i)=>({k,idx:i,cls:CLS,month:mo}));
   const ov=document.createElement('div');ov.className='ov';
-  ov.innerHTML=`<div class="hwbox" style="width:min(560px,92vw)"><h4>🖨 ${L('쿠폰 프린트','Print coupons')} · ${clsLabel(CLS)} · ${mInfo()[2]}</h4>
-    <div class="rule">${L('프린트할 쿠폰을 골라요 · A4 한 장에 8개 (점선 따라 자르기)','Pick coupons · 8 per A4 page')}</div>
-    <label style="display:flex;gap:8px;align-items:center;font-weight:800;margin-top:8px;cursor:pointer"><input type="checkbox" id="pa"${list.some(c=>c.used)?'':' checked'} style="width:18px;height:18px;accent-color:var(--blk)"> ${L('전체','All')}</label>
-    <div class="prl">${list.map(c=>`<label><input type="checkbox" value="${esc(c.id)}"${c.used?'':' checked'}><span>${K[c.k].e}</span><span>${esc(c.ko)}<small>${esc(c.en)}</small></span><span class="cn">${K[c.k].n}${c.used?` <span class="us">· ${L('사용함','used')}</span>`:''}</span></label>`).join('')}</div>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn w" id="pc">${L('취소','Cancel')}</button><button class="btn" id="pp">🖨 ${L('프린트','Print')}</button></div></div>`;
+  const kinds=['wrong','st1','st3','snack'];
+  ov.innerHTML=`<div class="hwbox" style="width:min(620px,92vw)"><h4>🖨 ${L('쿠폰 프린트','Print coupons')} · ${clsLabel(CLS)} · ${mInfo()[2]}</h4>
+    <div class="rule">${L('판에 들어 있는 쿠폰 1–25번을 그대로 프린트해요 (학생 이름 없음) · A4 한 장에 8개','Print board coupons No.1–25 (no names) · 8 per A4')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
+      <label style="display:flex;gap:6px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="pa" checked style="width:18px;height:18px;accent-color:var(--blk)"> ${L('전체','All')}</label>
+      ${kinds.map(k=>`<button class="btn w" data-kk="${k}" style="padding:6px 12px;font-size:14px">${K[k].e} ${K[k].n} ${D.board.deck.filter(x=>x===k).length}</button>`).join('')}
+    </div>
+    <div class="prl" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${list.map(c=>`<label style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:1.5px solid #ddd;border-radius:10px;cursor:pointer;text-align:center"><input type="checkbox" value="${c.idx}" checked><span style="font:800 12px 'Outfit'">No.${String(c.idx+1).padStart(2,'0')}</span><span style="font-size:20px">${K[c.k].e}</span><span style="font-size:11px;font-weight:700;line-height:1.2">${K[c.k].n.replace(' 쿠폰','')}</span></label>`).join('')}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn w" id="pc">${L('취소','Cancel')}</button><button class="btn" id="pp">🖨 ${L('프린트','Print')}</button></div></div>`;
   document.body.appendChild(ov);
   const boxes=[...ov.querySelectorAll('.prl input')];
   ov.querySelector('#pa').onchange=e=>boxes.forEach(b=>b.checked=e.target.checked);
+  ov.querySelectorAll('[data-kk]').forEach(b=>b.onclick=()=>{const k=b.dataset.kk;boxes.forEach(x=>x.checked=D.board.deck[+x.value]===k);ov.querySelector('#pa').checked=false});
   ov.querySelector('#pc').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
   ov.querySelector('#pp').onclick=()=>{
-    const ids=boxes.filter(b=>b.checked).map(b=>b.value),sel=list.filter(c=>ids.includes(c.id));
+    const sel=boxes.filter(b=>b.checked).map(b=>list[+b.value]);
     if(!sel.length)return toast(L('쿠폰을 하나 이상 골라요','Pick at least one'));
     let h='';for(let i=0;i<sel.length;i+=8)h+=`<div class="pg">${sel.slice(i,i+8).map(couponHTML).join('')}</div>`;
     $('#pr').innerHTML=h;ov.remove();
