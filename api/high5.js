@@ -4,17 +4,19 @@ const crypto = require('crypto');
 //  H5Coupons : A쿠폰ID B월 C반 D학생(한글) E학생(영어) F칸(0~24) G쿠폰 H뽑은ID I뽑은분 J뽑은시각 K사용시각 L사용ID M사용분 N메모 O지움(1)
 //  H5Hw      : A키(월|반|학생) B월 C반 D학생 E숙제 못 한 Day(쉼표) F고친ID G고친분 H고친시각
 //  H5Stu     : A반 B학생(한글) C영어 D추가ID E추가분 F추가시각 G지움(1)   — Speaking Top 명단이 없는 반에서 선생님이 직접 넣은 학생
+//  H5Hide    : A반 B학생(한글) C누가ID D누가 E시각 F되살림(1)   — High5에서만 명단에서 뺀 학생 (Speaking Top 명단은 그대로)
 //  H5Log     : A시각 B한일 C월 D반 E학생 F칸 G쿠폰 H쿠폰ID I누가ID J누가 K내용   — 모든 동작을 한 줄씩 쌓음 (지우지 않음)
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
-const BRD = 'H5Boards', CPN = 'H5Coupons', HW = 'H5Hw', LOG = 'H5Log', ROSTER = 'SpkRoster', STU = 'H5Stu';
+const BRD = 'H5Boards', CPN = 'H5Coupons', HW = 'H5Hw', LOG = 'H5Log', ROSTER = 'SpkRoster', STU = 'H5Stu', HIDE = 'H5Hide';
 const HEAD = {
   [BRD]: ['키', '월', '반', '판', '섞은ID', '섞은분', '섞은시각'],
   [CPN]: ['쿠폰ID', '월', '반', '학생', '영어이름', '칸', '쿠폰', '뽑은ID', '뽑은분', '뽑은시각', '사용시각', '사용ID', '사용분', '메모', '지움'],
   [HW]: ['키', '월', '반', '학생', '못한Day', '고친ID', '고친분', '고친시각'],
   [LOG]: ['시각', '한일', '월', '반', '학생', '칸', '쿠폰', '쿠폰ID', '누가ID', '누가', '내용'],
   [STU]: ['반', '학생', '영어이름', '추가ID', '추가분', '추가시각', '지움'],
+  [HIDE]: ['반', '학생', '누가ID', '누가', '시각', '되살림'],
 };
-const COLS = { [BRD]: 'G', [CPN]: 'O', [HW]: 'H', [LOG]: 'K', [STU]: 'G' };
+const COLS = { [BRD]: 'G', [CPN]: 'O', [HW]: 'H', [LOG]: 'K', [STU]: 'G', [HIDE]: 'F' };
 // 시간표(2026 Winter 20261123)의 High 5 담당 — M(T)·T(T) 반만
 const H5_CLASSES = ['M(T)N1-A', 'M(T)N1-B', 'M(T)N3-A', 'M(T)N3-B', 'M(T)N4-A', 'M(T)G1-A',
   'T(T)N1-A', 'T(T)N1-B', 'T(T)N2-A', 'T(T)N2-B', 'T(T)N3-A', 'T(T)N3-B', 'T(T)N4-A', 'T(T)G1-A', 'T(T)G3-A'];
@@ -55,7 +57,7 @@ async function ensureTabs(token) {
   if (TABS_OK) return;
   const meta = await call(`${base()}?fields=sheets.properties.title`, token);
   const have = new Set((meta.sheets || []).map((x) => x.properties.title));
-  for (const t of [BRD, CPN, HW, LOG, STU]) {
+  for (const t of [BRD, CPN, HW, LOG, STU, HIDE]) {
     if (have.has(t)) continue;
     await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: t } } }] }) });
     await call(`${base()}/values/${encodeURIComponent(`${t}!A1:${COLS[t]}1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) });
@@ -64,7 +66,7 @@ async function ensureTabs(token) {
 }
 async function read(token, tab) {
   try { const d = await call(`${base()}/values/${encodeURIComponent(`${tab}!A2:Z`)}`, token); return d.values || []; }
-  catch (e) { if (tab === ROSTER) return []; throw e; }   // 스피킹탑 명단 탭이 아직 없으면 빈 명단
+  catch (e) { if (tab === ROSTER || tab === HIDE) return []; throw e; }   // 스피킹탑 명단 탭이 아직 없으면 빈 명단
 }
 async function putRow(token, tab, idx, vals) {   // idx: 0부터 (2행부터 시작)
   await call(`${base()}/values/${encodeURIComponent(`${tab}!A${idx + 2}:${COLS[tab]}${idx + 2}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [vals] }) });
@@ -105,9 +107,10 @@ module.exports = async (req, res) => {
       const q = req.query || {};
       const month = s(q.month, 7), cls = clsNorm(q.cls);
       if (!MONTHS.includes(month) || !H5_CLASSES.includes(cls)) return res.status(400).json({ error: '월·반을 골라요' });
-      const [br, cp, hw, ro, st] = await Promise.all([read(token, BRD), read(token, CPN), read(token, HW), read(token, ROSTER), read(token, STU)]);
+      const [br, cp, hw, ro, st, hd] = await Promise.all([read(token, BRD), read(token, CPN), read(token, HW), read(token, ROSTER), read(token, STU), read(token, HIDE)]);
       const b = br.find((r) => r[0] === month + '|' + cls);
       const seen = new Set(), roster = [];
+      hd.forEach((r) => { if (r[0] && r[5] !== '1' && clsNorm(r[0]) === cls) seen.add(String(r[1] || '').trim()); });   // High5에서 뺀 학생은 안 보임
       ro.forEach((r) => {   // SpkRoster: D반명 E학생(한글) F학생(영어) — 같은 반·같은 이름은 한 번만
         if (!r[0] || clsNorm(r[3]) !== cls) return;
         const ko = s(r[4], 40).trim(); if (!ko || seen.has(ko)) return;
@@ -161,12 +164,51 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, miss: missOf(miss) });
     }
 
+    async function unhide(c, ko) {   // High5에서 뺐던 학생을 다시 보이게
+      const hd = await read(token, HIDE); let n = 0;
+      for (let i = 0; i < hd.length; i++) {
+        const r = hd[i]; if (!r[0] || r[5] === '1' || clsNorm(r[0]) !== c || String(r[1] || '').trim() !== ko) continue;
+        const v = r.slice(); while (v.length < 6) v.push(''); v[5] = '1'; await putRow(token, HIDE, i, v); n++;
+      }
+      return n > 0;
+    }
+    async function takeOut(c, ko) {   // 반 명단에서 빼기: 직접 넣은 학생은 지움, Speaking Top 학생은 High5에서만 숨김
+      const st = await read(token, STU), si = st.findIndex((r) => r[0] && r[6] !== '1' && clsNorm(r[0]) === c && String(r[1] || '').trim() === ko);
+      if (si >= 0) { const r = st[si].slice(); while (r.length < 7) r.push(''); r[6] = '1'; await putRow(token, STU, si, r); }
+      const spk = (await read(token, ROSTER)).some((r) => r[0] && clsNorm(r[3]) === c && String(r[4] || '').trim() === ko);
+      if (spk) await append(token, HIDE, [[c, ko, me, meName, now(), '']]);
+      return si >= 0 || spk;
+    }
+    async function putIn(c, ko, en) {   // 반 명단에 넣기 (이미 있으면 그대로)
+      const spk = (await read(token, ROSTER)).some((r) => r[0] && clsNorm(r[3]) === c && String(r[4] || '').trim() === ko);
+      if (spk) { await unhide(c, ko); return; }
+      const st = await read(token, STU);
+      if (st.some((r) => r[0] && r[6] !== '1' && clsNorm(r[0]) === c && String(r[1] || '').trim() === ko)) return;
+      await append(token, STU, [[c, ko, en, me, meName, now(), '']]);
+    }
+    if (b.action === 'st_remove') {   // 학생 삭제 (High5 명단에서만 · 받은 쿠폰 기록은 그대로)
+      const ko = s(b.ko, 20).trim();
+      if (!ko) return res.status(400).json({ error: '학생을 골라요' });
+      if (!(await takeOut(cls, ko))) return res.status(404).json({ error: '이 반 명단에 없는 학생이에요' });
+      await log('학생 삭제', { month, cls, ko }, 'High5 명단에서만 뺌 · 받은 쿠폰 기록은 그대로 둠');
+      return res.status(200).json({ ok: true });
+    }
+    if (b.action === 'st_move') {   // 학생 반 이동 (High5 명단에서만)
+      const ko = s(b.ko, 20).trim(), en = s(b.en, 30).trim(), to = clsNorm(b.to);
+      if (!ko) return res.status(400).json({ error: '학생을 골라요' });
+      if (!H5_CLASSES.includes(to) || to === cls) return res.status(400).json({ error: '옮길 반을 골라요' });
+      if (!(await takeOut(cls, ko))) return res.status(404).json({ error: '이 반 명단에 없는 학생이에요' });
+      await putIn(to, ko, en);
+      await log('학생 반 이동', { month, cls, ko }, `${cls} → ${to} · 받은 쿠폰 기록은 ${cls}에 그대로 둠`);
+      return res.status(200).json({ ok: true });
+    }
     if (b.action === 'st_add' || b.action === 'st_del') {   // 학생 직접 넣기·빼기 (Speaking Top 명단에 없는 반)
       const ko = s(b.ko, 20).trim().replace(/\s+/g, ' '), en = s(b.en, 30).trim().replace(/\s+/g, ' ');
       if (!ko) return res.status(400).json({ error: '학생 이름(한글)을 넣어 주세요' });
       const st = await read(token, STU), si = st.findIndex((r) => r[0] && r[6] !== '1' && clsNorm(r[0]) === cls && String(r[1] || '').trim() === ko);
       if (b.action === 'st_add') {
         const spk = (await read(token, ROSTER)).some((r) => r[0] && clsNorm(r[3]) === cls && String(r[4] || '').trim() === ko);
+        if (spk && await unhide(cls, ko)) { await log('학생 다시 넣기', { month, cls, ko }, ''); return res.status(200).json({ ok: true }); }
         if (spk || si >= 0) return res.status(409).json({ error: `${ko} 학생은 이미 이 반 명단에 있어요` });
         await append(token, STU, [[cls, ko, en, me, meName, now(), '']]);
         await log('학생 추가', { month, cls, ko }, en ? `영어 이름: ${en}` : '');

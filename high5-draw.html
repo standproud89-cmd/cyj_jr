@@ -145,9 +145,21 @@
   .tag.dn{ background:var(--blk); color:#fff; } .tag.ps{ background:#FFE9C2; } .tag.x{ background:#FFE1DA; color:var(--red); border-color:var(--red); }
   .empty{ grid-column:1/-1; grid-row:1/-1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; font-weight:800; color:var(--soft); }
   .empty b{ font-size:22px; color:var(--blk); }
+  .stu.isDone{ background:#E4E4E4; border-color:#9A9A9A; }
+  .stu.isDone b{ color:#7a7a7a; } .stu.isDone b small{ color:#9a9a9a; }
+  .stu.isX{ background:#FFE7E2; border-color:var(--red); box-shadow:inset 0 0 0 1px var(--red); }
+  .stu.isX b{ color:#B3261E; } .stu.isX b small{ color:#d0605a; }
+  .tag.x{ background:#fff !important; }
   .stuW{ position:relative; display:flex; flex-direction:column; }
-  .rmS{ position:absolute; top:-6px; right:-6px; width:22px; height:22px; border-radius:50%; border:1.5px solid var(--blk); background:#fff; font:800 11px var(--en); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; color:var(--soft); }
+  .stuW .stu{ padding-right:132px !important; }
+  .stA{ position:absolute; right:10px; top:50%; transform:translateY(-50%); display:flex; gap:4px; z-index:1; }
+  .mvS,.rmS{ border:1.5px solid var(--blk); background:#fff; border-radius:8px; padding:4px 7px; font:800 11.5px 'Pretendard',sans-serif; cursor:pointer; white-space:nowrap; color:var(--blk); line-height:1.1; }
+  .mvS:hover{ background:var(--blk); color:#fff; }
   .rmS:hover{ background:var(--red); color:#fff; border-color:var(--red); }
+  .mvL{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; max-height:52vh; overflow:auto; }
+  .mvL button{ border:1.5px solid var(--blk); background:#fff; border-radius:10px; padding:10px 6px; font:800 14px 'Pretendard',sans-serif; cursor:pointer; text-align:center; }
+  .mvL button small{ display:block; font-weight:600; font-size:11.5px; color:var(--soft); margin-top:2px; }
+  .mvL button:hover{ background:var(--blk); color:#fff; } .mvL button:hover small{ color:#ddd; }
   .addS{ border:2px dashed var(--blk); border-radius:12px; padding:9px 10px; background:transparent; cursor:pointer; font:800 max(13px,calc(var(--u)*1.05)) 'Pretendard'; color:var(--blk); }
   .addS:hover{ background:#FFF3C4; }
   .addF{ display:flex; flex-direction:column; gap:12px; width:min(420px,92vw); }
@@ -307,12 +319,13 @@ function drawBoard(){
   bd.classList.toggle('ready',!!SEL);
 }
 function drawStus(){
-  const tg={done:`<span class="tag dn">${L('뽑음','Drawn')}</span>`,x:`<span class="tag x">✕</span>`,ok:''};
+  const tg={done:`<span class="tag dn">${L('뽑음','Drawn')}</span>`,x:`<span class="tag x">${L('숙제 X · 못 뽑음','No draw')}</span>`,ok:''};
   const addB=`<button class="addS" id="addS">＋ ${L('학생 직접 넣기','Add a student')}</button>`;
   if(!D.roster.length){$('#stus').innerHTML=`<div class="msg">${L('이 반 학생 명단이 없어요.<br>Speaking Top에 명단을 올리거나, 아래에서 직접 넣어 주세요.','No students for this class yet.<br>Upload the Speaking Top roster, or add students below.')}</div>`+addB}
-  else $('#stus').innerHTML=D.roster.map(({ko,en,manual})=>{const st=stOf(ko);return `<div class="stuW"><button class="stu${SEL===ko?' sel':''}" data-n="${esc(ko)}"><b>${esc(ko)}<small>${esc(en)}</small></b>${tg[st]}</button>${manual?`<button class="rmS" data-rm="${esc(ko)}" title="${L('명단에서 빼기','Remove')}" aria-label="${L('명단에서 빼기','Remove')}">✕</button>`:''}</div>`}).join('')+addB;
+  else $('#stus').innerHTML=D.roster.map(({ko,en,manual})=>{const st=stOf(ko);return `<div class="stuW"><button class="stu${SEL===ko?' sel':''}${st==='done'?' isDone':''}${st==='x'?' isX':''}" data-n="${esc(ko)}"><b>${esc(ko)}<small>${esc(en)}</small></b>${tg[st]}</button><div class="stA"><button class="mvS" data-mv="${esc(ko)}">⇄ ${L('반이동','Move')}</button><button class="rmS" data-rm="${esc(ko)}">✕ ${L('삭제','Delete')}</button></div></div>`}).join('')+addB;
   document.querySelectorAll('.stu').forEach(b=>b.onclick=()=>wallet(b.dataset.n));
   document.querySelectorAll('.rmS').forEach(b=>b.onclick=e=>{e.stopPropagation();rmStu(b.dataset.rm)});
+  document.querySelectorAll('.mvS').forEach(b=>b.onclick=e=>{e.stopPropagation();mvStu(b.dataset.mv)});
   $('#addS').onclick=addStu;
 }
 // 학생 직접 넣기 — Speaking Top 명단을 안 올린 반용 (한글 이름 필수, 영어 이름은 선택 · 여러 명 이어서 넣기)
@@ -346,8 +359,23 @@ function addStu(){
 }
 async function rmStu(ko){
   const has=D.coupons.some(c=>c.ko===ko);
-  if(!confirm(L(`${ko} 학생을 이 반 명단에서 뺄까요?`,`Remove ${ko} from this class?`)+(has?'\n'+L('받은 쿠폰 기록은 그대로 남아요.','Coupon records stay.'):'')))return;
-  try{await api({action:'st_del',month:MONTH,cls:CLS,ko});if(SEL===ko){SEL='';setTurn()}await load()}catch(e){alert(e.message)}
+  if(!confirm(L(`${ko} 학생을 이 반 High5 명단에서 삭제할까요?`,`Delete ${ko} from this class?`)+'\n'+L('Speaking Top 명단은 그대로예요.','The Speaking Top roster is not changed.')+(has?'\n'+L('받은 쿠폰 기록은 그대로 남아요.','Coupon records stay.'):'')))return;
+  try{await api({action:'st_remove',month:MONTH,cls:CLS,ko});if(SEL===ko){SEL='';setTurn()}await load();toast(L(`${ko} 학생을 삭제했어요`,'Deleted'))}catch(e){alert(e.message)}
+}
+function mvStu(ko){
+  const opts=[...$('#cls').querySelectorAll('option')].map(o=>o.value).filter((v,i,a)=>v&&v!==CLS&&a.indexOf(v)===i);
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="wallet" style="width:min(560px,92vw)"><div style="display:flex;align-items:center"><h4>⇄ ${L('반 이동','Move class')}<small>${esc(ko)} ${esc(enOf(ko))} · ${esc(clsLabel(CLS))} →</small></h4><span style="flex:1"></span><button class="xb" id="cl" aria-label="닫기">✕</button></div>
+    <div class="mvL">${opts.map(c=>`<button data-to="${c}">${clsLabel(c)}<small>${esc(H5T[c]||'')}</small></button>`).join('')}</div>
+    <div style="font-size:12.5px;color:var(--soft);margin-top:10px">${L('이 반에서 받은 쿠폰 기록은 이 반에 그대로 남아요.','Coupon records stay in this class.')}</div></div>`;
+  document.body.appendChild(ov);
+  const close=()=>ov.remove();ov.querySelector('#cl').onclick=close;ov.onclick=e=>{if(e.target===ov)close()};
+  ov.querySelectorAll('[data-to]').forEach(b=>b.onclick=async()=>{
+    const to=b.dataset.to;if(!confirm(L(`${ko} 학생을 ${clsLabel(to)} 반으로 옮길까요?`,`Move ${ko} to ${clsLabel(to)}?`)))return;
+    ov.querySelectorAll('button').forEach(x=>x.disabled=true);
+    try{await api({action:'st_move',month:MONTH,cls:CLS,to,ko,en:enOf(ko)||''});close();if(SEL===ko){SEL='';setTurn()}await load();toast(L(`${ko} 학생을 ${clsLabel(to)} 반으로 옮겼어요`,'Moved'))}
+    catch(e){alert(e.message);ov.querySelectorAll('button').forEach(x=>x.disabled=false)}
+  });
 }
 function setTurn(quiet){const t=$('#turn');if(!SEL){t.hidden=true;$('#board').classList.remove('ready');return}
   t.hidden=false;
