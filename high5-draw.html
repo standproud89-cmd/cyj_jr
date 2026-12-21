@@ -195,7 +195,8 @@
   .cp .who{ border-top:1.5px dashed #1A1717; padding-top:1.6mm; }
   .cp .who b{ font-size:13pt; font-weight:900; } .cp .who b small{ font:700 9pt 'Outfit','Pretendard',sans-serif; color:#5C666D; margin-left:1.5mm; }
   .cp .who div{ font:700 7pt 'Outfit','Pretendard',sans-serif; color:#5C666D; margin-top:.6mm; letter-spacing:.02em; }
-  .cp .who.blank{ border-top:0; border-bottom:1.5px dashed #1A1717; padding:0; height:0; align-self:end; }
+  .cp .who.blank{ border-top:0; border-bottom:1.5px dashed #1A1717; padding:0; height:0; align-self:end; margin-bottom:4mm; }
+  .cp .em{ background:#fff !important; } .cp .em svg{ width:12.5mm; height:12.5mm; }
   .cp .ok{ width:15mm; height:15mm; border:1.6px dashed #1A1717; border-radius:50%; display:flex; align-items:center; justify-content:center; text-align:center; font-size:6pt; font-weight:800; color:#8A949A; line-height:1.2; }
   .cp.used:after{ content:'USED'; position:absolute; left:50%; top:52%; transform:translate(-50%,-50%) rotate(-14deg); font:800 24pt 'Outfit',sans-serif; color:rgba(250,54,0,.75); border:3px solid rgba(250,54,0,.75); border-radius:3mm; padding:0 4mm; }
 </style>
@@ -445,6 +446,11 @@ $('#hwBtn').onclick=()=>{
 };
 
 // ===== 쿠폰 프린트 (A4 한 장에 8개 · 점선 따라 자르기) =====
+const PIC={
+ wrong:`<svg viewBox="0 0 48 48" fill="none" stroke="#1A1717" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5" width="26" height="36" rx="3"/><path d="M7 11h-3M7 18h-3M7 25h-3M7 32h-3"/><path d="M13 13h14M13 19h14M13 25h9"/><path d="M38.5 18.5l4 4L27 38l-5.5 1.5L23 34z" fill="#fff"/><path d="M35.5 21.5l4 4"/></svg>`,
+ st1:`<svg viewBox="0 0 48 48" fill="none" stroke="#1A1717" stroke-width="2.8" stroke-linejoin="round"><path d="M24 5l5.6 11.6 12.7 1.8-9.2 8.9 2.2 12.6L24 34l-11.3 5.9 2.2-12.6-9.2-8.9 12.7-1.8z"/><path d="M24 14l2.6 5.4 5.9.8" stroke-width="2" stroke-linecap="round"/></svg>`,
+ st3:`<svg viewBox="0 0 48 48" fill="none" stroke="#1A1717" stroke-width="2.4" stroke-linejoin="round"><path d="M24 3l3.9 8 8.8 1.3-6.4 6.2 1.5 8.8L24 23.1l-7.8 4.2 1.5-8.8-6.4-6.2 8.8-1.3z"/><path d="M12 24l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z"/><path d="M36 24l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z"/></svg>`,
+ snack:`<svg viewBox="0 0 48 48" fill="none" stroke="#1A1717" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M41.5 21.5a5 5 0 0 1-5.5-5 5 5 0 0 1-5-5.5A18 18 0 1 0 41.5 21.5z"/><g fill="#1A1717" stroke="none"><circle cx="17" cy="20" r="2.6"/><circle cx="26" cy="27" r="2.6"/><circle cx="16" cy="31" r="2.2"/><circle cx="31" cy="35" r="2"/><circle cx="24" cy="16" r="1.8"/></g></svg>`};
 function couponHTML(c){
   const k=K[c.k]||K.wrong,mi=MONTHS.find(m=>m[0]===c.month)||mInfo();
   const kname={wrong:'오답노트 PASS 쿠폰',st1:'스티커 1개 쿠폰',st3:'스티커 3개 쿠폰',snack:'간식 쿠폰'}[c.k];
@@ -452,7 +458,7 @@ function couponHTML(c){
   const d=String(c.at||'').slice(0,10).replace(/-/g,'.');
   return `<div class="pc"><div class="cp${c.used?' used':''}" style="--bc:${k.c}">
     <div class="hd"><b>HIGH5<i>.</i></b><span>COUPON</span></div>
-    <div class="bd"><div class="em">${k.e}</div><div><div class="nm">${kname}</div><div class="ds">${kdesc}</div></div></div>
+    <div class="bd"><div class="em">${PIC[c.k]||k.e}</div><div><div class="nm">${kname}</div><div class="ds">${kdesc}</div></div></div>
     <div class="ft">${c.ko?`<div class="who"><b>${esc(c.ko)}<small>${esc(c.en)}</small></b><div>${clsLabel(c.cls)} · ${mi[2].toUpperCase()} · DAY ${mi[3]}${d?' · '+d:''}</div></div>`:'<div class="who blank"></div>'}<div class="ok">사용<br>확인</div></div>
   </div></div>`;
 }
@@ -462,7 +468,7 @@ function printPick(){
   const ov=document.createElement('div');ov.className='ov';
   const kinds=['wrong','st1','st3','snack'];
   ov.innerHTML=`<div class="hwbox" style="width:min(620px,92vw)"><h4>🖨 ${L('쿠폰 프린트','Print coupons')} · ${clsLabel(CLS)} · ${mInfo()[2]}</h4>
-    <div class="rule">${L('판에 들어 있는 쿠폰 1–25번을 그대로 프린트해요 (학생 이름 없음) · A4 한 장에 8개','Print board coupons No.1–25 (no names) · 8 per A4')}</div>
+    <div class="rule">${L('판에 들어 있는 쿠폰 1–25번을 그대로 프린트해요 (학생 이름 없음) · A4 한 장에 8개','Print board coupons No.1–25 (no names) · 8 per A4')} <b style="margin-left:6px;font-size:11px;padding:1px 6px;border:1.5px solid var(--blk);border-radius:6px">v1221-C</b></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
       <label style="display:flex;gap:6px;align-items:center;font-weight:800;cursor:pointer"><input type="checkbox" id="pa" checked style="width:18px;height:18px;accent-color:var(--blk)"> ${L('전체','All')}</label>
       ${kinds.map(k=>`<button class="btn w" data-kk="${k}" style="padding:6px 12px;font-size:14px">${K[k].e} ${K[k].n} ${D.board.deck.filter(x=>x===k).length}</button>`).join('')}
