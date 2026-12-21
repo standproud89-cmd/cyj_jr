@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정이조 주니어 | Review Test</title>
+<style>
+@font-face{font-family:'Pretendard';src:url(assets/PretendardVariable.woff2) format('woff2');font-weight:45 920;font-display:block}
+@font-face{font-family:'Outfit';src:url(assets/outfit-latin-800-normal.woff2) format('woff2');font-weight:800;font-display:block}
+@font-face{font-family:'Outfit';src:url(assets/outfit-latin-900-normal.woff2) format('woff2');font-weight:900;font-display:block}
+:root{--red:#FA3600;--mag:#F0008A;--yel:#FBB800;--blu:#0076CF;--blk:#1A1717;--soft:#6B7780;--paper:#F6F4EF;--en:'Outfit','Pretendard',sans-serif;--acc:#FBB800;--trk:#FFF6DC}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;background:var(--paper);overflow:hidden;font-family:'Pretendard',sans-serif;color:var(--blk);user-select:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:1600px;height:900px;flex:none;transform-origin:center}
+.top{position:absolute;left:32px;top:22px;display:flex;align-items:center;gap:16px}
+.back{display:flex;align-items:center;gap:6px;height:40px;padding:0 18px;border:1.5px solid var(--blk);border-radius:99px;font:800 15px var(--en);color:var(--blk);text-decoration:none;background:#fff}
+.back:hover{background:var(--blk);color:#fff}
+.top h1{font:800 26px var(--en);letter-spacing:-.01em} .top h1 i{color:var(--mag);font-style:normal}
+.top span{font-weight:700;font-size:14px;color:var(--soft)}
+.cib{position:absolute;right:34px;top:26px;display:flex;gap:8px}.cib button{width:26px;height:26px;border:2px solid transparent;cursor:pointer;padding:0;transition:transform .15s}.cib button:hover{transform:scale(1.15)}.cib button.on{border-color:var(--blk);box-shadow:0 0 0 2px #fff inset}
+.band{color:var(--bt,#1A1717)}
+#ticket{position:absolute;left:50%;top:94px;width:1360px;height:628px;transform:translateX(-50%);background:#fff;border:3px solid var(--blk);border-radius:26px;box-shadow:9px 9px 0 var(--blk);overflow:hidden}
+.band{height:150px;background:var(--bb,#FBB800);border-bottom:3px solid var(--blk);display:flex;align-items:center;justify-content:center;padding:0 46px;gap:22px;position:relative;transition:background .3s}
+.band .rt{font:900 20px var(--en);letter-spacing:.32em;white-space:nowrap}
+.band .rt i{color:var(--mag);font-style:normal}
+.band #date{font:900 80px/1 var(--en);letter-spacing:-.01em;white-space:nowrap}
+.band .tri{position:absolute;right:-2px;top:-2px;border-left:80px solid transparent;border-top:80px solid var(--blk)}
+#time{height:400px;display:flex;align-items:center;justify-content:center;font:900 330px/1 var(--en);letter-spacing:-.02em;font-variant-numeric:tabular-nums;padding-top:6px}
+#ticket.last #time{color:var(--red);animation:pz 1s ease-in-out infinite}
+@keyframes pz{50%{transform:scale(1.04)}}
+#status{position:absolute;left:0;right:0;top:566px;text-align:center;font:800 18px var(--en);letter-spacing:.42em;color:var(--soft)}
+#status b{color:var(--red)}
+#ctrl{position:absolute;left:0;right:0;top:762px;display:flex;justify-content:center;align-items:center;gap:14px}
+.adj{display:flex;align-items:center;height:54px;border:2.5px solid var(--blk);border-radius:99px;background:#fff;overflow:hidden}
+.adj button{width:52px;height:100%;border:0;background:none;font:800 26px var(--en);cursor:pointer;color:var(--blk)}
+.adj button:hover{background:#f0eee8}.adj button:disabled{opacity:.25;pointer-events:none}
+.adj span{min-width:100px;text-align:center;font:900 24px/50px var(--en);border-left:2px solid var(--blk);border-right:2px solid var(--blk)}
+.adj span small{font:800 14px 'Pretendard';margin-left:1px}
+.big{display:flex;align-items:center;gap:9px;height:62px;padding:0 34px;border:2.5px solid var(--blk);border-radius:99px;font:900 22px var(--en);cursor:pointer;box-shadow:4px 4px 0 var(--blk);transition:transform .12s,box-shadow .12s;color:var(--blk)}
+.big:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--blk)}
+.big svg{width:22px;height:22px}
+#go{background:var(--yel)} #go.run{background:var(--blk);color:#fff}
+#rst{background:#fff}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div class="top"><a class="back" href="/" id="back">← In Class</a><h1>Review Test<i>.</i></h1><span>리뷰 테스트 타이머</span></div>
+  <div class="cib"><button data-v="mag" style="background:var(--mag)" aria-label="자홍"></button><button data-v="yel" style="background:var(--yel)" aria-label="노랑"></button><button data-v="blu" style="background:var(--blu)" aria-label="파랑"></button></div>
+  <div id="ticket">
+    <div class="band"><div id="date"></div><i class="tri"></i></div>
+    <div id="time">05:00</div>
+    <div id="status">READY</div>
+  </div>
+  <div id="ctrl">
+    <div class="adj"><button id="mMinus" aria-label="1분 줄이기">−</button><span id="durTxt">05:00</span><button id="mPlus" aria-label="1분 늘리기">+</button></div>
+    <div class="adj"><button id="sMinus" aria-label="30초 줄이기">−</button><span>30<small>초</small></span><button id="sPlus" aria-label="30초 늘리기">+</button></div>
+    <button class="big" id="go"><svg viewBox="0 0 24 24" id="goIco"></svg><span id="goT">Start</span></button>
+    <button class="big" id="rst"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Reset</button>
+  </div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const N=20,MIN=60,MAX=45*60;
+let dur=300,left=300,running=false,started=false,endAt=0,lastTick=null,raf=0;
+
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);$('stage').style.transform=`scale(${s})`}addEventListener('resize',fit);fit();
+(function(){const t=new Date(),D=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],M=['January','February','March','April','May','June','July','August','September','October','November','December'],d=t.getDate();
+  const sf=d%10===1&&d!==11?'st':d%10===2&&d!==12?'nd':d%10===3&&d!==13?'rd':'th';$('date').textContent=`${D[t.getDay()]}, ${M[t.getMonth()]} ${d}${sf}, ${t.getFullYear()}`})();
+const VAR={yel:{bb:'#FBB800',bt:'#1A1717',c:['#F0008A','#FBB800','#0076CF']},mag:{bb:'#F0008A',bt:'#1A1717',c:['#F0008A']},blu:{bb:'#0076CF',bt:'#1A1717',c:['#0076CF']}};
+function setVar(k){const v=VAR[k]||VAR.yel,st=$('stage').style;st.setProperty('--bb',v.bb);st.setProperty('--bt',v.bt);
+  document.querySelectorAll('.cib button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));try{localStorage.setItem('rt:var',k)}catch(e){}}
+document.querySelectorAll('.cib button').forEach(b=>b.onclick=()=>{setVar(b.dataset.v);beep(880,70,'sine',.14)});
+let V0='yel';try{V0=localStorage.getItem('rt:var')||'yel'}catch(e){}setVar(V0);
+let AC=null;
+function beep(f=880,ms=140,type='sine',v=.28,delay=0){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+ms/1000+.02)}catch(e){}}
+const sStart=()=>{beep(587,110,'sine',.25,0);beep(880,160,'sine',.28,.13)};
+const sTick=()=>beep(660,90,'square',.2);
+const sEnd=()=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>{beep(f,550,'sine',.22,i*.11);beep(f*2,400,'sine',.07,i*.11)});
+
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const PLAY='<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',PAUSE='<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/>';
+function paint(){
+  const sec=Math.max(0,Math.ceil(left-.001));$('time').textContent=fmt(sec);$('durTxt').textContent=fmt(dur);
+  const last=running&&sec<=10&&sec>0;$('ticket').classList.toggle('last',last);
+  $('stage').classList.toggle('run',running);
+  $('status').innerHTML=running?(last?'<b>LAST 10 SECONDS</b>':'RUNNING'):(started&&left>0?'PAUSED':left<=0?'<b>TIME UP</b>':'READY');
+  $('goT').textContent=running?'Pause':started&&left>0?'Resume':'Start';$('goIco').innerHTML=running?PAUSE:PLAY;$('go').classList.toggle('run',running);
+  ['mMinus','mPlus','sMinus','sPlus'].forEach(id=>$(id).disabled=running);
+}
+function loop(){if(!running)return;left=Math.max(0,(endAt-performance.now())/1000);const w=Math.ceil(left-.001);
+  if(w<=10&&w>0&&lastTick!==w){lastTick=w;sTick()}
+  if(left<=.02){left=0;running=false;sEnd();$('ticket').classList.add('done')}
+  paint();if(running)raf=requestAnimationFrame(loop)}
+function start(){if(left<=0){left=dur;$('ticket').classList.remove('done')}lastTick=null;started=true;running=true;endAt=performance.now()+left*1000;sStart();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);paint()}
+function pause(){running=false;cancelAnimationFrame(raf);paint()}
+function reset(){running=false;started=false;left=dur;lastTick=null;cancelAnimationFrame(raf);$('ticket').classList.remove('done');paint()}
+function adjust(d){if(running)return;dur=Math.min(MAX,Math.max(MIN,dur+d));if(!started)left=dur;beep(d>0?760:560,60,'sine',.12);paint()}
+$('go').onclick=()=>running?pause():start();$('rst').onclick=reset;
+$('mMinus').onclick=()=>adjust(-60);$('mPlus').onclick=()=>adjust(60);$('sMinus').onclick=()=>adjust(-30);$('sPlus').onclick=()=>adjust(30);
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();running?pause():start()}else if(e.key==='r'||e.key==='R')reset()});
+$('back').onclick=e=>{if(history.length>1&&document.referrer){e.preventDefault();history.back()}};
+paint();document.fonts&&document.fonts.ready.then(paint);
+</script>
+</body>
+</html>
