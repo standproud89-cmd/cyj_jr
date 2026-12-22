@@ -444,6 +444,33 @@ body.tvmode .g-date,.tv:fullscreen .g-date{font-size:34px;padding:0 0 4px}
 .tv:fullscreen .tv-grid{height:100%}
 .tv:fullscreen .ppt{justify-content:center}
 .tv:fullscreen + .cap{display:none}
+
+/* ===== 정이조 CI 톤 (수업 화면 TV) — 검정 테두리 · 노란 날짜 띠 · 큰 날짜 ===== */
+.tv{border:2.5px solid #1A1717;box-shadow:5px 5px 0 #1A1717;border-radius:18px}
+.g-date,body.tvmode .g-date,.tv:fullscreen .g-date{position:relative;background:#FBB800 linear-gradient(225deg,#1A1717 0 26px,transparent 26px);margin:0 4px 4px 0;border:2.5px solid #1A1717;box-shadow:4px 4px 0 #1A1717;border-radius:0;
+  font-family:'Outfit','Pretendard',sans-serif;font-weight:700;font-size:clamp(40px,4.2vw,72px);line-height:1.12;color:#1A1717;padding:8px 20px 10px;letter-spacing:.01em}
+.g-date::before,.g-date::after{display:none}
+.tv{--stage:#1A1717}
+.tv .studs{padding:0 4px 4px 0}
+.tv .ppt{background:#1A1717;border-radius:14px;border:2.5px solid #1A1717}
+.tv .ctl{border-top:1px solid rgba(255,255,255,.10)}
+.tv .st{border:2.5px solid #1A1717;border-top:8px solid var(--sc,#1A1717);border-radius:12px;box-shadow:3px 3px 0 #1A1717}
+.tv .st:hover{transform:translate(-1px,-2px);box-shadow:4px 5px 0 #1A1717}
+.tv .st .nm{color:#1A1717;font-weight:700}
+.tv .st .pt{font-weight:700}
+.tabs{border:2px solid #1A1717}
+.tabs button.on,.lang button.on{background:#1A1717}
+.lang{border:2px solid #1A1717}
+/* 타이머: 위에 노란 날짜 띠 */
+.tmr{border:3px solid #1A1717;box-shadow:6px 6px 0 #1A1717;border-radius:18px;padding:0 34px 30px;overflow:hidden}
+.tmr-date{margin:0 -34px 14px;background:#FBB800;border-bottom:3px solid #1A1717;text-align:center;font-family:'Outfit','Pretendard',sans-serif;font-weight:700;font-size:clamp(24px,3vw,46px);line-height:1.15;color:#1A1717;padding:12px 20px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmr-h{margin-bottom:4px}
+.tmr-t{color:#1A1717;font-family:'Outfit','Pretendard',sans-serif;font-weight:700}
+.tmr-bar{border:2px solid #1A1717;background:#F6F4EF}
+.tmr-bar i{background:#FBB800}
+.tmr-r button{border:2.5px solid #1A1717}
+.tmr-r button.main{background:#1A1717}
+.tmr-mini{background:#FBB800;color:#1A1717;border:2.5px solid #1A1717;box-shadow:3px 3px 0 #1A1717}
 </style>
 </head>
 <body>
@@ -698,6 +725,7 @@ function renderTmr(){const slot=$('#tmrSlot');if(!slot)return;
     slot.innerHTML=`<div class="tmr-mini${warn?' warn':''}" data-mode="mini" data-run="${TMR.run}" data-done="${!!TMR.done}" style="${pos}" title="눌러서 크게 보기">⏱ ${mmss(TMR.left)}</div>`;
     slot.firstElementChild.onclick=()=>{TMR.mini=false;renderTmr()};return}
   slot.innerHTML=`<div class="tmr-ov" data-mode="full" data-run="${TMR.run}" data-done="${!!TMR.done}"><div class="tmr${warn?' warn':''}${TMR.done?' done':''}">
+    <div class="tmr-date">${enDate(new Date())}</div>
     <div class="tmr-h"><span>Timer</span><button id="tmrMin" title="작게 줄여서 수업 계속">작게</button><button id="tmrX" title="타이머 끄기">✕ 끄기</button></div>
     <div class="tmr-t">${mmss(TMR.left)}</div>
     <div class="tmr-bar"><i style="width:${TMR.left/TMR.total*100}%"></i></div>
