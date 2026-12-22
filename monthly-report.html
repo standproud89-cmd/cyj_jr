@@ -8,7 +8,7 @@
 <style>html{background:#fff}body{margin:0;font:14px/1.5 system-ui,-apple-system,'Poppins','Noto Sans KR',sans-serif;background:var(--bg);color:var(--ink)}img{max-width:100%}[hidden]{display:none!important}.bk{display:inline-block;margin:10px 16px 0;font:600 12px 'Poppins','Noto Sans KR',sans-serif;color:var(--sub);text-decoration:none}.bk:hover{color:var(--ink)}</style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&family=Poppins:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Outfit:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&family=Poppins:wght@400;500;600;700;800&display=swap">
 <style>
 :root{--n1:#F82800;--n2:#E80080;--n3:#0068C0;--bg:#FFFFFF;--surface:#FFFFFF;--surface2:#FAF9F6;--ink:#232023;--sub:#6E6A63;--line:#E7E1D4;--accent:#2563EB;--lf:#CA8A04;--fw:#E11D48;--ns:#0D9488;--cta:#232023;--cta-fg:#FCEFD9;--warn-bg:#FFF4D6;--warn-line:#E5B93C;--bad:#C2263B;--ok:#0D9488;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1B1912;--surface:#242018;--surface2:#2B2619;--ink:#F3EFE7;--sub:#B4ADA0;--line:#39352A;--accent:#60A5FA;--lf:#FBBF24;--fw:#FB7185;--ns:#2DD4BF;--cta:#F3EFE7;--cta-fg:#232023;--warn-bg:#3A2F10;--warn-line:#8A6D1E;--bad:#FB7185;--ok:#2DD4BF;color-scheme:dark}}
@@ -173,6 +173,41 @@ button,input,textarea,select{font-family:inherit}
 .rep .ch{border:2.5px solid #1A1717;border-radius:0;box-shadow:3px 3px 0 #1A1717;margin:0 3px 3px 0}
 .rep .ch h4{font-family:'Pretendard','Noto Sans KR',sans-serif;font-weight:800}
 .rep .ch h4 i{border-radius:0;width:12px;height:12px;border:1.5px solid #1A1717}
+
+/* ===== 정이조 CI 톤 (성적표 만드는 화면) ===== */
+body{--cta:#1A1717;--cta-fg:#fff;--lf:#E0A400;--fw:#F0008A;--ns:#0076CF;--accent:#0076CF}
+.top h1{font-family:'Outfit','Poppins',sans-serif;font-weight:700;font-size:26px;color:#1A1717}
+.top h1::after{content:".";color:#F0008A}
+.steps span{border:2px solid #1A1717;color:#1A1717;padding:5px 14px}
+.steps span.on{background:#FBB800;color:#1A1717;border-color:#1A1717;box-shadow:2px 2px 0 #1A1717}
+.panel{border:2.5px solid #1A1717;border-radius:16px;box-shadow:5px 5px 0 #1A1717;margin:0 5px 5px 0}
+.panel h2{display:flex;align-items:center;gap:8px;font-weight:800;color:#1A1717}
+.panel h2::before{content:"";width:13px;height:13px;background:#FBB800;border:2px solid #1A1717;flex:0 0 auto}
+.btn{border:2px solid #1A1717;border-radius:99px;color:#1A1717}
+.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:2px 2px 0 #1A1717}
+.btn.cta{background:#FBB800;color:#1A1717;border-color:#1A1717;box-shadow:3px 3px 0 #1A1717}
+.btn.cta:hover:not(:disabled){box-shadow:4px 4px 0 #1A1717}
+.drop{border:2px dashed #1A1717;background:#FFF9E6}
+.count{border:2px solid #1A1717;background:#fff;color:#1A1717}
+.card{border:2px solid #1A1717;border-radius:12px;box-shadow:3px 3px 0 #1A1717;margin:0 3px 3px 0}
+.card .th{border-bottom:2px solid #1A1717}
+.card .no{background:#FBB800;color:#1A1717;border:1.5px solid #1A1717}
+input[type=text],input[type=number],textarea{border:1.5px solid #1A1717}
+input[type=text]:focus,input[type=number]:focus,textarea:focus{outline:3px solid #FBB800;outline-offset:0}
+td input[type=text],td input[type=number]{border-color:transparent}
+td input[type=number]::-webkit-inner-spin-button,td input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+td input[type=number]{-moz-appearance:textfield}
+td input[type=text]:focus,td input[type=number]:focus{border-color:#1A1717;outline:none;background:#fff}
+.rc{border:2.5px solid #1A1717;box-shadow:3px 3px 0 #1A1717;margin:0 3px 3px 0}
+.rc header b{font-weight:800}
+.chip{border:1.5px solid #1A1717;color:#1A1717;background:#fff}
+.chip.warn{background:#FFE7A0}
+th,td{border-color:#CFC9BE}
+thead th{background:#F6F4EF;color:#1A1717}
+thead th[style*="--lf"],thead th[style*="--fw"],thead th[style*="--ns"]{font-family:'Outfit','Poppins',sans-serif;font-weight:800;font-size:16px;-webkit-text-stroke:.9px #1A1717;paint-order:stroke fill}
+td.d{background:#F6F4EF}
+.tabs button{border:2px solid #1A1717;color:#1A1717}
+.tabs button.on{background:#1A1717;color:#fff}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
