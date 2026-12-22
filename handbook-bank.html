@@ -520,11 +520,11 @@ function renderList(){
   const S=subjOf(), A=areasOf();
   $('#main').innerHTML=`
   <div class="pick">
-    <div class="grp"><span class="lb">BOOK</span><div class="seg">${BOOKS.map(b=>`<button data-book="${b}" class="${b===st.book?'on':''}">${b}</button>`).join('')}</div></div>
-    <div class="grp"><span class="lb">SUBJECT</span>${SUBJ.map(s=>`<button class="subj ${s.c} ${s.k===st.subj?'on':''}" data-subj="${s.k}">${s.k}<small>/ ${s.g}</small></button>`).join('')}</div>
+    <div class="grp"><div class="seg">${BOOKS.map(b=>`<button data-book="${b}" class="${b===st.book?'on':''}">${b}</button>`).join('')}</div></div>
+    <div class="grp">${SUBJ.map(s=>`<button class="subj ${s.c} ${s.k===st.subj?'on':''}" data-subj="${s.k}">${s.k}<small>/ ${s.g}</small></button>`).join('')}</div>
     <div class="grp mode"><div class="seg">${[['ic','In Class'],['hw','Homework']].map(([k,l])=>`<button data-mode="${k}" class="${(st.mode||'hw')===k?'on':''}">${l}</button>`).join('')}</div></div>
   </div>
-  <div class="pick"><div class="grp"><span class="lb">LEVEL</span>${LEVELS.map(l=>`<button class="lv ${l===st.lv?'on':''}" data-lv="${l}">${LVNAME[l]}</button>`).join('')}</div></div>
+  <div class="pick"><div class="grp">${LEVELS.map(l=>`<button class="lv ${l===st.lv?'on':''}" data-lv="${l}">${LVNAME[l]}</button>`).join('')}</div></div>
   ${st.mode==='ic'?renderInClass():`${seedBtn()}<div class="legend"><span><i class="ok"></i>만든 영역</span><span><i></i>아직 안 만든 영역</span><span>· 칸 순서: ${A.map(a=>a.ko).join(' · ')}</span></div>
   <div class="days">${Array.from({length:DAYS},(_,i)=>{const d=i+1,ok=A.map(a=>!!MADE[keyOf(d,a.k)]),n=ok.filter(Boolean).length;
     const sp=st.book==='Miracle'&&!n?spOf(d):'';   // 특별한 날은 라벨만 (이미 만든 영역이 있으면 평소처럼)
