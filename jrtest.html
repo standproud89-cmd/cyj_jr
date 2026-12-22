@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>정이조 주니어 | Jr. Test 성적</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap">
 <style>
   :root{--ink:#1C2321;--ink-soft:#5B6360;--paper:#F6F7F9;--card:#fff;--line:#E3E6E8;--teal:#1F7A6C;--teal-soft:#E7F3F0;--accent:#C13E3E;--accent-soft:#FBEAEA;--gold:#C9971F;--gold-soft:#FBF2E2;--blue:#2E7FE3;--blue-soft:#E9F1FA}
   *{box-sizing:border-box}html,body{margin:0}
@@ -73,6 +74,30 @@
   .modal table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}.modal td,.modal th{padding:6px 8px;border-top:1px solid var(--line);text-align:left}
   .modal td.r{text-align:right;font-weight:800}
   .hide{display:none!important}
+
+/* ===== 정이조 CI 톤 ===== */
+body{background:#F6F4EF}
+h1{font-weight:900;color:#1A1717}
+.pill{border:2px solid #1A1717!important;color:#1A1717!important}
+.tabs{border:2px solid #1A1717!important;border-radius:12px;overflow:hidden}
+.tabs button{border-right:2px solid #1A1717!important;color:#1A1717}
+.tabs button:last-child{border-right:0!important}
+.tabs button.on{background:#FBB800!important;color:#1A1717!important}
+select,input[type=number],input[type=text]{border:1.5px solid #1A1717!important}
+select:focus,input:focus{outline:3px solid #FBB800!important;outline-offset:0}
+.banner{background:#FFF6DC!important;border:2px solid #1A1717!important;color:#1A1717!important}
+.cls{border:2.5px solid #1A1717!important;border-radius:14px;box-shadow:4px 4px 0 #1A1717}
+.cls:hover{transform:translate(-1px,-2px);box-shadow:5px 6px 0 #1A1717}
+.cls .sj{background:none!important;padding:0!important;font-family:'Outfit','Pretendard',sans-serif;font-size:18px!important;font-weight:800;letter-spacing:.03em;-webkit-text-stroke:1px #1A1717;paint-order:stroke fill;color:#1A1717}
+.cls .sj-LF,.cls .sj-GW{color:#FBB800}.cls .sj-FW,.cls .sj-RA{color:#F0008A}.cls .sj-NS,.cls .sj-AD{color:#0076CF}
+.gh{color:#1A1717}
+.card{border:2.5px solid #1A1717!important;border-radius:16px;box-shadow:5px 5px 0 #1A1717!important}
+.btn{border:2px solid #1A1717!important;border-radius:99px;color:#1A1717}
+.btn.pri{background:#FBB800!important;color:#1A1717!important;box-shadow:3px 3px 0 #1A1717}
+table.bd{border:2.5px solid #1A1717}
+table.bd th{background:#1A1717!important}
+table.st th{background:#1A1717!important;color:#fff!important}
+.modal .box{border:2.5px solid #1A1717;box-shadow:6px 6px 0 #1A1717}
 </style>
 </head>
 <body>
@@ -143,7 +168,7 @@ function vMine(){
   const mine=TASKS.filter(isMine).sort((a,b)=>{const x=lvKey(a.cls),y=lvKey(b.cls);return x[0]-y[0]||x[1]-y[1]||a.cls.localeCompare(b.cls)||a.subject.localeCompare(b.subject)});
   if(!mine.length)return `<div class="card">${esc(me.name)} 선생님으로 배정된 반이 없어요. 담당 명단을 확인해 주세요.</div>`;
   const card=t=>{const it=getItem(t),st=stat(it&&it.students);
-    return `<button class="cls" data-open="${TASKS.indexOf(t)}"><div class="cn">${esc(t.cls)}</div><span class="sj">${t.subject}</span>${isDir()?` <small style="color:var(--ink-soft);font-weight:700">${esc(t.teacher)}</small>`:''}<div class="av"><b class="${st.avg==null?'empty':''}">${f1(st.avg)}</b><small>평균 · ${st.n}/${MAXN}명 입력</small></div></button>`};
+    return `<button class="cls" data-open="${TASKS.indexOf(t)}"><div class="cn">${esc(t.cls)}</div><span class="sj sj-${t.subject}">${t.subject}</span>${isDir()?` <small style="color:var(--ink-soft);font-weight:700">${esc(t.teacher)}</small>`:''}<div class="av"><b class="${st.avg==null?'empty':''}">${f1(st.avg)}</b><small>평균 · ${st.n}/${MAXN}명 입력</small></div></button>`};
   return ['M','T'].map(g=>{const l=mine.filter(t=>grpOf(t.cls)===g);return l.length?`<h3 class="gh">${g==='M'?'월 · 수 · 금':'화 · 목'} 반 <small>${l.length}개</small></h3><div class="grid">${l.map(card).join('')}</div>`:''}).join('');
 }
 function vEdit(){

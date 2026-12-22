@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&display=swap">
 <style>
   :root{
     --ink:#1C2321; --ink-soft:#5B6360; --paper:#F6F7F9; --card:#FFFFFF; --line:#E3E6E8;
@@ -170,6 +171,47 @@
     td.room{ color:#000 !important; }
     .it.obs .tx{ color:#000 !important; font-weight:800; }
   }
+
+/* ===== 정이조 CI 톤 — 검정 테두리 · 노랑/자홍/파랑 포인트 ===== */
+.stage{background:#F6F4EF}
+.panel{border-right:2.5px solid #1A1717}
+.brand-mark{background:#FBB800!important;color:#1A1717!important;border:2px solid #1A1717;font-family:'Outfit','Pretendard',sans-serif}
+.brand-text{font-weight:900}
+.back-link{border:2px solid #1A1717!important;color:#1A1717!important;border-radius:99px}
+.section-title{color:#1A1717;font-weight:800}
+.section-title::before{content:"";display:inline-block;width:10px;height:10px;background:#FBB800;border:1.5px solid #1A1717;margin-right:2px;vertical-align:-1px;flex:0 0 auto}
+.field label{color:#1A1717;font-weight:700}
+.field input,.field textarea,.field select{border:1.5px solid #1A1717!important}
+.field input:focus,.field textarea:focus,.field select:focus{outline:3px solid #FBB800!important;outline-offset:0}
+.note{border:1.5px solid #1A1717;background:#FFF6DC;color:#1A1717}
+.card{border:2.5px solid #1A1717!important;border-radius:14px;box-shadow:4px 4px 0 #1A1717!important}
+.card-title{font-weight:900;color:#1A1717}
+.btn{border:2px solid #1A1717!important;border-radius:99px;color:#1A1717;font-weight:800}
+.btn.dark{background:#1A1717!important;color:#fff!important}
+.drop{border:2px dashed #1A1717!important;background:#FFF9E6!important}
+.toast{border:2px solid #1A1717}
+.progress .bar{border:1.5px solid #1A1717;background:#fff}.progress .bar i{background:#FBB800!important}
+
+.lv{border:2px solid #1A1717!important;color:#1A1717}
+.lv.on{background:#1A1717!important;color:#fff!important}
+.req{border:2px solid #1A1717!important;border-radius:12px}
+.req.done{background:#FFF6DC!important}
+.opt{border:1.5px solid #1A1717!important}
+.opt:hover{background:#FFF6DC!important}
+.day-tab{border:2px solid #1A1717!important;color:#1A1717}
+.day-tab.on{background:#FBB800!important;color:#1A1717!important;box-shadow:2px 2px 0 #1A1717}
+.date-row input{border:1.5px solid #1A1717!important}
+.date-row .pick{border:1.5px solid #1A1717!important}
+.date-row .pick.on{background:#FBB800!important;color:#1A1717!important}
+.tbox{border:2px solid #1A1717!important;box-shadow:2px 2px 0 #1A1717}
+.tray{border:2px dashed #1A1717!important}
+.mode-tg{border:2px solid #1A1717!important}
+.mode-tg button.on,.mode-tg button.on.en{background:#1A1717!important;color:#fff!important}
+.toggle{border:2px solid #1A1717}
+.page{box-shadow:6px 6px 0 #1A1717!important;border:2.5px solid #1A1717}
+table.ot th{background:#1A1717!important;color:#fff!important}
+.doc-title{font-weight:900}
+@media print{.page{box-shadow:none!important;border:0}}
 </style>
 </head>
 <body>
