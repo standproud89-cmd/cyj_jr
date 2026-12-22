@@ -157,6 +157,22 @@ button,input,textarea,select{font-family:inherit}
 .lmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .le{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--sub)}
 .le input{font:inherit;font-size:14px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface);min-height:36px;min-width:0}
+
+/* ===== 정이조 CI 톤 (성적표 1장) — 노란 머리띠 · 검정 테두리 · CI 과목색 ===== */
+.rep{--lf:#E0A400;--fw:#F0008A;--ns:#0076CF;--accent:#6E6A63;--ink:#1A1717;color:#1A1717}
+.rep::before{border:2.5px solid #1A1717;border-radius:0}
+.rep .head{position:relative;background:#FBB800 linear-gradient(225deg,#1A1717 0 24px,transparent 24px);border:2.5px solid #1A1717;box-shadow:4px 4px 0 #1A1717;padding:14px 20px;margin:0 4px 4px 0}
+.rep .head .hm{font-family:'Outfit','Poppins','Noto Sans KR',sans-serif;font-weight:700;color:#1A1717}
+.rep .head .hm .hs,.rep .head .hc{color:#1A1717}
+.rep .head .hm .hmo{color:#1A1717;background:#fff;border:2px solid #1A1717;padding:1px 12px;margin-top:4px;font-size:14px}
+.rep .head .hn{color:#1A1717;font-weight:800}
+.rep .stat{border:2.5px solid #1A1717;border-radius:0;box-shadow:3px 3px 0 #1A1717;margin:0 3px 3px 0}
+.rep .stat .b{background:none!important;font:700 24px 'Outfit','Poppins',sans-serif;padding:0;letter-spacing:.04em;-webkit-text-stroke:1.3px #1A1717;paint-order:stroke fill}
+.rep .stat:nth-child(1) .b{color:#FBB800}.rep .stat:nth-child(2) .b{color:#F0008A}.rep .stat:nth-child(3) .b{color:#0076CF}
+.rep .stat .v{font-family:'Outfit','Poppins',sans-serif;color:#1A1717}
+.rep .ch{border:2.5px solid #1A1717;border-radius:0;box-shadow:3px 3px 0 #1A1717;margin:0 3px 3px 0}
+.rep .ch h4{font-family:'Pretendard','Noto Sans KR',sans-serif;font-weight:800}
+.rep .ch h4 i{border-radius:0;width:12px;height:12px;border:1.5px solid #1A1717}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -632,6 +648,7 @@ function fmtD(iso,long){const d=new Date(iso+'T00:00:00');return long?`${d.getFu
 const nlW=t=>Math.max(3,[...t].reduce((w,c)=>w+(c.charCodeAt(0)>255?1:.62),0)+.5).toFixed(2);
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 function chart(rows,s,color){
+  {const kept=rows.filter(r=>r.v[s]!=null||r.a[s]!=null);if(kept.length)rows=kept}  // 과목별: 그 과목 수업이 있던 날짜만 (반평균도 없으면 수업 없던 날)
   const W=760,H=222,L=44,R=26,T=22,B=50,xs=rows.length;
   const vals=rows.flatMap(r=>[r.v[s],r.a[s]]).filter(x=>x!=null);const lo=vals.length?Math.max(0,Math.floor((Math.min(...vals)-6)/10)*10):60,hi=100;
   const X=i=>L+(xs===1?(W-L-R)/2:i*(W-L-R)/(xs-1)),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
