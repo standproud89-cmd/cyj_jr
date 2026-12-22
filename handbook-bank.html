@@ -388,6 +388,17 @@
   .gm-ed label{ display:flex; flex-direction:column; gap:4px; font-weight:800; font-size:13px; } .gm-ed label small{ font-weight:600; color:var(--soft); }
   .gm-ed textarea{ border:1.5px solid #C9C4BC; border-radius:8px; padding:8px 10px; font:600 13.5px/1.55 'Pretendard',sans-serif; resize:vertical; min-height:96px; white-space:pre; }
   .gm-ed textarea:focus{ outline:none; border-color:var(--blk); box-shadow:0 0 0 3px rgba(240,0,138,.18); }
+
+  /* 묶어서 PDF: 번호 앞 체크 칸 */
+  .area .num{display:flex;align-items:center;gap:8px}
+  .pkc{position:relative;display:inline-flex;width:22px;height:22px;cursor:pointer}
+  .pkc input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+  .pkc i{width:22px;height:22px;border:2.5px solid var(--blk);border-radius:5px;background:#fff;display:block;box-shadow:2px 2px 0 var(--blk)}
+  .pkc input:checked+i{background:var(--blk)}
+  .pkc input:checked+i::after{content:"";display:block;width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:translate(6px,1px) rotate(45deg)}
+  .pkc input:focus-visible+i{outline:3px solid #fff;outline-offset:1px}
+  .dhead .pkbar{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .dhead .pkbar .btn:disabled{opacity:.55;cursor:default}
   @media print{
     @page{ size:A4; margin:0; }
     body{ display:block !important; height:auto !important; overflow:visible !important; background:#fff !important; }
@@ -794,13 +805,15 @@ function beep(ok){try{AC=AC||new (window.AudioContext||window.webkitAudioContext
 /* ===== 화면 2: Day 페이지 (영역 카드) ===== */
 const READY={vocab:true,write:true};   // 지금 만들 수 있는 영역 (나머지는 추후 개발)
 const isReady=k=>READY[k]||(k==='order'&&(st.subj==='FW'||st.subj==='LF'))||(k==='drill'&&st.subj==='LF')||(k==='gram'&&st.subj==='LF');   // FW·LF 문장 배열, LF 빈칸 채우기
-function openDay(d){DAY=d;pages={};renderDay()}
+let PICK=new Set();   // 묶어서 PDF로 저장할 영역
+function openDay(d){DAY=d;pages={};PICK=new Set();renderDay()}
 function renderDay(){
   const S=subjOf(), A=areasOf(), d=DAY;
   $('#backLink').href='#'; $('#backLink').textContent='← Day 목록';
   $('#backLink').onclick=e=>{e.preventDefault();$('#backLink').onclick=null;renderList()};
   $('#main').innerHTML=`
-  <div class="dhead"><h1>Day ${d}</h1><span class="crumb">${st.book} · ${subjName(S)} · ${LVNAME[st.lv]}</span></div>
+  <div class="dhead"><h1>Day ${d}</h1><span class="crumb">${st.book} · ${subjName(S)} · ${LVNAME[st.lv]}</span>${(()=>{const made=A.filter(a=>MADE[keyOf(d,a.k)]);[...PICK].forEach(k=>{if(!made.some(a=>a.k===k))PICK.delete(k)});
+    return made.length>1?`<div class="pkbar"><button class="btn ghost sm" id="pkAll">${PICK.size===made.length?'선택 해제':'전체 선택'}</button><button class="btn" id="pkGo" ${PICK.size?'':'disabled'}><span class="bi">${ICON.print}</span>${PICK.size?`선택한 ${PICK.size}개 영역 묶어서 보기 · PDF`:'번호 앞 칸을 체크해 묶어서 PDF로'}</button></div>`:''})()}</div>
   <div class="areas" style="grid-template-columns:repeat(${A.length},minmax(0,1fr))">${A.map((a,i)=>{
     const m=MADE[keyOf(d,a.k)], p=pages[a.k]||[0,1,2,3,4], ready=isReady(a.k);
     let body;
@@ -824,7 +837,7 @@ function renderDay(){
       body=`<div class="act"><div class="soon">추후 개발 예정</div></div>`;
     }
     return `<div class="area ${m?AREA_K[i]:'none'} ${!m&&!ready?'off':''}" style="--cur:${AREA_COL[i]}">${m?PX:''}
-      <div class="num">0${i+1}</div>
+      <div class="num">${m?`<label class="pkc" title="묶어서 PDF로 저장할 영역"><input type="checkbox" data-pick="${a.k}" ${PICK.has(a.k)?'checked':''}><i></i></label>`:''}0${i+1}</div>
       <div class="ic">${ICON[a.k]}</div>
       <div><div class="en">${a.en}</div><div class="ko">${a.ko}</div></div>
       <div class="st ${m?'ok':''}">${m?'만들어짐':ready?'아직 없음':'준비 중'}</div>${body}</div>`}).join('')}</div>
@@ -832,6 +845,9 @@ function renderDay(){
   document.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.vt.split(':');let cur=pages[k]||[0,1,2,3,4];
     cur=cur.includes(+i)?cur.filter(x=>x!==+i):[...cur,+i].sort();if(!cur.length)return toast('한 가지 이상 골라 주세요');pages[k]=cur;renderDay()});
   document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>openPrint(b.dataset.print));
+  document.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?PICK.add(c.dataset.pick):PICK.delete(c.dataset.pick);renderDay()});
+  {const all=$('#pkAll');if(all)all.onclick=()=>{const made=A.filter(a=>MADE[keyOf(d,a.k)]).map(a=>a.k);PICK=PICK.size===made.length?new Set():new Set(made);renderDay()};
+   const go=$('#pkGo');if(go)go.onclick=()=>{if(PICK.size)openPrintMulti(A.map(a=>a.k).filter(k=>PICK.has(k)))}}
   document.querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>openFix(b.dataset.fix));
   document.querySelectorAll('[data-refile]').forEach(inp=>inp.onchange=()=>{const f=inp.files[0];inp.value='';if(!f)return;
     MK={area:inp.dataset.refile,rows:[],sent:[],title:'',imgs:[],edit:true};startMake(MK.area,f)});
@@ -1331,6 +1347,42 @@ async function openPrint(area){
     <div class="mk-foot"><button class="btn ghost" id="mkX">닫기</button><button class="btn" id="pvGo"><span class="bi">${ICON.print}</span>인쇄하기</button></div>`);
   fitPapers($('#mk'));
   $('#mkX').onclick=closeMk;$('#pvGo').onclick=()=>window.print();
+}
+/* 여러 영역을 한 번에: 고른 순서(01→02→03)대로 이어 붙여 미리보기 → 인쇄 또는 PDF 파일 하나로 저장 */
+const sheetsOf=(area,data)=>area==='write'?writeSheets(data):area==='order'?orderSheets(data):area==='drill'?drillSheets(data):area==='gram'?gramSheets(data):vocabSheets(data,pages[area]||[0,1,2,3,4]);
+async function openPrintMulti(list){
+  modal(`<div class="mk-head"><b>문제지를 묶는 중…</b></div>`);
+  let html='';const names=[];
+  try{for(const area of list){const r=await fetch('/api/handbank?key='+encodeURIComponent(keyOf(DAY,area)));const j=await r.json();if(!r.ok)throw new Error(j.error||'불러오지 못했어요');
+      html+=sheetsOf(area,j.data);const a=areasOf().find(x=>x.k===area);names.push(a?a.ko:area)}}
+  catch(e){closeMk();return toast(e.message)}
+  {const t=document.createElement('div');t.innerHTML=html;const ps=[...t.querySelectorAll(':scope>.paper')];   // 문제지 먼저 → 답지는 맨 뒤에 모아서
+   html=ps.filter(x=>!x.classList.contains('key')).concat(ps.filter(x=>x.classList.contains('key'))).map(x=>x.outerHTML).join('')}
+  let pa=$('#printArea');if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa)}
+  pa.innerHTML=html;
+  const n=pa.querySelectorAll('.paper').length,nk=pa.querySelectorAll('.paper.key').length;
+  modal(`<div class="mk-head"><b>묶어서 보기 · ${names.join(' + ')} · 모두 ${n}장</b><span>A4 · 영역 순서대로 문제지 ${n-nk}장 → 맨 뒤에 답지 ${nk}장</span></div>
+    <div class="pv">${html}</div>
+    <div class="mk-foot"><button class="btn ghost" id="mkX">닫기</button><button class="btn ghost" id="pvGo"><span class="bi">${ICON.print}</span>인쇄하기</button><button class="btn" id="pvPdf"><span class="bi">${ICON.print}</span>PDF 파일로 저장</button></div>`);
+  fitPapers($('#mk'));
+  $('#mkX').onclick=closeMk;$('#pvGo').onclick=()=>window.print();
+  $('#pvPdf').onclick=()=>savePdf($('#mk'),`Day${DAY}_${st.book}_${st.subj}_${LVNAME[st.lv].replace(/\s+/g,'')}_${names.join('+')}.pdf`);
+}
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+async function savePdf(root,name){
+  const b=$('#pvPdf'),t0=b.innerHTML;b.disabled=true;b.textContent='PDF 만드는 중…';
+  try{
+    await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    try{await document.fonts.ready}catch(e){}
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+    const ps=[...root.querySelectorAll('.pv .paper')];
+    for(let i=0;i<ps.length;i++){b.textContent=`PDF 만드는 중… ${i+1}/${ps.length}`;
+      const c=await html2canvas(ps[i],{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+      if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297)}
+    pdf.save(name);
+  }catch(e){toast('PDF를 만들지 못했어요 — 인쇄하기에서 "PDF로 저장"을 골라 주세요')}
+  b.disabled=false;b.innerHTML=t0;
 }
 function fitPapers(root){ // A4 한 장을 넘으면 글씨를 조금씩 줄임 (답지는 더 작게까지 — 항상 1장)
   root.querySelectorAll('.paper').forEach((p,i,a)=>{const min=p.querySelector('.akb')?6.5:p.querySelector('.vt,.mc')?6.5:9;let f=12;p.style.fontSize=f+'pt';const H=p.clientWidth*297/210;
