@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>정이조 | 숙제 기한표 생성기</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@800;900&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -205,6 +206,41 @@
   .cal3 .cal3-off{ background:#F6F7F7; }
   .cal3 .cal-noclass{ position:static; display:block; padding:2px 0; font-size:9.5px; border-radius:6px; }
 
+
+  /* ===== CI 테마 (화면·이미지/PDF 저장용 — 인쇄 흑백은 아래 @media print 그대로) ===== */
+  .doc-kick{display:none}
+  @media screen{
+    .page .doc-header{ background:#FBB800; border:2.5px solid #1A1717; box-shadow:4px 4px 0 #1A1717; border-radius:0;
+      padding:12px 16px; margin-bottom:14px; position:relative; justify-content:flex-start; gap:14px; }
+    .page .doc-header::after{ content:""; position:absolute; right:0; top:0; border-style:solid; border-width:0 22px 22px 0; border-color:transparent #1A1717 transparent transparent; }
+    .page .doc-kick{ display:inline-block; font-family:'Outfit',sans-serif; font-weight:900; font-size:15px; letter-spacing:.04em; color:#1A1717;
+      background:#fff; border:2px solid #1A1717; padding:3px 9px; }
+    .page .doc-kick i{ font-style:normal; color:#F0008A; }
+    .page .doc-title{ color:#1A1717; font-size:25px; }
+    .page .doc-sub u{ text-decoration-color:#F0008A; text-decoration-thickness:2px; }
+    .page table.dd, .page table.lt, .page .side-table{ border:2.5px solid #1A1717; box-shadow:4px 4px 0 #1A1717; }
+    .page table.dd th, .page table.dd td, .page table.lt th, .page table.lt td, .page .side-table th, .page .side-table td{ border-color:#1A1717; }
+    .page table.dd thead th.top, .page .side-table thead th{ background:#1A1717 !important; color:#fff !important; }
+    .page table.dd td.daylabel{ background:#F6F4EF; }
+    .page table.lt th{ background:#1A1717; }
+    .page td[style*="--accent"]{ color:#F0008A !important; }
+    .page .jrtest-note, .page .wl-note.wl-jr{ color:#F0008A; }
+    .page .side-title::before, .page .cal-title::before, .page .lesson-title::before{ content:""; display:inline-block; width:11px; height:11px; background:#FBB800; border:1.5px solid #1A1717; margin-right:7px; vertical-align:-1px; }
+    /* 요일 패턴 색(캘린더 배지): 월수=자홍 · 수금=노랑 · 월금=파랑 · 화목=자홍 / 글씨는 검정 */
+    .page .p-mw, .page .mc-mw, .page .p-tth, .page .mc-tth{ background:#F0008A !important; color:#1A1717 !important; }
+    .page .p-wf, .page .mc-wf{ background:#FBB800 !important; color:#1A1717 !important; }
+    .page .p-mf, .page .mc-mf{ background:#0076CF !important; color:#1A1717 !important; }
+    /* 수업요일 칸: 배경 없음 */
+    .page .p-mw-soft, .page .p-wf-soft, .page .p-mf-soft, .page table.dd td.p-tth{ background:#fff !important; color:#1A1717 !important; }
+    /* 과목 칸: 담임 안내문처럼 CI 색 글씨 + 검정 테두리 */
+    .page .sj{ font-family:'Outfit','Pretendard',sans-serif; font-weight:900; font-size:21px; letter-spacing:.03em; -webkit-text-stroke:1.2px #1A1717; paint-order:stroke fill; }
+    .page .sj-FW, .page .sj-RA{ color:#F0008A; } .page .sj-NS, .page .sj-AD{ color:#0076CF; } .page .sj-LF, .page .sj-GW{ color:#FBB800; }
+    .page .cal-badge{ border:1.5px solid #1A1717; font-weight:800; }
+    .page .cal-grid{ border:2.5px solid #1A1717; }
+    .page .cal-grid th, .page .cal-grid td{ border-color:#1A1717; }
+    .page .cal-noclass{ background:#1A1717; color:#FBB800; }
+    .page .footer-line{ border-top-color:#1A1717; }
+  }
   @media print{
     .panel{ display:none; }
 
@@ -941,6 +977,9 @@ function renderSideInputs(){
   </div>`;
 }
 
+/* 과목 코드에 CI 색 글씨 (화면·저장용 — 인쇄는 그대로 검정) */
+const sjHtml = t => String(t).replace(/\b(FW|NS|LF|RA|AD|GW)\b/g, '<span class="sj sj-$1">$1</span>');
+
 /* ============== Nation / Island / Globe 페이지 ============== */
 function renderNIGPage(){
   const lvl = LEVEL_DEFS[state.level];
@@ -956,7 +995,7 @@ function renderNIGPage(){
     bodyHtml = `
       <table class="dd">
         <tr><th class="pairhead" style="background:var(--ink);color:#fff;">단계</th><td colspan="${cols.length}" style="font-weight:800;color:var(--accent);">${esc(state.className)}</td></tr>
-        <tr><th class="pairhead" style="background:var(--paper);">과목</th>${cols.map(c=>`<td style="font-weight:800;">${c.label}</td>`).join('')}</tr>
+        <tr><th class="pairhead" style="background:var(--paper);">과목</th>${cols.map(c=>`<td style="font-weight:800;">${sjHtml(c.label)}</td>`).join('')}</tr>
         <tr><th class="pairhead" style="background:var(--paper);">수업요일</th><td colspan="${cols.length}" style="font-weight:800;">화 & 목</td></tr>
         <tr><th class="daylabel" style="background:var(--ink);color:#fff;">수업한 날</th>${cols.map(()=>`<th style="background:var(--ink);color:#fff;">과목별 숙제 검사날짜</th>`).join('')}</tr>
         ${Array.from({length:24},(_,i)=>i+1).map(n=>{
@@ -973,7 +1012,7 @@ function renderNIGPage(){
         <tr><th class="pairhead" style="background:var(--ink);color:#fff;">반명칭</th><td colspan="${pairs.length}" style="font-weight:800;color:var(--accent);">${esc(state.className)}</td></tr>
         <tr>
           <th class="paircode" style="background:var(--paper);">과목</th>
-          ${pairs.map(p=>`<td style="font-weight:800;">${lvl.showLabels ? state.schedule[p] : (state.schedule[p]===lvl.exempt? state.schedule[p] : '')}</td>`).join('')}
+          ${pairs.map(p=>`<td style="font-weight:800;">${sjHtml(lvl.showLabels ? state.schedule[p] : (state.schedule[p]===lvl.exempt? state.schedule[p] : ''))}</td>`).join('')}
         </tr>
         <tr>
           <th class="paircode" style="background:var(--paper);">수업요일</th>
@@ -997,7 +1036,7 @@ function renderNIGPage(){
 
   return `
     <div class="page-content">
-      <div class="doc-header"><div class="doc-title">📋 &nbsp;Homework Due Dates</div></div>
+      <div class="doc-header"><span class="doc-kick">HOMEWORK<i>.</i></span><div class="doc-title">📋 &nbsp;Homework Due Dates</div></div>
       <div class="doc-sub">아래 표를 보고 과목별 숙제 검사날짜를 핸드북 알림장에 적어주세요.<br>
       Day 8, 16, 24 수업날짜 또한 <u>밑줄</u> 부분에 적어주세요.</div>
       ${state.level==='Island'
@@ -1075,7 +1114,7 @@ function renderWindLessonPage(){
 
   return `
     <div class="page-content">
-      <div class="doc-header"><div class="doc-title">📋 &nbsp;Homework Due Dates — Wind</div></div>
+      <div class="doc-header"><span class="doc-kick">HOMEWORK<i>.</i></span><div class="doc-title">📋 &nbsp;Homework Due Dates — Wind</div></div>
       <div class="doc-sub">아래 표를 보고 숙제 검사 날짜를 핸드북 알림장에 적어주세요.<br>
       반명칭: <b style="color:var(--accent);">${esc(state.className)}</b> (${pat.label} Wind)</div>
       <div class="fill"><table class="lt">
@@ -1130,7 +1169,7 @@ function renderMasterCalendarPage(monthDate){
 
   return `
     <div class="page-content">
-      <div class="doc-header"><div class="doc-title">🗓️ &nbsp;전체 반 마스터 캘린더 — ${monthName}</div></div>
+      <div class="doc-header"><span class="doc-kick">HOMEWORK<i>.</i></span><div class="doc-title">🗓️ &nbsp;전체 반 마스터 캘린더 — ${monthName}</div></div>
       <div class="cal-title">
         <span class="cal-badge mc-mw" style="display:inline-block;">월&amp;수 (M/W)</span>
         <span class="cal-badge mc-wf" style="display:inline-block;">수&amp;금 (W/F)</span>
@@ -1236,7 +1275,7 @@ function renderWindCalendarPage(monthDate){
 
   return `
     <div class="page-content">
-      <div class="doc-header"><div class="doc-title">🗓️ &nbsp;Wind 월별 캘린더 — ${monthName}</div></div>
+      <div class="doc-header"><span class="doc-kick">HOMEWORK<i>.</i></span><div class="doc-title">🗓️ &nbsp;Wind 월별 캘린더 — ${monthName}</div></div>
       <div class="cal-title"><span class="cal-badge ${pat.cls}" style="display:inline-block;">${pat.label} Wind (${state.dayGroup})</span></div>
       <div class="fill"><table class="cal-grid">
         <thead><tr>${WEEKDAY_KO.map(w=>`<th>${w}</th>`).join('')}</tr></thead>
@@ -1308,7 +1347,7 @@ function renderWindCalendarsPage(months){
   const range = months.length ? `${months[0].getMonth()+1}월 ~ ${months[months.length-1].getMonth()+1}월` : '';
   return `
     <div class="page-content">
-      <div class="doc-header"><div class="doc-title">🗓️ &nbsp;Wind 캘린더 — ${range}</div></div>
+      <div class="doc-header"><span class="doc-kick">HOMEWORK<i>.</i></span><div class="doc-title">🗓️ &nbsp;Wind 캘린더 — ${range}</div></div>
       <div class="cal-title"><span class="cal-badge ${pat.cls}" style="display:inline-block;">${pat.label} Wind (${state.dayGroup})</span></div>
       <div class="cal3">${blocks.join('')}</div>
     </div>
