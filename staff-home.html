@@ -83,7 +83,7 @@
     <span class="brand">For Staff<span>.</span></span>
     <span class="who"><b id="whoName">-</b><span id="whoRoleLabel"></span></span>
   </div>
-  <span class="pill" id="logoutBtn">로그아웃</span>
+  <div style="display:flex;gap:8px;align-items:center"><a class="pill" id="crBtn" href="counseling-record.html" style="display:none">상담 기록</a><span class="pill" id="logoutBtn">로그아웃</span></div>
 </div>
 
 <div class="main">
@@ -104,7 +104,7 @@
       <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
       <div class="num"></div>
       <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">  <path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14"/><path d="M9 7l6 0"/><path d="M9 11l6 0"/><path d="M9 15l4 0"/></svg></div>
-      <div class="ttl"><div class="en">After Class</div><div class="ko">랩실 · 보강 · 상담 기록</div></div>
+      <div class="ttl"><div class="en">Laboratory</div><div class="ko">결석 보강 · 랩실</div></div>
     </div>
     <div class="box" id="box-jt" tabindex="0" role="button">
       <span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
@@ -179,7 +179,10 @@
   document.getElementById('box-coupon').onclick = () => {
     window.location.href = staffRole === 'director' ? 'coupon-director.html' : 'coupon-teacher.html';
   };
-  document.getElementById('box-cr').onclick = () => { window.location.href = 'after-class.html'; };   // 랩실·보강 (상담 기록 작성은 그 화면 오른쪽 위 버튼)
+  document.getElementById('box-cr').onclick = () => { window.location.href = 'after-class.html'; };   // Laboratory (결석 보강 · 랩실)
+  // 상담 기록은 Laboratory와 분리 — Ryan(cyjdj02)에게만 위쪽 버튼으로 보임 (counseling-record.html에도 같은 목록)
+  const CR_ACCESS = ['cyjdj02'];
+  if(CR_ACCESS.includes(staffId)) document.getElementById("crBtn").style.display = "";
   document.getElementById('box-jt').onclick = () => { window.location.href = 'jrtest.html'; };
   document.getElementById('box-cs').onclick = () => { window.location.href = 'class-screen.html'; };
   document.getElementById('box-hb').onclick = () => { window.location.href = 'handbook-bank.html'; };

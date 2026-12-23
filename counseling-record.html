@@ -299,7 +299,6 @@
   <span class="tbrand">Counseling Notes<span>.</span><small>상담 기록 작성</small></span>
   <span class="tsub">상담 종류를 고르고 채우면 오른쪽에 완성돼요</span>
   <span class="tsp"></span>
-  <a class="pill" href="after-class.html">After Class · 랩실·보강 ↗</a>
 </div>
 <div class="app">
   <div class="panel" id="panel"></div>
@@ -307,6 +306,7 @@
 </div>
 <script>
 if(!sessionStorage.getItem('staff_id')){ location.href='coupon-hub.html'; }
+else if(!['cyjdj02'].includes(sessionStorage.getItem('staff_id'))){ location.replace('staff-home.html'); }   // 상담 기록: Ryan(cyjdj02)만
 const CAMPUSES=['정이조주니어영어학원(목동)','정이조주니어(목2관)','정이조주니어(목3관)','정이조주니어(강서)','정이조주니어(동작)','정이조주니어(마포)','정이조주니어(가재울)','정이조주니어(김포운양)','정이조주니어(강동고덕)'];
 const WK=['일','월','화','수','목','금','토'];
 const HW=['매우 잘하고 있음','좀 더 보완이 필요해 보임','종종 안하거나 성실히 안함','숙제를 거의 안하고 있음'];

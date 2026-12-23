@@ -5,13 +5,16 @@ const crypto = require('crypto');
 //  AcSessions : A키(날짜|시간) B날짜 C시간 D강의실 E담당ID F담당 G고친ID H고친시각   — 보강 회차별 강의실·담당
 //  AcLog      : A시각 B한일 C기록ID D날짜 E종류 F학생 G반명 H누가ID I누가 J내용
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
-const REC = 'AcRecords', SES = 'AcSessions', LOG = 'AcLog';
+const REC = 'AcRecords', SES = 'AcSessions', LOG = 'AcLog', ONL = 'AcOnline';
+//  AcOnline   : A한글이름 B영문이름 C빅박스ID D빅박스PW E톡트리ID F톡트리PW G올린시각 — 학생 온라인 로그인 정보 (Ryan이 엑셀로 올림)
+const ONLINE_ADMIN = ['cyjdj02'];
 const HEAD = {
   [REC]: ['기록ID', '종류', '날짜', '시간', '반명', '학생', '담임ID', '담임', '교재', '온라인', '요청·가이드', '하원', '결석한날', '등원', '완료', '넣은ID', '넣은분', '넣은시각', '고친ID', '고친분', '고친시각', '완료ID', '완료한분', '완료시각', '지움'],
   [SES]: ['키', '날짜', '시간', '강의실', '담당ID', '담당', '고친ID', '고친시각'],
   [LOG]: ['시각', '한일', '기록ID', '날짜', '종류', '학생', '반명', '누가ID', '누가', '내용'],
+  [ONL]: ['한글이름', '영문이름', '빅박스ID', '빅박스PW', '톡트리ID', '톡트리PW', '올린시각'],
 };
-const COLS = { [REC]: 'Y', [SES]: 'H', [LOG]: 'J' };
+const COLS = { [REC]: 'Y', [SES]: 'H', [LOG]: 'J', [ONL]: 'G' };
 
 function b64u(input) {
   return Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -44,7 +47,7 @@ async function call(url, token, opt = {}) {
 async function ensureTabs(token) {
   const meta = await call(`${base()}?fields=sheets.properties.title`, token);
   const have = new Set((meta.sheets || []).map((x) => x.properties.title));
-  for (const t of [REC, SES, LOG]) {
+  for (const t of [REC, SES, LOG, ONL]) {
     if (have.has(t)) continue;
     await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: t } } }] }) });
     await call(`${base()}/values/${encodeURIComponent(`${t}!A1:${COLS[t]}1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) });
@@ -77,7 +80,7 @@ function normDate(v) {
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
 const js = (v) => { try { return JSON.parse(v || '{}'); } catch (e) { return {}; } };
 const toRec = (r) => ({ id: r[0], type: r[1] === 'mk' ? 'mk' : 'lab', date: normDate(r[2]), time: r[3] || '', cls: r[4] || '', stu: r[5] || '', hrId: r[6] || '', hr: r[7] || '',
-  book: js(r[8]), online: js(r[9]), note: r[10] || '', go: r[11] || '', absent: r[12] || '', att: r[13] === '1', done: r[14] === '1',
+  book: js(r[8]), online: js(r[9]), note: r[10] || '', go: r[11] || '', absent: r[12] || '', att: r[13] === '1', no: r[13] === 'x', done: r[14] === '1',
   byId: r[15] || '', by: r[16] || '', at: r[17] || '', upBy: r[19] || '', upAt: r[20] || '', doneBy: r[22] || '', doneAt: r[23] || '' });
 const toSes = (r) => ({ key: r[0], date: normDate(r[1]), time: r[2] || '', room: r[3] || '', tId: r[4] || '', t: r[5] || '' });
 // 들어온 값 정리 (교재: {subj:[..], day:n} · 온라인: {bb:['last','this'], tt:[..], bq:[..]})
@@ -85,6 +88,10 @@ function cleanBook(b) {
   const o = b && typeof b === 'object' ? b : {};
   const subj = (Array.isArray(o.subj) ? o.subj : []).map((x) => s(x, 4)).filter((x) => /^(LF|NS|FW|RA|GW|AD)$/.test(x));
   const day = Math.max(0, Math.min(24, parseInt(o.day, 10) || 0));
+  // MU: 과목마다 Day가 다를 수 있음 (월수금 짝) → days: {LF:2, NS:1}
+  const days = {};
+  if (o.days && typeof o.days === 'object') for (const k of subj) { const n = parseInt(o.days[k], 10); if (n >= 1 && n <= 24) days[k] = n; }
+  if (Object.keys(days).length) return { subj, day, days };
   return subj.length || day ? { subj, day } : {};
 }
 function cleanOnline(v) {
@@ -107,6 +114,21 @@ module.exports = async (req, res) => {
 
     if (req.method === 'GET') {
       const q = req.query || {};
+      if (q.online) {   // 그날 랩실 학생들의 온라인 정보만 (명단 이름 → 한글 이름으로 맞춤, 없으면 영문 이름이 하나뿐일 때)
+        let names = []; try { names = JSON.parse(q.names || '[]'); } catch (e) {}
+        names = (Array.isArray(names) ? names : []).map((x) => s(x, 40)).filter(Boolean).slice(0, 40);
+        const rows = (await read(token, ONL)).filter((r) => r[0] || r[1]).map((r) => ({ ko: r[0] || '', en: r[1] || '', bbId: r[2] || '', bbPw: r[3] || '', ttId: r[4] || '', ttPw: r[5] || '' }));
+        const ns = (x) => String(x || '').replace(/\s+/g, '').toLowerCase();
+        const out = {};
+        for (const n of names) {
+          const k = ns(n), words = String(n).toLowerCase().split(/[^a-z가-힣]+/).filter(Boolean);
+          let m = rows.filter((r) => ns(r.ko).length >= 2 && k.includes(ns(r.ko)));
+          if (m.length > 1) { const e = m.filter((r) => r.en && words.includes(r.en.toLowerCase())); if (e.length) m = e; }
+          if (!m.length) m = rows.filter((r) => r.en && words.includes(r.en.toLowerCase()));
+          out[n] = m.slice(0, 6);
+        }
+        return res.status(200).json({ online: out, total: rows.length });
+      }
       if (q.log) {   // 로그 탭: 최근 것부터 (날짜를 주면 그 날 것만)
         const lg = (await read(token, LOG)).filter((r) => r[0]);
         const d = s(q.date, 10);
@@ -129,6 +151,16 @@ module.exports = async (req, res) => {
     const boss = role === 'director';
     const log = (act, o, detail) => append(token, LOG, [[now(), act, o.id || '', o.date || '', o.type === 'mk' ? 'Make-up' : 'Lab', o.stu || '', o.cls || '', me, meName, s(detail, 300)]]);
 
+    if (b.action === 'online') {   // 온라인 정보 엑셀 올리기 — 통째로 바꿈 (Ryan만)
+      if (!ONLINE_ADMIN.includes(me)) return res.status(403).json({ error: '올릴 수 있는 계정이 아니에요' });
+      const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 2000).map((r) => [s(r[0], 30), s(r[1], 30), s(r[2], 60), s(r[3], 60), s(r[4], 60), s(r[5], 60), now()])
+        .filter((r) => r[0] || r[1]);
+      if (!rows.length) return res.status(400).json({ error: '학생 줄을 못 찾았어요' });
+      await call(`${base()}/values/${encodeURIComponent(`${ONL}!A2:G`)}:clear`, token, { method: 'POST', body: '{}' });
+      await call(`${base()}/values/${encodeURIComponent(`${ONL}!A2:G${rows.length + 1}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: rows }) });
+      await append(token, LOG, [[now(), '온라인 정보 올림', '', '', '', '', '', me, meName, `${rows.length}명`]]);
+      return res.status(200).json({ ok: true, n: rows.length });
+    }
     if (b.action === 'session') {   // 보강 회차의 강의실·담당 정하기 (누구나)
       const date = s(b.date, 10), time = s(b.time, 20);
       if (!isDate(date) || !time) return res.status(400).json({ error: '날짜·시간이 필요해요' });
@@ -143,7 +175,7 @@ module.exports = async (req, res) => {
     if (b.action === 'add') {
       const type = b.type === 'mk' ? 'mk' : 'lab', date = s(b.date, 10), time = s(b.time, 20), stu = s(b.stu, 40).trim(), cls = s(b.cls, 30);
       if (!isDate(date) || !time || !stu) return res.status(400).json({ error: '날짜·시간·학생이 필요해요' });
-      if (rows.some((r) => r[0] && r[24] !== '1' && r[1] === type && normDate(r[2]) === date && r[5] === stu && r[4] === cls))
+      if (rows.some((r) => r[0] && r[24] !== '1' && r[1] === type && normDate(r[2]) === date && r[5] === stu && r[4] === cls && String(r[12] || '') === s(b.absent, 30)))
         return res.status(409).json({ error: '이 날 이미 넣은 학생이에요 (보드에서 고칠 수 있어요)' });
       const id = 'A' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       const o = { id, type, date, time, cls, stu };
@@ -184,10 +216,10 @@ module.exports = async (req, res) => {
     }
     if (b.action === 'att' || b.action === 'done') {   // 등원·출석 / 완료 — 누구나 (되돌리기도)
       const on = !!b.on;
-      if (b.action === 'att') { r[13] = on ? '1' : ''; }
+      if (b.action === 'att') { r[13] = on ? (b.no ? 'x' : '1') : ''; }   // MU: '1' 출석 · 'x' 미출석
       else { r[14] = on ? '1' : ''; r[21] = on ? me : ''; r[22] = on ? meName : ''; r[23] = on ? now() : ''; }
       await putRow(token, REC, idx, r);
-      await log(b.action === 'att' ? (on ? (cur.type === 'mk' ? '출석' : '등원') : (cur.type === 'mk' ? '출석 취소' : '등원 취소')) : (on ? '완료' : '완료 되돌리기'), cur, '');
+      await log(b.action === 'att' ? (on ? (b.no ? '미출석' : cur.type === 'mk' ? '출석' : '등원') : (cur.type === 'mk' ? '출석 취소' : '등원 취소')) : (on ? '완료' : '완료 되돌리기'), cur, '');
       return res.status(200).json({ ok: true, record: toRec(r) });
     }
     return res.status(400).json({ error: 'unknown action' });

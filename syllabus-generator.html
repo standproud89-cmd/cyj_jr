@@ -241,6 +241,70 @@
     .page .cal-noclass{ background:#1A1717; color:#FBB800; }
     .page .footer-line{ border-top-color:#1A1717; }
   }
+
+  /* ===== 가운데 A4는 화면 높이에 맞춰 한 장 · 오른쪽에 "만든 목록" (드래그해서 가운데로) ===== */
+  .app{ height:100vh; overflow:hidden; }
+  .mainx{ flex:1; min-width:0; display:flex; align-items:flex-start; justify-content:flex-start; gap:24px; height:100vh; overflow:auto; padding:0 18px 0 26px; }
+  .mainx .stage{ flex:0 0 auto; padding:18px 0 18px 0; flex-direction:row; flex-wrap:wrap; align-items:flex-start; justify-content:flex-start; gap:18px; min-width:0; }
+  .mainx .stage>.edit-bar,.mainx .stage>.stg-bar,.mainx .stage>.empty,.mainx .stage>:not(.pp):not(.page):not(.page-label){ flex-basis:100%; }
+  .mainx .stage .pp{ display:flex; flex-direction:column; gap:6px; }
+  .mainx .stage .page-label{ margin:0; }
+  .mainx .stage .pgbox{ position:relative; overflow:hidden; }
+  .mainx .stage:not(.exporting) .pgbox>.page{ transform:scale(var(--k,1)); transform-origin:top left; }
+  .mainx .stage.exporting .pgbox{ width:auto !important; height:auto !important; overflow:visible; }
+  .mainx .stage.drop .pgbox{ outline:4px dashed #FBB800; outline-offset:6px; }
+  .stg-bar{ display:flex; align-items:center; gap:10px; }
+  .rail-add{ border:2px solid #1A1717; background:#FBB800; color:#1A1717; border-radius:99px; padding:7px 14px; font:800 13px 'Pretendard',sans-serif; cursor:pointer; box-shadow:2px 2px 0 #1A1717; }
+  .rail-add:hover{ transform:translate(-1px,-1px); box-shadow:3px 3px 0 #1A1717; }
+  .rail{ flex:1 1 0; min-width:300px; position:sticky; top:0; height:100vh; overflow-y:auto; padding:18px 6px 18px 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-content:start; }
+  .rail>h4,.rail>.rh,.rail>.re{ grid-column:1/-1; }
+  .rail h4{ margin:0; font:800 14px 'Pretendard',sans-serif; color:#1A1717; display:flex; align-items:center; gap:7px; }
+  .rail h4::before{ content:""; width:11px; height:11px; background:#FBB800; border:2px solid #1A1717; }
+  .rail h4 small{ font-weight:600; color:#8A857C; }
+  .rail .rh{ font-size:11.5px; color:#6E6A63; line-height:1.45; margin-top:-4px; }
+  .rail .ri{ position:relative; border:2px solid #1A1717; border-radius:12px; background:#fff; box-shadow:3px 3px 0 #1A1717; padding:9px; cursor:grab; display:flex; flex-direction:column; gap:5px; margin-right:3px; }
+  .rail .ri:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 #1A1717; }
+  .rail .ri.cur{ outline:3px solid #FBB800; outline-offset:2px; }
+  .rail .ri.new{ animation:riNew .9s ease; }
+  @keyframes riNew{ 0%{ transform:translateX(30px); opacity:0 } 100%{ transform:none; opacity:1 } }
+  .rail .ri img{ width:100%; aspect-ratio:210/297; object-fit:cover; object-position:top; border:1px solid #E6E2DA; border-radius:4px; display:block; background:#fff; pointer-events:none; }
+  .rail .ri b{ font-size:15px; font-weight:800; color:#1A1717; line-height:1.25; word-break:keep-all; }
+  .rail .ri span{ font-size:12px; color:#6E6A63; font-weight:600; }
+  .rail .ri .rx{ position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:50%; border:1.5px solid #1A1717; background:#fff; font-size:12px; line-height:1; cursor:pointer; display:none; }
+  .rail .ri:hover .rx{ display:block; }
+  .rail .re{ border:2px dashed #C9C3B8; border-radius:10px; padding:16px 10px; font-size:12px; color:#8A857C; text-align:center; line-height:1.5; }
+
+  /* ===== 왼쪽 입력창 — 정이조 CI 톤 ===== */
+  .panel{ background:#fff; border-right:2.5px solid #1A1717; }
+  .panel .brand-mark{ background:#FBB800 !important; color:#1A1717 !important; border:2px solid #1A1717; border-radius:10px; font-family:'Outfit','Pretendard',sans-serif; }
+  .panel .brand-text{ color:#1A1717; font-weight:900; }
+  .panel .back-link{ border:2px solid #1A1717 !important; color:#1A1717 !important; border-radius:99px; font-weight:800; }
+  .panel .back-link:hover{ background:#FFF6DC; }
+  .panel .section-title{ color:#1A1717 !important; font-weight:900; display:flex; align-items:center; gap:7px; letter-spacing:0; }
+  .panel .section-title::before{ content:""; width:11px; height:11px; background:#FBB800; border:2px solid #1A1717; flex:0 0 auto; }
+  .panel .field label{ color:#1A1717; font-weight:700; }
+  .panel .field input[type=text],.panel .field input[type=date],.panel .field input[type=tel],.panel .field select,.panel input[type=date],.panel select{ border:1.5px solid #1A1717 !important; border-radius:10px; }
+  .panel .field input:focus,.panel .field select:focus,.panel input:focus,.panel select:focus{ outline:3px solid #FBB800 !important; outline-offset:0; box-shadow:none !important; }
+  .panel .seg{ border:2px solid #1A1717 !important; border-radius:12px; overflow:hidden; background:#fff; }
+  .panel .seg button{ border-color:#1A1717 !important; color:#1A1717; font-weight:700; }
+  .panel .seg button.active{ background:#FBB800 !important; color:#1A1717 !important; font-weight:900; }
+  .panel .hq-drop{ border:2px dashed #1A1717 !important; background:#FFF9E6 !important; color:#1A1717 !important; }
+  .panel .hq-drop.over{ background:#FFE7A0 !important; }
+  .panel .hq-file{ border:1.5px solid #1A1717 !important; background:#fff !important; }
+  .panel .hq-file b{ color:#F0008A !important; }
+  .panel .hq-status .ok,.panel .hq-status b{ color:#1A1717 !important; }
+  .panel .pair-card,.panel .class-card,.panel .count-row{ border:2px solid #1A1717 !important; border-radius:12px; box-shadow:3px 3px 0 #1A1717; background:#fff !important; }
+  .panel .class-code-preview{ color:#F0008A !important; font-family:'Outfit','Pretendard',sans-serif; font-weight:800; }
+  .panel .stepper button{ border:2px solid #1A1717 !important; color:#1A1717; }
+  .panel .del-btn{ border:1.5px solid #1A1717 !important; color:#1A1717 !important; }
+  .panel .add-link{ color:#1A1717 !important; font-weight:800; text-decoration:underline; text-decoration-color:#FBB800; text-decoration-thickness:3px; }
+  .panel .btn{ border:2px solid #1A1717 !important; border-radius:99px !important; font-weight:800; color:#1A1717; }
+  .panel .btn-primary{ background:#1A1717 !important; color:#fff !important; box-shadow:3px 3px 0 #FBB800; }
+  .panel .btn-primary:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 #FBB800; }
+  .panel .btn-secondary{ background:#fff !important; color:#1A1717 !important; box-shadow:3px 3px 0 #1A1717; }
+  .panel .btn-secondary:hover{ background:#FFF6DC !important; transform:translate(-1px,-1px); box-shadow:4px 4px 0 #1A1717; }
+  .panel .holiday-row button{ border:1.5px solid #1A1717 !important; }
+  @media print{ .rail,.stg-bar{ display:none !important; } .app,.mainx{ height:auto !important; overflow:visible !important; display:block !important; padding:0 !important; } .mainx .stage .page{ transform:none !important; } .mainx .stage .pgbox{ width:auto !important; height:auto !important; overflow:visible !important; } .mainx .stage .pp{ display:block !important; } }
   @media print{
     .panel{ display:none; }
 
@@ -291,7 +355,7 @@
 <body>
 <div class="app">
   <div class="panel" id="panel"></div>
-  <div class="stage" id="stage"></div>
+  <div class="mainx"><div class="stage" id="stage"></div><aside class="rail" id="rail"></aside></div>
 </div>
 
 <script>
@@ -1457,6 +1521,81 @@ function fitPages(){
     }
   });
 }
+
+const RAIL={ ls:'cyj-syllabus-rail', max:14, title:'만든 기한표',
+  ready:()=>!!state.hq,
+  key:()=>[state.level,state.dayGroup,state.className,state.campus].join('|'),
+  name:()=>`${state.className||state.level} ${state.dayGroup==='MWF'?'월수금':'화목'}`,
+  sub:()=>`${state.level} · ${state.campus.replace('정이조주니어','').replace(/[()]/g,'')||'동작'}`,
+  snap:()=>{ const {hq,...rest}=state; return { st:JSON.parse(JSON.stringify(rest)), ov:JSON.parse(JSON.stringify(sideTableOverrides||{})) }; },
+  load:s=>{ Object.assign(state, s.st, { hq:state.hq }); sideTableOverrides=s.ov||{}; try{ localStorage.setItem('cyj-syllabus-campus', state.campus); }catch(e){} }
+};
+
+/* =====================================================
+   오른쪽 "만든 목록": 저장(이미지·PDF·인쇄)하거나 "오른쪽에 담기"를 누르면 오른쪽에 쌓이고,
+   끌어서 가운데 A4에 놓거나 누르면 그 설정으로 바뀌어요. (이 컴퓨터에 저장)
+   ===================================================== */
+function railItems(){ try{ return JSON.parse(localStorage.getItem(RAIL.ls)||'[]'); }catch(e){ return []; } }
+function railSave(list){ for(let n=list.length;n>=0;n--){ try{ localStorage.setItem(RAIL.ls, JSON.stringify(list.slice(0,n))); return; }catch(e){} } }
+let railBusy=false;
+async function railAdd(){
+  if(railBusy) return; const st=document.getElementById('stage'); const pg=st && st.querySelector('.page'); if(!pg || !RAIL.ready()) return;
+  railBusy=true; let th='';
+  try{ st.classList.add('exporting'); const c=await html2canvas(pg,{ scale:.55, useCORS:true, backgroundColor:'#ffffff', logging:false }); th=c.toDataURL('image/jpeg',.7); }catch(e){}
+  finally{ st.classList.remove('exporting'); railBusy=false; fitStageK(); }
+  const k=RAIL.key(); let list=railItems().filter(x=>x.k!==k);
+  list.unshift({ k, name:RAIL.name(), sub:RAIL.sub(), th, s:RAIL.snap(), at:Date.now() });
+  railSave(list.slice(0,RAIL.max)); renderRail(k);
+}
+async function railOpen(k){ const it=railItems().find(x=>x.k===k); if(!it) return;
+  if(RAIL.ready() && RAIL.key()!==k) await railAdd();   // 지금 보던 것도 오른쪽에 남겨 두고 바꿈 (작업한 게 사라지지 않게)
+  RAIL.load(it.s); renderAll(); }
+function renderRail(fresh){
+  const el=document.getElementById('rail'); if(!el) return; const list=railItems(), cur=RAIL.ready()?RAIL.key():'';
+  el.innerHTML=`<h4>${RAIL.title} <small>${list.length}</small></h4><div class="rh">끌어서 가운데에 놓거나 누르면 그걸로 바뀌어요</div>`+
+    (list.length? list.map(x=>`<div class="ri ${x.k===cur?'cur':''} ${x.k===fresh?'new':''}" draggable="true" data-rk="${esc(x.k)}" title="끌어서 가운데에 놓으면 바뀌어요">
+      <button class="rx" data-rdel="${esc(x.k)}" title="목록에서 빼기">✕</button>${x.th?`<img src="${x.th}" alt="">`:''}<b>${esc(x.name)}</b><span>${esc(x.sub)}</span></div>`).join('')
+    : `<div class="re">가운데 "오른쪽에 담기"나<br>이미지·PDF 저장을 누르면<br>여기에 쌓여요</div>`);
+  el.querySelectorAll('.ri').forEach(d=>{
+    d.ondragstart=e=>{ e.dataTransfer.setData('text/plain','rail:'+d.dataset.rk); e.dataTransfer.effectAllowed='copy'; };
+    d.onclick=e=>{ if(e.target.closest('.rx')) return; railOpen(d.dataset.rk); };
+  });
+  el.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); railSave(railItems().filter(x=>x.k!==b.dataset.rdel)); renderRail(); });
+}
+function fitStageK(){
+  const st=document.getElementById('stage'); const pg=st && st.querySelector('.page'); if(!pg || st.classList.contains('exporting')) return;
+  const W=pg.offsetWidth, H=pg.offsetHeight, bx=pg.parentElement;
+  const top=bx.getBoundingClientRect().top - st.closest('.mainx').getBoundingClientRect().top + st.closest('.mainx').scrollTop;
+  const k=Math.max(.35, Math.min(1, (window.innerHeight - top - 22) / H));
+  st.style.setProperty('--k', k.toFixed(3));
+  st.querySelectorAll('.pgbox').forEach(b=>{ b.style.width=(W*k)+'px'; b.style.height=(H*k)+'px'; });
+  /* 가운데 폭을 A4에 딱 맞춰서 오른쪽 목록이 바로 옆에 붙게 */
+  st.style.width=''; const mx=st.closest('.mainx'), room=mx.clientWidth-44-300-24;
+  const pps=[...st.querySelectorAll('.pp')]; if(!pps.length) return;
+  const w1=pps[0].getBoundingClientRect().width, per=Math.max(1,Math.floor((room+18)/(w1+18))), cols=Math.min(pps.length,per);
+  st.style.width=(cols*w1+(cols-1)*18+2)+'px';
+}
+function afterStage(){
+  const st=document.getElementById('stage'); if(!st) return;
+  [...st.querySelectorAll(':scope>.page')].forEach(pg=>{ const pp=document.createElement('div'); pp.className='pp'; const lb=pg.previousElementSibling;
+    pg.before(pp); if(lb && lb.classList.contains('page-label')) pp.appendChild(lb); const bx=document.createElement('div'); bx.className='pgbox'; bx.appendChild(pg); pp.appendChild(bx); });
+  if(st.querySelector('.page')){ const host=st.querySelector('.edit-bar'); const b=document.createElement('button'); b.className='rail-add'; b.type='button'; b.textContent='오른쪽에 담기 →'; b.onclick=railAdd;
+    if(host){ host.appendChild(b); } else { const bar=document.createElement('div'); bar.className='stg-bar'; bar.appendChild(b); st.prepend(bar); } }
+  fitStageK(); renderRail();
+}
+(function railInit(){
+  const st=document.getElementById('stage');
+  st.addEventListener('dragover',e=>{ if([...e.dataTransfer.types].includes('text/plain')){ e.preventDefault(); st.classList.add('drop'); } });
+  st.addEventListener('dragleave',e=>{ if(!st.contains(e.relatedTarget)) st.classList.remove('drop'); });
+  st.addEventListener('drop',e=>{ st.classList.remove('drop'); const d=e.dataTransfer.getData('text/plain')||''; if(d.startsWith('rail:')){ e.preventDefault(); railOpen(d.slice(5)); } });
+  window.addEventListener('resize',fitStageK);
+  window.addEventListener('afterprint',()=>railAdd());
+  const _rs=renderStage; renderStage=function(){ const r=_rs.apply(this,arguments); afterStage(); return r; };
+  const full=async(fn,args)=>{ const st2=document.getElementById('stage'); st2.classList.add('exporting'); st2.dataset.keepExp='1';
+    try{ return await fn.apply(null,args); } finally{ delete st2.dataset.keepExp; st2.classList.remove('exporting'); fitStageK(); } };   // 저장할 땐 원래 A4 크기로
+  const _pdf=exportPDF; exportPDF=async function(){ const r=await full(_pdf,arguments); railAdd(); return r; };
+  const _img=exportImages; exportImages=async function(){ const r=await full(_img,arguments); railAdd(); return r; };
+})();
 function renderAll(){ renderPanel(); renderStage(); }
 hqRestore();
 renderAll();
