@@ -286,9 +286,15 @@ function stOf(ko){
   if(miss<=D.limit)return 'ok';
   return 'x';
 }
-async function load(){
-  const r=await fetch(`${API}?month=${MONTH}&cls=${encodeURIComponent(CLS)}`);const j=await r.json().catch(()=>({error:'서버 응답 오류'}));
-  if(!r.ok||j.error){$('#board').innerHTML=`<div class="empty"><b>${L('불러오지 못했어요','Could not load')}</b>${esc(j.error||'')}</div>`;return}
+let LOADTRY=0;
+async function load(){   // 2026-12-24: 접속이 몰려 못 받으면 보던 판은 그대로 두고 알림 없이 다시 받아요
+  const want=MONTH+'|'+CLS;let r,j;
+  try{r=await fetch(`${API}?month=${MONTH}&cls=${encodeURIComponent(CLS)}&t=${Date.now()}`,{cache:'no-store'});j=await r.json()}catch(e){j={error:'net'}}
+  if(want!==MONTH+'|'+CLS)return;
+  if(!r||!r.ok||j.error){LOADTRY++;
+    if(!D||D._for!==want)$('#board').innerHTML=`<div class="empty"><b>${L('불러오는 중이에요','Loading…')}</b></div>`;
+    setTimeout(()=>{if(want===MONTH+'|'+CLS)load()},Math.min(1500*LOADTRY,8000));return}
+  LOADTRY=0;j._for=want;
   D=j;if(SEL&&stOf(SEL)!=='ok')SEL='';render();
 }
 function render(){
@@ -428,7 +434,7 @@ async function pick(i,t){
   drum();t.style.transform='rotateY(90deg) scale(1.08)';
   const [res]=await Promise.all([api({action:'draw',month:MONTH,cls:CLS,idx:i,ko:who,en:enOf(who)}).catch(e=>e),wait(650)]);
   BUSY=false;
-  if(res instanceof Error){t.style.transform='';alert(res.message);if(res.data&&res.data.taken)SEL='';return load()}
+  if(res instanceof Error){t.style.transform='';alert(res.data&&res.data.error&&!/^\{|quota|RESOURCE/i.test(res.data.error)?res.message:L('접속이 잠깐 몰렸어요. 한 번 더 눌러 주세요','Busy — please tap again'));if(res.data&&res.data.taken)SEL='';return load()}
   D.coupons.push(res.coupon);SEL='';render();confetti(res.coupon.k);fanfare(res.coupon.k);show(res.coupon);
 }
 function show(c){
@@ -541,7 +547,7 @@ $('#cls').onchange=e=>{if(BUSY)return;CLS=e.target.value;SEL='';try{sessionStora
 $('#mon').onchange=e=>{if(BUSY)return;MONTH=e.target.value;SEL='';load()};
 $('#back').textContent='← For Staff';
 render();load();
-setInterval(()=>{if(!BUSY&&!document.querySelector('.ov')&&document.visibilityState==='visible')load()},15000);   // 다른 기기에서 뽑은 것도 15초마다 반영
+setInterval(()=>{if(!BUSY&&!LOADTRY&&!document.querySelector('.ov')&&document.visibilityState==='visible')load()},20000);   // 다른 기기에서 뽑은 것도 20초마다 반영 (접속 몰림 줄이려고 15→20초)
 </script>
 </body>
 </html>

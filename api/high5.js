@@ -27,7 +27,9 @@ const DECK = [...Array(10).fill('wrong'), ...Array(3).fill('st1'), ...Array(5).f
 function b64u(input) {
   return Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
+let TOKEN = null, TOKEN_EXP = 0;   // 토큰은 50분 동안 다시 씀 (요청마다 새로 받지 않게)
 async function getAccessToken() {
+  if (TOKEN && Date.now() < TOKEN_EXP) return TOKEN;
   let creds;
   try { creds = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '{}'); }
   catch (e) { throw new Error('GOOGLE_SERVICE_ACCOUNT_JSON 환경변수가 올바른 JSON 형식이 아니에요: ' + e.message); }
@@ -43,14 +45,20 @@ async function getAccessToken() {
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) });
   const data = await res.json();
   if (!data.access_token) throw new Error('구글 토큰 발급 실패: ' + JSON.stringify(data));
+  TOKEN = data.access_token; TOKEN_EXP = Date.now() + 50 * 60e3;
   return data.access_token;
 }
 const base = () => `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}`;
-async function call(url, token, opt = {}) {
-  const res = await fetch(url, { ...opt, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
-  const data = await res.json();
-  if (data.error) throw new Error(JSON.stringify(data.error));
-  return data;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function call(url, token, opt = {}) {   // 구글 한도(분당 60회)에 걸리면 잠깐 쉬었다가 다시 (최대 4번)
+  for (let k = 0; ; k++) {
+    const res = await fetch(url, { ...opt, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
+    const data = await res.json().catch(() => ({ error: { code: res.status, message: 'bad json' } }));
+    if (!data.error) return data;
+    const code = data.error.code || res.status;
+    if (k < 4 && (code === 429 || code >= 500)) { await wait(700 * 2 ** k + Math.random() * 400); continue; }
+    throw Object.assign(new Error(JSON.stringify(data.error)), { code });
+  }
 }
 let TABS_OK = false;
 async function ensureTabs(token) {
@@ -71,14 +79,20 @@ async function read(token, tab) {
 async function putRow(token, tab, idx, vals) {   // idx: 0부터 (2행부터 시작)
   await call(`${base()}/values/${encodeURIComponent(`${tab}!A${idx + 2}:${COLS[tab]}${idx + 2}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [vals] }) });
 }
-async function append(token, tab, rows) {   // 마지막 줄 다음 칸을 직접 지정해서 씀
+async function append(token, tab, rows) {   // 2026-12-24: 구글 append로 한 번에 — 여러 반이 동시에 써도 서로 덮어쓰지 않음
   if (!rows.length) return;
-  const d = await call(`${base()}/values/${encodeURIComponent(`${tab}!A1:A`)}`, token);
-  const all = d.values || [];
-  let last = all.length; while (last > 0 && !String((all[last - 1] || [])[0] || '').trim()) last--;
-  const start = Math.max(last, 1) + 1;
-  await call(`${base()}/values/${encodeURIComponent(`${tab}!A${start}:${COLS[tab]}${start + rows.length - 1}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: rows }) });
+  await call(`${base()}/values/${encodeURIComponent(`${tab}!A1:${COLS[tab]}`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, token, { method: 'POST', body: JSON.stringify({ values: rows }) });
 }
+async function readMany(token, tabs) {   // 여러 탭을 읽기 1번으로 (화면 새로고침마다 6번 → 1번)
+  const q = tabs.map((t) => 'ranges=' + encodeURIComponent(`${t}!A2:Z`)).join('&');
+  try {
+    const d = await call(`${base()}/values:batchGet?${q}`, token);
+    return (d.valueRanges || []).map((v) => v.values || []);
+  } catch (e) {   // 스피킹탑 명단 탭이 아직 없을 때 등 — 탭마다 따로
+    return Promise.all(tabs.map((t) => read(token, t)));
+  }
+}
+const CACHE = new Map();   // 같은 반을 여러 화면이 보고 있을 때 3초 동안은 같은 결과를 씀 (뽑기·저장하면 바로 지움)
 const s = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
 const now = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 const clsNorm = (c) => String(c || '').toUpperCase().replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')');
@@ -107,7 +121,9 @@ module.exports = async (req, res) => {
       const q = req.query || {};
       const month = s(q.month, 7), cls = clsNorm(q.cls);
       if (!MONTHS.includes(month) || !H5_CLASSES.includes(cls)) return res.status(400).json({ error: '월·반을 골라요' });
-      const [br, cp, hw, ro, st, hd] = await Promise.all([read(token, BRD), read(token, CPN), read(token, HW), read(token, ROSTER), read(token, STU), read(token, HIDE)]);
+      const ck = month + '|' + cls, hit = CACHE.get(ck);
+      if (hit && Date.now() - hit.t < 3000) return res.status(200).json(hit.j);
+      const [br, cp, hw, ro, st, hd] = await readMany(token, [BRD, CPN, HW, ROSTER, STU, HIDE]);
       const b = br.find((r) => r[0] === month + '|' + cls);
       const seen = new Set(), roster = [];
       hd.forEach((r) => { if (r[0] && r[5] !== '1' && clsNorm(r[0]) === cls) seen.add(String(r[1] || '').trim()); });   // High5에서 뺀 학생은 안 보임
@@ -124,14 +140,17 @@ module.exports = async (req, res) => {
       roster.sort((a, b2) => a.ko.localeCompare(b2.ko, 'ko'));
       const hwMap = {};
       hw.forEach((r) => { if (r[1] === month && r[2] === cls && r[3]) hwMap[r[3]] = missOf(r[4]); });
-      return res.status(200).json({
+      const out = {
         board: b ? { deck: String(b[3] || '').split(','), by: b[5] || '', at: b[6] || '' } : null,
         coupons: cp.filter((r) => r[0] && r[14] !== '1' && r[2] === cls).map(toCpn),
         hw: hwMap, roster, limit: limitOf(cls),
-      });
+      };
+      CACHE.set(ck, { t: Date.now(), j: out });
+      return res.status(200).json(out);
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    CACHE.clear();
     const me = s(b.me, 30), meName = s(b.meName, 30);
     if (!me) return res.status(401).json({ error: '로그인이 필요해요' });
     const log = (act, o, detail) => append(token, LOG, [[now(), act, o.month || '', o.cls || '', o.ko || '', o.idx >= 0 ? String(o.idx + 1) + '번' : '', KN[o.k] || '', o.id || '', me, meName, s(detail, 400)]]).catch(() => {});
@@ -245,6 +264,15 @@ module.exports = async (req, res) => {
       const id = 'H' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
       const vals = [id, month, cls, ko, en, String(i), deck[i], me, meName, now(), '', '', '', '', ''];
       await append(token, CPN, [vals]);
+      // 두 기기에서 같은 순간 같은 칸(또는 같은 학생)을 뽑았으면 시트에 먼저 들어간 것만 남기고 내 것은 지움
+      const all = await read(token, CPN), live = all.map((r, k) => ({ r, k })).filter((x) => x.r[0] && x.r[14] !== '1' && x.r[1] === month && x.r[2] === cls);
+      const mine = live.find((x) => x.r[0] === id);
+      const first = live.find((x) => parseInt(x.r[5], 10) === i || x.r[3] === ko);
+      if (mine && first && first.r[0] !== id) {
+        const v = mine.r.slice(); while (v.length < 15) v.push(''); v[14] = '1';
+        await putRow(token, CPN, mine.k, v);
+        return no(parseInt(first.r[5], 10) === i ? `${i + 1}번은 방금 다른 기기에서 먼저 뽑았어요` : `${ko} 학생은 방금 다른 기기에서 먼저 뽑았어요`, { taken: true });
+      }
       await log('뽑기', toCpn(vals), `Day ${{ '2026-12': 8, '2027-01': 16, '2027-02': 24 }[month]} 뽑기`);
       return res.status(200).json({ ok: true, coupon: toCpn(vals) });
     }
