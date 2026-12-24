@@ -407,11 +407,10 @@ const myClsNames=()=>{const a=new Set(SCH_LIST.filter(x=>x.teacher===ME.name).ma
 function dirRows(){const q=DIRQ.trim().toLowerCase().replace(/\s+/g,''),out=[];
   if(!DIR)return out;
   if(q){DIR.forEach(o=>{const k=(o.ko+o.en+(o.cls||[]).join('')).toLowerCase().replace(/\s+/g,'');if(k.includes(q))(o.cls.length?o.cls:['']).forEach(c=>out.push({o,c}))})}
-  else{const my=myClsNames();DIR.forEach(o=>o.cls.forEach(c=>{if(my.has(c))out.push({o,c})}));out.sort((a,b)=>a.c.localeCompare(b.c,undefined,{numeric:true})||stuName(a.o).localeCompare(stuName(b.o),'ko'))}
   return out.slice(0,80)}
 function drawSide(){const el=$('#sideL');if(!el)return;
   const R=dirRows(),q=DIRQ.trim();let last='';
-  el.innerHTML=!DIR?'<div class="hint">학생 명단 불러오는 중…</div>':!R.length?`<div class="hint">${q?`'${esc(q)}' 학생을 못 찾았어요`:'담임 반 학생이 없어요 · 위에서 이름으로 찾아요'}</div>`
+  el.innerHTML=!DIR?'<div class="hint">학생 명단 불러오는 중…</div>':!R.length?`<div class="hint">${q?`'${esc(q)}' 학생을 못 찾았어요`:`전체 학생 ${DIR.length}명 중에서 찾아요<br>이름(한글·영어)이나 반을 적어요`}</div>`
     :R.map(({o,c})=>{const head=!q&&c!==last?`<div class="dg"><i class="cdot" style="--cc:${clsColor(c)}"></i>${esc(c)}</div>`:'';last=c;
       const nm=stuName(o),sel=SEL&&!SEL.rec&&SEL.stu===nm&&(!c||SEL.cls===c);
       return head+`<button class="dr${sel?' on':''}" data-n="${esc(nm)}" data-c="${esc(c)}"><b>${esc(o.ko||o.en)}</b>${o.ko&&o.en?`<small>${esc(o.en)}</small>`:''}${q?`<span class="dc2">${c?esc(c):'반 고르기'}</span>`:''}</button>`}).join('')+(R.length>=80?'<div class="hint">80명까지 보여요 · 더 적어서 좁혀요</div>':'');
@@ -426,7 +425,7 @@ function askCls(nm){   // 반을 모르는 학생 → 반 고르기
   $('#acQ').oninput=draw;$('#pop .x').onclick=closePop;draw();$('#acQ').focus();
 }
 function renderIn(){
-  const side=`<div class="card side"><h3>학생 찾기 · ${esc(ME.name)}</h3><div class="sub">이름(한글·영어)이나 반으로 찾아요 · 비우면 내 담임 반</div>
+  const side=`<div class="card side"><h3>학생 찾기 · ${esc(ME.name)}</h3><div class="sub">담임이 아니어도 전체 학생에서 찾아요</div>
     <input class="ti" id="dQ" placeholder="🔍 예: 김하윤, Zoe, I4" value="${esc(DIRQ)}" autocomplete="off"><div class="dlist" id="sideL"></div>
     <div style="text-align:center;margin-top:6px"><button class="lnk" id="manual">+ 명단에 없는 학생 직접 넣기</button></div></div>`;
   $('#main').innerHTML=`<div class="inwrap2">${side}<div class="card cmid"><div id="strip"></div><div id="cal"></div></div><div class="card rp" id="rp"></div></div>`;
