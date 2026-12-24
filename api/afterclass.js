@@ -5,7 +5,8 @@ const crypto = require('crypto');
 //  AcSessions : A키(날짜|시간) B날짜 C시간 D강의실 E담당ID F담당 G고친ID H고친시각   — 보강 회차별 강의실·담당
 //  AcLog      : A시각 B한일 C기록ID D날짜 E종류 F학생 G반명 H누가ID I누가 J내용
 const SHEET_ID = process.env.GOOGLE_SHEET_ID;
-const REC = 'AcRecords', SES = 'AcSessions', LOG = 'AcLog', ONL = 'AcOnline';
+const REC = 'AcRecords', SES = 'AcSessions', LOG = 'AcLog', ONL = 'AcOnline', OMAP = 'AcOnlineMap';
+//  AcOnlineMap: A반|학생 B한글이름 C누가 D시각 — 영어 이름이 같은 학생을 선생님이 한 번 골라 두면 그 반 학생은 계속 그 사람으로
 //  AcOnline   : A한글이름 B영문이름 C빅박스ID D빅박스PW E톡트리ID F톡트리PW G올린시각 — 학생 온라인 로그인 정보 (Ryan이 엑셀로 올림)
 const ONLINE_ADMIN = ['cyjdj02'];
 const HEAD = {
@@ -13,8 +14,9 @@ const HEAD = {
   [SES]: ['키', '날짜', '시간', '강의실', '담당ID', '담당', '고친ID', '고친시각'],
   [LOG]: ['시각', '한일', '기록ID', '날짜', '종류', '학생', '반명', '누가ID', '누가', '내용'],
   [ONL]: ['한글이름', '영문이름', '빅박스ID', '빅박스PW', '톡트리ID', '톡트리PW', '올린시각'],
+  [OMAP]: ['반|학생', '한글이름', '누가', '시각'],
 };
-const COLS = { [REC]: 'Y', [SES]: 'H', [LOG]: 'J', [ONL]: 'G' };
+const COLS = { [REC]: 'Y', [SES]: 'H', [LOG]: 'J', [ONL]: 'G', [OMAP]: 'D' };
 
 function b64u(input) {
   return Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -47,7 +49,7 @@ async function call(url, token, opt = {}) {
 async function ensureTabs(token) {
   const meta = await call(`${base()}?fields=sheets.properties.title`, token);
   const have = new Set((meta.sheets || []).map((x) => x.properties.title));
-  for (const t of [REC, SES, LOG, ONL]) {
+  for (const t of [REC, SES, LOG, ONL, OMAP]) {
     if (have.has(t)) continue;
     await call(`${base()}:batchUpdate`, token, { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: t } } }] }) });
     await call(`${base()}/values/${encodeURIComponent(`${t}!A1:${COLS[t]}1`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: [HEAD[t]] }) });
@@ -114,18 +116,43 @@ module.exports = async (req, res) => {
 
     if (req.method === 'GET') {
       const q = req.query || {};
+      if (q.students) {   // 전체 학생 찾기용 명단 (비밀번호 없이 이름·반만) — Speaking Top 명단 + 수업 화면 반 명단 + 온라인 정보 엑셀
+        const safe = (t) => read(token, t).catch(() => []);
+        const [spk, cr, onl] = await Promise.all([safe('SpkRoster'), safe('ClassRoster'), safe(ONL)]);
+        const M = new Map(), cn = (c) => String(c || '').toUpperCase().replace(/\s+/g, '');
+        const add = (ko, en, cls) => {
+          ko = String(ko || '').trim(); en = String(en || '').trim(); if (!ko && !en) return;
+          const k = ko || ('@' + en.toLowerCase()); let o = M.get(k);
+          if (!o) { o = { ko, en, cls: [] }; M.set(k, o); }
+          if (!o.en && en) o.en = en;
+          if (cls && !o.cls.includes(cn(cls))) o.cls.push(cn(cls));
+        };
+        spk.forEach((r) => { if (r[3] && r[4]) add(r[4], r[5], r[3]); });   // D반 E한글 F영어
+        cr.forEach((r) => { let st = []; try { st = JSON.parse(r[4] || '[]'); } catch (e) {}
+          st.forEach((n) => { const m = String(n).match(/^([가-힣]{2,5})\s*(.*)$/); m ? add(m[1], m[2], r[0]) : add('', n, r[0]); }); });
+        onl.forEach((r) => add(r[0], r[1], ''));
+        // 영어 이름만 있는 줄이 같은 영어 이름의 한글 학생 한 명과 겹치면 합침
+        for (const [k, o] of [...M]) { if (!k.startsWith('@')) continue;
+          const same = [...M.values()].filter((x) => x.ko && x.en.toLowerCase() === o.en.toLowerCase());
+          if (same.length === 1) { o.cls.forEach((c) => { if (!same[0].cls.includes(c)) same[0].cls.push(c); }); M.delete(k); } }
+        const list = [...M.values()].sort((x, y) => (x.ko || x.en).localeCompare(y.ko || y.en, 'ko'));
+        return res.status(200).json({ students: list });
+      }
       if (q.online) {   // 그날 랩실 학생들의 온라인 정보만 (명단 이름 → 한글 이름으로 맞춤, 없으면 영문 이름이 하나뿐일 때)
         let names = []; try { names = JSON.parse(q.names || '[]'); } catch (e) {}
-        names = (Array.isArray(names) ? names : []).map((x) => s(x, 40)).filter(Boolean).slice(0, 40);
+        names = (Array.isArray(names) ? names : []).map((x) => s(x, 80)).filter(Boolean).slice(0, 40);   // '반|학생'
+        const map = {}; (await read(token, OMAP)).forEach((r) => { if (r[0]) map[r[0]] = r[1] || ''; });
         const rows = (await read(token, ONL)).filter((r) => r[0] || r[1]).map((r) => ({ ko: r[0] || '', en: r[1] || '', bbId: r[2] || '', bbPw: r[3] || '', ttId: r[4] || '', ttPw: r[5] || '' }));
         const ns = (x) => String(x || '').replace(/\s+/g, '').toLowerCase();
         const out = {};
-        for (const n of names) {
+        for (const key of names) {
+          const n = key.includes('|') ? key.slice(key.indexOf('|') + 1) : key;
+          if (map[key]) { const f = rows.filter((r) => r.ko === map[key]); if (f.length) { out[key] = f.slice(0, 1); continue; } }
           const k = ns(n), words = String(n).toLowerCase().split(/[^a-z가-힣]+/).filter(Boolean);
           let m = rows.filter((r) => ns(r.ko).length >= 2 && k.includes(ns(r.ko)));
           if (m.length > 1) { const e = m.filter((r) => r.en && words.includes(r.en.toLowerCase())); if (e.length) m = e; }
           if (!m.length) m = rows.filter((r) => r.en && words.includes(r.en.toLowerCase()));
-          out[n] = m.slice(0, 6);
+          out[key] = m.slice(0, 6);
         }
         return res.status(200).json({ online: out, total: rows.length });
       }
@@ -160,6 +187,13 @@ module.exports = async (req, res) => {
       await call(`${base()}/values/${encodeURIComponent(`${ONL}!A2:G${rows.length + 1}`)}?valueInputOption=RAW`, token, { method: 'PUT', body: JSON.stringify({ values: rows }) });
       await append(token, LOG, [[now(), '온라인 정보 올림', '', '', '', '', '', me, meName, `${rows.length}명`]]);
       return res.status(200).json({ ok: true, n: rows.length });
+    }
+    if (b.action === 'olmap') {   // 같은 영어 이름 중 이 반 학생 고르기 (누구나)
+      const key = s(b.key, 80), ko = s(b.ko, 30);
+      if (!key.includes('|') || !ko) return res.status(400).json({ error: '반·학생·한글 이름이 필요해요' });
+      const rows = await read(token, OMAP), idx = rows.findIndex((r) => r[0] === key), vals = [key, ko, meName || me, now()];
+      if (idx >= 0) await putRow(token, OMAP, idx, vals); else await append(token, OMAP, [vals]);
+      return res.status(200).json({ ok: true });
     }
     if (b.action === 'session') {   // 보강 회차의 강의실·담당 정하기 (누구나)
       const date = s(b.date, 10), time = s(b.time, 20);

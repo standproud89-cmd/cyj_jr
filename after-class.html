@@ -397,7 +397,10 @@ function bookFor(cls,d){const L=lessonsOn(cls,d);
   return {subj:MUF.subj.slice(),day:MUF.day}}
 /* 왼쪽: 전체 학생 찾기 (2026-12-24) — Speaking Top 명단 + 수업 화면 반 명단 + 온라인 정보 엑셀을 합친 명단에서 이름으로 찾아요 */
 let DIR=null,DIRQ='',DIRTRY=0;
-async function loadDir(){for(;;){try{const j=await api(`/api/afterclass?students=1&t=${Date.now()}`,{cache:'no-store'});DIR=j.students||[];DIRTRY=0;if(TAB==='in'&&$('#sideL'))drawSide();return}
+function dirFromRoster(){const M=new Map();CLASSES.forEach(c=>(c.students||[]).forEach(n=>{const m=String(n).match(/^([가-힣]{2,5})\s*(.*)$/),ko=m?m[1]:'',en=m?m[2]:String(n).trim(),k=ko||'@'+en.toLowerCase();let o=M.get(k);if(!o){o={ko,en,cls:[]};M.set(k,o)}const cc=schKey(c.cls);if(!o.cls.includes(cc))o.cls.push(cc)}));return [...M.values()]}
+async function loadDir(){for(;;){try{const j=await api(`/api/afterclass?students=1&t=${Date.now()}`,{cache:'no-store'});
+    if(!Array.isArray(j.students)){await new Promise(z=>setTimeout(z,600));DIR=dirFromRoster();DIRTRY=0;if(TAB==='in'&&$('#sideL'))drawSide();return}   // 서버 파일(api/afterclass.js)이 예전 것이면 수업 화면 반 명단으로라도
+    DIR=j.students;if(!DIR.length&&CLASSES.length)DIR=dirFromRoster();DIRTRY=0;if(TAB==='in'&&$('#sideL'))drawSide();return}
   catch(e){DIRTRY++;await new Promise(z=>setTimeout(z,Math.min(1500*DIRTRY,8000)))}}}   // 못 받으면 알림 없이 다시
 const stuName=o=>[o.ko,o.en].filter(Boolean).join(' ');
 const myClsNames=()=>{const a=new Set(SCH_LIST.filter(x=>x.teacher===ME.name).map(x=>schKey(x.name)));CLASSES.filter(c=>c.teacherId===ME.id||(c.co||[]).includes(ME.id)).forEach(c=>a.add(schKey(c.cls)));return a};

@@ -186,6 +186,7 @@
   .lgrid .card{ margin:0; } .lr .lc{ font-family:'Pretendard',sans-serif; font-weight:600; color:var(--soft); font-size:.82em; }
   .lr.on .box{ background:var(--blk); color:#fff; }
   #lov .empty{ flex:1; }
+  .mcl{ display:flex; flex-direction:column; gap:2px; min-width:0; } .mcl .mt1{ display:flex; align-items:center; gap:4px; } .mcl .lc{ white-space:normal; line-height:1.35; }
   #print,#slips,#muprint{ display:none; }
   @media print{
     body.mu #print,body.mu #slips{ display:none !important; } body.mu .rov{ display:none !important; }
@@ -608,11 +609,24 @@ function labRows(ds){return (LREC[ds]||[]).slice().sort((a,b)=>startM(a.time)-st
 function openLab(){LDS=DS;$('#lov').hidden=false;document.body.style.overflow='hidden';drawLab();labPull(LDS,true)}
 function closeLab(){$('#lov').hidden=true;document.body.style.overflow=''}
 function labGo(n){let d=parse(LDS);do{d.setDate(d.getDate()+n)}while(d.getDay()===0);LDS=ymd(d);drawLab();labPull(LDS)}
+let LVIEW='mat';   // mat: 레벨별(같은 레벨·과목·Day는 한 줄로 모아서) · tch: 선생님별
+const muRank=c=>{const m=String(c).toUpperCase().match(/([WING])\s*(\d)/);return m?'WING'.indexOf(m[1])*10+ +m[2]:99};
 function drawLab(){
-  const ds=LDS,d=parse(ds),rows=labRows(ds),chk=new Set(MUCHK[ds]||[]),stus=[...new Set(rows.map(x=>x.r.id))];
+  const ds=LDS,d=parse(ds),chk=new Set(MUCHK[ds]||[]),raw=labRows(ds),stus=[...new Set(raw.map(x=>x.r.id))];
+  // 자료별: 선생님·반이 달라도 같은 레벨·과목·Day 자료면 한 줄 (장수 = 학생 수)
+  const G=new Map();raw.forEach(x=>{const lv=muLv(x.r.cls),k=lv+'|'+x.s+'|'+x.day;let g=G.get(k);if(!g){g={id:'M|'+k,lv,s:x.s,day:x.day,rk:muRank(x.r.cls),st:[]};G.set(k,g)}g.st.push(x.r)});
+  const mats=[...G.values()].sort((a,b)=>a.rk-b.rk||['LF','FW','NS','RA','GW','AD'].indexOf(a.s)-['LF','FW','NS','RA','GW','AD'].indexOf(b.s)||a.day-b.day);
+  const rows=LVIEW==='mat'?mats.map(g=>({id:g.id,n:g.st.length})):raw.map(x=>({id:x.id,n:1}));
+  const tot=raw.length,doneN=rows.filter(x=>chk.has(x.id)).reduce((a,x)=>a+x.n,0);
   const ord=t=>{const i=ORDER.indexOf(t);return i<0?99:i};
-  const tchs=[...new Set(rows.map(x=>x.r.hr||'-'))].sort((a,b)=>ord(a)-ord(b)||a.localeCompare(b));   // 리뷰 테스트지 선생님별처럼 담임마다
-  const cards=tchs.map((t,i)=>{const L=rows.filter(x=>(x.r.hr||'-')===t),k=L.filter(x=>chk.has(x.id)).length;
+  const tchs=[...new Set(raw.map(x=>x.r.hr||'-'))].sort((a,b)=>ord(a)-ord(b)||a.localeCompare(b));   // 리뷰 테스트지 선생님별처럼 담임마다
+  const lvs=[...new Set(mats.map(g=>g.lv))];
+  const matCards=lvs.map((lv,i)=>{const L=mats.filter(g=>g.lv===lv),k=L.filter(g=>chk.has(g.id)).length,f=LVF[(lv.match(/^[A-Z]/)||[''])[0]]||['',COLORS[i%4]];
+    return `<div class="card ${f[1]||COLORS[i%4]}${k===L.length?' all':''}"><span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
+      <div class="ch"><span class="num">${pad(i+1)}</span><h3>${esc(lv)}</h3><span class="cnt">${k}/${L.length}</span></div>
+      <div class="rows">${L.map(g=>`<div class="row lr${chk.has(g.id)?' on':''}" data-id="${esc(g.id)}"><span class="box">${chk.has(g.id)?'✓':''}</span>
+        <span class="cls mcl"><span class="mt1"><span class="mub">MU</span>${g.s?`<span class="s ${g.s}">${g.s}</span>`:''}Day ${g.day||'-'}</span><small class="lc">${g.st.map(r=>`${esc(String(r.stu).split(' ')[0])} <span style="opacity:.6">${esc(r.cls)}</span>`).join(' · ')}</small></span><span></span><span class="n">${g.st.length}<small>장</small></span></div>`).join('')}</div></div>`}).join('');
+  const cards=LVIEW==='mat'?matCards:tchs.map((t,i)=>{const L=raw.filter(x=>(x.r.hr||'-')===t),k=L.filter(x=>chk.has(x.id)).length;
     return `<div class="card ${COLORS[i%4]}${k===L.length?' all':''}"><span class="px" aria-hidden="true"><i></i><i></i><i></i><i class="tri"></i></span>
       <div class="ch"><span class="num">${pad(i+1)}</span><h3>${esc(t)}</h3><span class="cnt">${k}/${L.length}</span></div>
       <div class="rows">${L.map(x=>`<div class="row lr${chk.has(x.id)?' on':''}" data-id="${esc(x.id)}"><span class="box">${chk.has(x.id)?'✓':''}</span>
@@ -622,15 +636,16 @@ function drawLab(){
   $('#lov').innerHTML=`<div class="rbar"><button class="pill" id="lX">← 닫기</button><span class="brand">Lab실<span>.</span></span>
       <span class="ko">결석 보강 <b class="mub">MU</b> 뽑기 · Laboratory에 넣은 학생 기준</span><span class="sp"></span>
       <button class="arrow" id="lP" aria-label="전날">‹</button><span class="chip y" style="font-size:15px"><b>${muFmt(ds)}</b></span><button class="arrow" id="lN" aria-label="다음날">›</button>
-      ${rows.length?`<span class="chip">학생 <b>${stus.length}</b>명 · <b>${rows.length}</b>장</span><span class="chip${chk.size>=rows.length?' done':''}">뽑음 <b>${rows.filter(x=>chk.has(x.id)).length}</b> / ${rows.length}</span>`:''}
-      <button class="pill" id="lAll"${rows.length?'':' disabled'}>모두 뽑음</button><button class="pill dark" id="lPr"${rows.length?'':' disabled'}>MU 표지 인쇄</button></div>
-    <div class="lbody">${rows.length?`<div class="lgrid">${cards}</div>`:`<div class="empty"><div><div class="big">${LREC[ds]?'No Lab':'…'}</div><div class="sm">${LREC[ds]?'이 날은 Lab실 보강 학생이 없어요':'불러오는 중이에요'} · 옆 화살표로 날짜를 바꿔요</div></div></div>`}
+      ${tot?`<span class="seg" id="lV" style="flex:none"><button class="${LVIEW==='mat'?'on':''}" data-v="mat">레벨별</button><button class="${LVIEW==='tch'?'on':''}" data-v="tch">선생님별</button></span><span class="chip">학생 <b>${stus.length}</b>명 · <b>${tot}</b>장</span><span class="chip${doneN>=tot?' done':''}">뽑음 <b>${doneN}</b> / ${tot}장</span>`:''}
+      <button class="pill" id="lAll"${tot?'':' disabled'}>모두 뽑음</button><button class="pill dark" id="lPr"${tot?'':' disabled'}>MU 인쇄</button></div>
+    <div class="lbody">${tot?`<div class="lgrid">${cards}</div>`:`<div class="empty"><div><div class="big">${LREC[ds]?'No Lab':'…'}</div><div class="sm">${LREC[ds]?'이 날은 Lab실 보강 학생이 없어요':'불러오는 중이에요'} · 옆 화살표로 날짜를 바꿔요</div></div></div>`}
       ${tmr?`<button class="pill" id="lTm" style="align-self:flex-start">내일 ${muFmt(tmr)} 토요일 보강도 보기 →</button>`:''}</div>`;
   $('#lX').onclick=closeLab;$('#lP').onclick=()=>labGo(-1);$('#lN').onclick=()=>labGo(1);
   const tm=$('#lTm');if(tm)tm.onclick=()=>labGo(1);
   document.querySelectorAll('#lov .lr').forEach(e=>e.onclick=()=>{const s=new Set(MUCHK[ds]||[]),id=e.dataset.id;s.has(id)?s.delete(id):s.add(id);MUCHK[ds]=[...s];muSave();drawLab()});
   $('#lAll').onclick=()=>{const all=rows.every(x=>chk.has(x.id));MUCHK[ds]=all?[]:rows.map(x=>x.id);muSave();drawLab()};
-  $('#lPr').onclick=()=>{if(!rows.length)return;buildMu(ds);document.body.classList.add('mu');window.print()};
+  document.querySelectorAll('#lV [data-v]').forEach(b=>b.onclick=()=>{LVIEW=b.dataset.v;drawLab()});
+  $('#lPr').onclick=()=>{if(!tot)return;buildMu(ds);document.body.classList.add('mu');window.print()};
 }
 function buildMu(ds){
   const L=(LREC[ds]||[]).slice().sort((a,b)=>startM(a.time)-startM(b.time)||a.cls.localeCompare(b.cls,undefined,{numeric:true})||a.stu.localeCompare(b.stu));
