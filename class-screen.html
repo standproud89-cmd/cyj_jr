@@ -1393,7 +1393,7 @@ function wkReport2(cls,name,D,blk){
      <div class="r2r"><span>${esc(cls)}</span><b>${esc(name)}</b></div><i class="r2tri"></i></div>
    <div class="r2sum">
     <div class="r2card"><h5>교재 숙제</h5>${D.book.map((r,i)=>bar(r.label,D.bookP[i],SUBC[r.slot])).join('')}</div>
-    <div class="r2card"><h5>온라인 학습</h5>${bar('빅박스',D.onP[0],'#1A1717')}${bar('톡트리',D.onP[1],'#1A1717')}<div class="r2m"><span>북퀴즈</span><span></span><b>${D.bq==null?'-':D.bq+'권'}</b></div></div>
+    <div class="r2card"><h5>온라인 학습</h5>${bar('빅박스',D.onP[0],'#1A1717')}${bar('톡트리',D.onP[1],'#1A1717')}${bar('북퀴즈',stP(D.on[2]),'#1A1717')}</div>
     <div class="r2card"><h5>Vocab Booster</h5>${noVoc?'<div class="r2big" style="font-size:15px">숙제 없음</div><div class="r2note">Island 1은 Vocab Booster가 없어요</div>':`<div class="r2big">${vS.length?`${vO}<small>/${vS.length}주</small>`:'-'}</div><div class="r2note">○ 한 주 / 기록한 주</div>`}</div>
    </div>
    <div class="r2sec"><h5>교재 숙제<small>Day 숙제는 그 과목 다음 수업 날 검사 · 칸 아래는 숙제 낸 날짜</small></h5>
