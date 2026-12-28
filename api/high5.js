@@ -22,7 +22,7 @@ const H5_CLASSES = ['M(T)N1-A', 'M(T)N1-B', 'M(T)N3-A', 'M(T)N3-B', 'M(T)N4-A', 
   'T(T)N1-A', 'T(T)N1-B', 'T(T)N2-A', 'T(T)N2-B', 'T(T)N3-A', 'T(T)N3-B', 'T(T)N4-A', 'T(T)G1-A', 'T(T)G3-A'];
 const MONTHS = ['2026-12', '2027-01', '2027-02'];   // 12월 Day 8 · 1월 Day 16 · 2월 Day 24
 const KN = { wrong: '오답노트 PASS', st1: '스티커 1개', st3: '스티커 3개', snack: '간식' };
-const DECK = [...Array(10).fill('wrong'), ...Array(3).fill('st1'), ...Array(5).fill('st3'), ...Array(7).fill('snack')];
+const DECK = [...Array(10).fill('wrong'), ...Array(5).fill('st3'), ...Array(10).fill('snack')];   // 2026-12-28: 스티커 1개 쿠폰 없앰 → 간식 7→10
 
 function b64u(input) {
   return Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

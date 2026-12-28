@@ -1347,20 +1347,27 @@ function wkData2(L,S,blk){
   const K=L.map(l=>({d:l.date,k:kind(l.item)}));
   const rate=a=>rate3(a.filter(x=>x.k.v==='완료').length,a.length);
   const book=S.slots.map(x=>({label:x.label,slot:x.slot,cells:days.map(n=>{const ds=x.dates[n-1];if(!ds)return{day:n,ds:'',v:''};
-    const a=K.filter(o=>o.d===ds&&o.k.c==='book'&&o.k.s===x.slot);return{day:n,ds,v:rate(a)}})}));
+    const nx=x.dates[n];/* Day n 숙제 = 그 과목 다음 수업(Day n+1) 날 검사한 기록 */
+    const a=K.filter(o=>o.k.c==='book'&&o.k.s===x.slot&&(nx?o.d===nx:o.d>ds));return{day:n,ds,v:rate(a)}})}));
   const all=S.slots.flatMap(x=>days.map(n=>x.dates[n-1]).filter(Boolean)).sort();
   const from=all[0]||SCH_FROM,to=all[all.length-1]||SCH_TO;
-  const w1=schWeek(from),w2=schWeek(to),weeks=[];for(let w=w1;w<=w2;w++){const[a,b]=schWeekRange(w);weeks.push({w,a:a<from?from:a,b:b>to?to:b})}
+  /* 1차 1~4주 · 2차 5~8주 · 3차 9~12주 (Vocab과 같은 학기 주차) */
+  const weeks=Array.from({length:4},(_,i)=>(blk-1)*4+1+i).map(w=>{const[a,b]=schWeekRange(w);return{w,a,b}});
   const inW=(o,x)=>o.d>=x.a&&o.d<=x.b;
-  const on=['빅박스','톡트리','북퀴즈'].map(n=>weeks.map(x=>rate(K.filter(o=>inW(o,x)&&o.k.c==='on'&&o.k.s===n))));
-  const onP=['빅박스','톡트리'].map(n=>{const a=K.filter(o=>o.d>=from&&o.d<=to&&o.k.c==='on'&&o.k.s===n);return a.length?Math.round(a.filter(o=>o.k.v==='완료').length/a.length*100):null});
-  const bq=K.filter(o=>o.d>=from&&o.d<=to&&o.k.c==='on'&&o.k.s==='북퀴즈'&&o.k.v==='완료').length;
+  /* 주간 숙제(온라인·Vocab): 그 주에 검사한 기록을 그 주 칸에 */
+  /* 2026-12-28: 주간 숙제(온라인·Vocab)는 그 주(월~일)에 검사한 기록 — 1주차는 Day 2(12/2 · 12/3)부터 들어온 기록 */
+  const nxW=w=>{const a=schDate(SCH_FROM);a.setDate(a.getDate()+(w-1)*7);const b=new Date(a);b.setDate(b.getDate()+6);return[iso(a),iso(b)]};
+  const inN=(o,w)=>{const[a,b]=nxW(w);return o.d>=a&&o.d<=b};
+  const onIn=o=>weeks.some(x=>inN(o,x.w));
+  const on=['빅박스','톡트리','북퀴즈'].map(n=>weeks.map(x=>rate(K.filter(o=>inN(o,x.w)&&o.k.c==='on'&&o.k.s===n))));
+  const onP=['빅박스','톡트리'].map(n=>{const a=K.filter(o=>onIn(o)&&o.k.c==='on'&&o.k.s===n);return a.length?Math.round(a.filter(o=>o.k.v==='완료').length/a.length*100):null});
+  const bq=K.filter(o=>onIn(o)&&o.k.c==='on'&&o.k.s==='북퀴즈'&&o.k.v==='완료').length;
   const vw=Array.from({length:4},(_,i)=>(blk-1)*4+1+i).map(w=>{const u=vocOfWeek(w),[a,b]=schWeekRange(w);
-    return{w,u,a,b,v:u?rate(K.filter(o=>o.d>=a&&o.d<=b&&o.k.c==='voc')):''}}).filter(x=>x.u);
+    return{w,u,a,b,v:u?rate(K.filter(o=>inN(o,w)&&o.k.c==='voc')):''}}).filter(x=>x.u);
   const att=weeks.map(x=>{const a=K.filter(o=>inW(o,x)&&o.k.c==='att');return{g:a.filter(o=>o.k.good).length,b:a.filter(o=>!o.k.good&&!o.k.brk).length,pr:[['물','수업 중 물 마시러 감'],['화장실','수업 중 화장실 감']].map(([v,n])=>[v,a.filter(o=>o.k.brk&&o.k.v===n).length]).filter(z=>z[1])}});
-  const attTop={};L.filter(l=>l.date>=from&&l.date<=to).forEach(l=>{const k=kind(l.item);if(k.c==='att'&&!k.brk)attTop[l.item]=(attTop[l.item]||0)+1});
+  const attTop={};L.filter(l=>l.date>=weeks[0].a&&l.date<=weeks[3].b).forEach(l=>{const k=kind(l.item);if(k.c==='att'&&!k.brk)attTop[l.item]=(attTop[l.item]||0)+1});
   const bookP=book.map(r=>stP(r.cells.map(c=>c.v)));
-  return{days,book,bookP,from,to,weeks,on,onP,bq:K.some(o=>o.k.c==='on'&&o.k.s==='북퀴즈'&&o.d>=from&&o.d<=to)?bq:null,vw,att,attTop}}
+  return{days,book,bookP,from,to,weeks,on,onP,bq:K.some(o=>o.k.c==='on'&&o.k.s==='북퀴즈'&&onIn(o))?bq:null,vw,att,attTop}}
 function wkReport2(cls,name,D,blk){
   const SUBC={LF:'#FBB800',FW:'#F0008A',NS:'#0076CF'};
   const cell=v=>`<td><div class="r2c ${SC[v||'']}">${SYM[v||'']}</div></td>`;
@@ -1375,14 +1382,14 @@ function wkReport2(cls,name,D,blk){
     <div class="r2card"><h5>온라인 학습</h5>${bar('빅박스',D.onP[0],'#1A1717')}${bar('톡트리',D.onP[1],'#1A1717')}<div class="r2m"><span>북퀴즈</span><span></span><b>${D.bq==null?'-':D.bq+'권'}</b></div></div>
     <div class="r2card"><h5>Vocab Booster</h5><div class="r2big">${vS.length?`${vO}<small>/${vS.length}주</small>`:'-'}</div><div class="r2note">○ 한 주 / 기록한 주</div></div>
    </div>
-   <div class="r2sec"><h5>교재 숙제<small>과목별 수업 회차 · 칸 아래는 그 과목 수업 날짜</small></h5>
+   <div class="r2sec"><h5>교재 숙제<small>Day 숙제는 그 과목 다음 수업 날 검사 · 칸 아래는 숙제 낸 날짜</small></h5>
     <table class="r2t2"><thead><tr><th></th>${D.days.map(n=>`<th>Day ${n}${n===8||n===16||n===24?'<i>체크</i>':''}${n===20?'<i>Jr.</i>':''}</th>`).join('')}</tr></thead><tbody>
     ${D.book.map(r=>`<tr><td class="n"><span class="sj" style="--c:${SUBC[r.slot]}">${r.label}</span></td>${r.cells.map(c=>`<td><div class="r2c ${SC[c.v||'']}">${SYM[c.v||'']}</div><span class="d">${c.ds?mdShort(c.ds):''}</span></td>`).join('')}</tr>`).join('')}
     </tbody></table></div>
    <div class="r2two">
-    <div class="r2sec"><h5>Vocab Booster<small>학기 주차마다 하나</small></h5>
+    <div class="r2sec"><h5>Vocab Booster<small>그 주에 검사한 기록 · 1주차는 Day 2부터</small></h5>
      <table class="r2t2"><thead><tr>${D.vw.map(x=>`<th>${x.w}주차</th>`).join('')}</tr></thead><tbody><tr>${D.vw.map(x=>`<td><div class="r2c ${SC[x.v||'']}">${SYM[x.v||'']}</div><span class="d">Day ${x.u}${VOC_CN[x.u]?' · CN':''}</span></td>`).join('')}</tr></tbody></table></div>
-    <div class="r2sec"><h5>온라인 학습<small>기간 안의 학기 주차</small></h5>
+    <div class="r2sec"><h5>온라인 학습<small>그 주에 검사한 기록 · 1주차는 Day 2부터</small></h5>
      <table class="r2t2"><thead><tr><th></th>${D.weeks.map(x=>`<th>${x.w}주</th>`).join('')}</tr></thead><tbody>
      ${['빅박스','톡트리','북퀴즈'].map((n,i)=>`<tr><td class="n">${n}</td>${D.on[i].map(cell).join('')}</tr>`).join('')}</tbody></table></div>
    </div>
