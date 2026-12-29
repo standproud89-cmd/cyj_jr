@@ -48,6 +48,12 @@
   .chips em{ font-style:normal; color:var(--soft); font-weight:600; font-size:max(12px,calc(var(--u)*1)); }
   .lk{ cursor:pointer; border:1.5px solid var(--blk); background:var(--sheet); border-radius:99px; padding:.45em 1em; font-weight:700; font-size:max(12px,calc(var(--u)*.95)); white-space:nowrap; }
   .lk:hover{ background:var(--blk); color:#fff; }
+  .hd .sp{ flex:1; }
+  .cb{ align-self:center; margin:-.7em 0 -.5em; display:inline-flex; align-items:center; gap:6px; cursor:pointer; border:2px solid var(--blk); border-radius:99px; padding:.45em 1.05em; color:#fff; font:800 max(13px,calc(var(--u)*1.05)) 'Pretendard'; white-space:nowrap; box-shadow:0 3px 0 var(--blk); transition:transform .06s; }
+  .cb svg{ width:1.15em; height:1.15em; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+  .cb:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--blk); }
+  .cb.bk{ background:#0076CF; }
+  .cb.rs{ background:var(--mag); }
 
   /* 오른쪽: 남은 포인트 + 표 100~5000 */
   .sum{ flex:none; display:flex; align-items:flex-end; gap:calc(var(--u)*2.4); margin:calc(var(--u)*1.4) 0 calc(var(--u)*1.2); }
@@ -86,10 +92,10 @@
   <div class="card paper"><div class="in">
     <div class="hd"><b>PRICE</b><span>산 물건 값을 누르세요</span></div>
     <div class="price" id="price"></div>
-    <div class="foot"><div class="chips" id="chips"><em>아직 산 물건이 없어요</em></div><button class="lk" id="back">하나 빼기</button><button class="lk" id="reset">처음부터</button></div>
+    <div class="foot"><div class="chips" id="chips"><em>아직 산 물건이 없어요</em></div></div>
   </div></div>
   <div class="card paper"><div class="in">
-    <div class="hd"><b>POINT</b><span>학생이 적어온 포인트를 눌러 시작하세요</span></div>
+    <div class="hd"><b>POINT</b><span>학생이 적어온 포인트를 눌러 시작하세요</span><span class="sp"></span><button class="cb bk" id="back"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>하나 빼기</button><button class="cb rs" id="reset"><svg viewBox="0 0 24 24"><path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>처음부터</button></div>
     <div class="sum">
       <div class="s"><small>START</small><b id="sv">—</b></div>
       <div class="s"><small>USED</small><b class="m" id="uv">0</b></div>
