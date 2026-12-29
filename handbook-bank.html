@@ -544,7 +544,7 @@ function renderList(){
   ${st.mode==='ic'?renderInClass():`${seedBtn()}<div class="legend"><span><i class="ok"></i>만든 영역</span><span><i></i>아직 안 만든 영역</span><span>· 칸 순서: ${A.map(a=>a.ko).join(' · ')}</span></div>
   <div class="days">${Array.from({length:DAYS},(_,i)=>{const d=i+1,ok=A.map(a=>!!MADE[keyOf(d,a.k)]),n=ok.filter(Boolean).length;
     const sp=st.book==='Miracle'&&!n?spOf(d):'';   // 특별한 날은 라벨만 (이미 만든 영역이 있으면 평소처럼)
-    if(sp&&isRevDay(d)){const ok=A.map(a=>revHas(d,a.k));return `<div class="day rev ${ok.some(Boolean)?'':'none'}" data-day="${d}" tabindex="0" role="button" style="--cur:${S.col}"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">Review</div><div class="dots">${ok.map(o=>`<i class="${o?'ok':''}"></i>`).join('')}</div></div>`}   // UCC · Listening → Review
+    if((sp||!n)&&isRevDay(d)){const ok=A.map(a=>revHas(d,a.k));return `<div class="day rev ${ok.some(Boolean)?'':'none'}" data-day="${d}" tabindex="0" role="button" style="--cur:${S.col}"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">Review</div><div class="dots">${ok.map(o=>`<i class="${o?'ok':''}"></i>`).join('')}</div></div>`}   // UCC · Listening → Review
     if(sp)return `<div class="day sp"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">${sp}</div></div>`;
     return `<div class="day ${n?S.c.replace('c-','k-'):'none'}" data-day="${d}" tabindex="0" role="button" style="--cur:${n?S.col:'#fff'}">${n?PX:''}<div class="dn"><small>DAY</small>${d}</div><div class="dots">${ok.map(o=>`<i class="${o?'ok':''}"></i>`).join('')}</div></div>`}).join('')}</div>`}`;
   document.querySelectorAll('[data-book]').forEach(b=>b.onclick=async()=>{st.book=b.dataset.book;save();await loadMade();renderList()});
@@ -595,7 +595,7 @@ function renderInClass(){
       <div class="legend"><span><i class="ok"></i>퀴즈 가능한 Day</span><span><i></i>아직 데이터가 없는 Day</span><span>· Day 하나를 고르고 시작해요</span></div>
       <div class="days">${Array.from({length:DAYS},(_,i)=>{const d=i+1,ok=dayReady(d);
         const sp=st.book==='Miracle'&&!ok?spOf(d):'';
-        if(sp&&isRevDay(d)&&(revHas(d,'vocab')||revHas(d,'order')||revHas(d,'write')))return `<div class="day rev${ICDAY===d?' pick-on':''}" data-icday="${d}" tabindex="0" role="button" style="--cur:${S.col}"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">Review</div></div>`;
+        if((sp||!ok)&&isRevDay(d)&&(revHas(d,'vocab')||revHas(d,'order')||revHas(d,'write')))return `<div class="day rev${ICDAY===d?' pick-on':''}" data-icday="${d}" tabindex="0" role="button" style="--cur:${S.col}"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">Review</div></div>`;
         if(sp)return `<div class="day sp"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">${sp}</div></div>`;
         return `<div class="day ${ok?S.c.replace('c-','k-'):'none nodata'}${ICDAY===d?' pick-on':''}" ${ok?`data-icday="${d}" tabindex="0" role="button"`:''} style="--cur:${ok?S.col:'#fff'}">${ok?PX:''}<div class="dn"><small>DAY</small>${d}</div></div>`}).join('')}</div>
       <div class="icgo"><span class="sum" id="icSum">${icSummary()}</span><span class="icerr" id="icErr">${esc(ICERR)}</span><button class="start" id="icGo" ${ICDATA&&ICDATA.qs.length?'':'disabled'}>▶ Start</button></div>
@@ -815,7 +815,10 @@ const isReady=k=>READY[k]||(k==='order'&&(st.subj==='FW'||st.subj==='LF'))||(k==
 let PICK=new Set();   // 묶어서 PDF로 저장할 영역
 function openDay(d){DAY=d;pages={};PICK=new Set();(isRevDay(d)&&!areasOf().some(a=>MADE[keyOf(d,a.k)])?renderRevDay:renderDay)()}
 /* ===== Review Day (2026-12-29) — UCC · Listening 같은 빈 칸을 "Review"로: 앞서 배운 Day 영역에서 랜덤으로 섞어 같은 형식으로 문제 ===== */
-const isRevDay=d=>{if(st.book!=='Miracle')return false;const sp=spOf(d);if(!sp||/JT|Junior/i.test(sp))return false;   // JT Review · Junior Test 는 빼요
+/* 수업 PPT 자료(대표님이 준 Day별 폴더)에서 Review였던 Day — 과목 칸 기준(RA=FW · GW=LF) · ICSW = Units 복습 수업 */
+const REV_DAYS={'LF|I3':[4],'LF|I4':[4,8,12],'FW|G1':[8],'FW|G3':[8,16],'FW|N1':[6,12],'FW|N3':[9]};
+const isRevDay=d=>{if(st.book!=='Miracle')return false;const sp=spOf(d),fixed=(REV_DAYS[st.subj+'|'+st.lv]||[]).includes(d);
+  if(!fixed&&(!sp||/JT|Junior/i.test(sp)))return false;   // JT Review · Junior Test 는 빼요
   const pre=[st.book,st.subj,st.lv].join('|');if(SEED[pre]&&SEED[pre][d])return false;return !areasOf().some(a=>MADE[keyOf(d,a.k)])};   // 그 Day에 실제 수업 내용이 있으면 평소 Day
 function revSrc(d){   // 바로 앞 Review Day 다음부터 이번 Day 전까지 배운 Day (사이에 배운 Day가 없으면 그 앞 구간까지)
   let a=d-1,out=[];for(;;){while(a>=1&&!isRevDay(a))a--;out=[];for(let x=a+1;x<d;x++)if(!isRevDay(x)&&!/JT|Junior/i.test(spOf(x)))out.push(x);if(out.length||a<1)return out;a--}}
