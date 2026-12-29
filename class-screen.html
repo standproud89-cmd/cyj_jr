@@ -965,7 +965,7 @@ function recordBody(){
   /* 학사일정이 있는 반: 오늘 수업하는 과목만 먼저 (Day 번호와 함께) · 나머지는 접어 둠 */
   const tdD=iso(new Date()),TD=schToday(tvCls,tdD),wk=schWeek(tdD),vu=TD?vocOfWeek(wk):null;
   const on=TD&&TD.subs.length?TD.subs:null,onSet=new Set((on||[]).map(x=>x.slot));
-  const labOf=s=>{const x=TD&&TD.S.slots.find(y=>y.slot===s);return x?x.label:s};
+  const labOf=s=>{const x=TD&&TD.S.slots.find(y=>y.slot===s);return x?x.label:slotLab(tvCls,s)};
   const subRow=s=>{const t=on&&on.find(x=>x.slot===s);return `<tr><td class="rs">${labOf(s)}${t?`<small>Day ${t.day}${t.day===8||t.day===16?' · 체크':''}${t.day===20?' · Jr. Test':''}</small>`:''}</td>${BOOKS.map(b=>STATES.map(([v])=>`<td>${evb(v,`${s} ${b} ${v}`,1)}</td>`).join('')).join('')}</tr>`};
   const firstS=on?SUBJ.filter(s=>onSet.has(s)):SUBJ,restS=on?SUBJ.filter(s=>!onSet.has(s)):[];
   const wd=['일','월','화','수','목','금','토'][new Date().getDay()],md=mdShort(tdD);
@@ -986,7 +986,7 @@ function modalHtml(){
   return `<div class="ov" id="ov"><div class="md">
     <div class="md-h"><div><div class="nm">${esc(enName(modal))}</div><div style="font-size:12.5px;color:var(--soft)">누를 때마다 바로 기록돼요</div></div><button class="x" id="mx">닫기 ✕</button></div>
     ${recordBody()}
-    <div class="md-f"><span>${last?`방금: ${esc(last.item)} ${last.pt?sgn(last.pt):''}`:'아직 이번에 누른 기록 없음'}</span><button class="undo" id="undo" ${last?'':'disabled'}>↶ 방금 기록 취소</button></div>
+    <div class="md-f"><span>${last?`방금: ${esc(itemLab(tvCls,last.item))} ${last.pt?sgn(last.pt):''}`:'아직 이번에 누른 기록 없음'}</span><button class="undo" id="undo" ${last?'':'disabled'}>↶ 방금 기록 취소</button></div>
   </div></div>`;
 }
 function nowHM(){const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
@@ -996,14 +996,14 @@ async function addLog(item){
   (LOGS[c]=LOGS[c]||[]).push(l);lastId=l.id;renderTV();
   const card=document.querySelector(`.st[data-s="${CSS.escape(s)}"]`);if(card){card.classList.add('flash');if(l.pt<0)card.classList.add('neg')}
   if(l.pt>0)sndPlus();else if(l.pt<0)sndMinus();
-  toast(`${enName(s)} ${l.pt?sgn(l.pt):'기록'} · ${item}`);
+  toast(`${enName(s)} ${l.pt?sgn(l.pt):'기록'} · ${itemLab(tvCls,item)}`);
   if(getCls(c)?.demo)return;
   try{await apiPost({action:'log',...l})}
   catch(err){LOGS[c]=LOGS[c].filter(x=>x.id!==l.id);if(lastId===l.id)lastId=null;renderTV();toast('저장 실패 — 다시 눌러주세요 ('+err.message+')',1)}
 }
 async function undo(){
   const c=tvCls,arr=LOGS[c]||[],i=arr.findIndex(l=>l.id===lastId);if(i<0)return;
-  const l=arr.splice(i,1)[0];lastId=null;renderTV();toast(`취소됨 · ${enName(l.stu)} ${l.item}`);
+  const l=arr.splice(i,1)[0];lastId=null;renderTV();toast(`취소됨 · ${enName(l.stu)} ${itemLab(tvCls,l.item)}`);
   if(getCls(c)?.demo)return;
   try{await apiPost({action:'undo',id:l.id})}catch(err){arr.push(l);renderTV();toast('취소 실패: '+err.message,1)}
 }
@@ -1113,14 +1113,14 @@ function table(){
 }
 const SUBJ_COL={LF:['#B7791F','#FCF4DF'],FW:['#C0265A','#FCE8EF'],NS:['#0F7B6C','#DFF3EF']};
 function cntChip(n,t){return n?`<span class="cc ${t}">${n}</span>`:'<span class="cz">·</span>'}
-function detailGrid(L){
+function detailGrid(L,cls){
   const K=L.map(l=>kind(l.item)),c=f=>K.filter(f).length;
   const tri=f=>['완료','미완료','미지참'].map((v,i)=>`<td>${cntChip(c(k=>f(k)&&k.v===v),['o','n','m'][i])}</td>`).join('');
   const old=['LF','FW','NS'].some(s=>K.some(k=>k.c==='book'&&k.s===s&&!k.b));
   return `<div class="dg">
   <div class="dcard"><div class="dch"><i style="background:#2D4A5A"></i>교재 숙제 · Vocab</div>
    <table class="dt"><thead><tr><th colspan="2"></th><th class="ho">완료</th><th class="hn">미완료</th><th class="hm">미지참</th></tr></thead><tbody>
-    ${['LF','FW','NS'].map(s=>{const [fc,bc]=SUBJ_COL[s];return ['Work Book','Hand Book'].map((b,bi)=>`<tr class="${bi?'':'gtop'}">${bi?'':`<td rowspan="2" class="sj" style="color:${fc};background:${bc}">${s}</td>`}<td class="bk2">${b}</td>${tri(k=>k.c==='book'&&k.s===s&&k.b===b)}</tr>`).join('')}).join('')}
+    ${['LF','FW','NS'].map(s=>{const [fc,bc]=SUBJ_COL[s];return ['Work Book','Hand Book'].map((b,bi)=>`<tr class="${bi?'':'gtop'}">${bi?'':`<td rowspan="2" class="sj" style="color:${fc};background:${bc}">${slotLab(cls,s)}</td>`}<td class="bk2">${b}</td>${tri(k=>k.c==='book'&&k.s===s&&k.b===b)}</tr>`).join('')}).join('')}
     ${old?`<tr class="gtop"><td colspan="2" class="bk2" style="color:var(--mute)">이전 기록 (LF·FW·NS 교재)</td>${tri(k=>k.c==='book'&&!k.b)}</tr>`:''}
     <tr class="gtop"><td colspan="2" class="sj" style="color:#5B4BB0;background:#EEEBFB;text-align:left;padding-left:12px">Vocab Booster</td>${tri(k=>k.c==='voc')}</tr>
    </tbody></table></div>
@@ -1147,13 +1147,13 @@ function detail(){
     <div class="tile"><div class="k">교재 숙제 완료율</div><div class="v">${pctOf(x.bk.O,x.bk.O+x.bk.N+x.bk.M)??'-'}${x.bk.O+x.bk.N+x.bk.M?'%':''}</div></div>
     <div class="tile"><div class="k">지각 · 결석 · 조퇴</div><div class="v">${x.late} · ${x.abs} · ${x.early}</div></div>
   </div>
-  ${detailGrid(L)}
+  ${detailGrid(L,mgCls)}
   <div class="cols">
     <div class="dcard"><div class="dch"><i style="background:#2D4A5A"></i>항목별 횟수</div><div class="dcb">${items.length?CATS.map(([ck,cl,col])=>{const its=items.filter(([n])=>{const kk=kind(n).c;return ck==='etc'?!CATS.some(x=>x[0]!=='etc'&&x[0]===kk):kk===ck});if(!its.length)return '';
-      return `<div class="cg"><div class="cgh"><i style="background:${col}"></i>${cl}</div>${its.map(([n,k])=>{const p=PT[n]??(L.find(l=>l.item===n)||{}).pt??0,c3=cls3(p);return `<div class="cnt"><span class="tag ${c3}">${p?sgn(p):'기록'}</span><span class="nm2">${esc(n)}</span><span class="bar2"><i style="width:${k/mx*100}%;background:${tc[c3]}"></i></span><span class="c">${k}회</span></div>`}).join('')}</div>`}).join(''):'<div class="empty">이 기간에는 기록이 없어요</div>'}</div></div>
+      return `<div class="cg"><div class="cgh"><i style="background:${col}"></i>${cl}</div>${its.map(([n,k])=>{const p=PT[n]??(L.find(l=>l.item===n)||{}).pt??0,c3=cls3(p);return `<div class="cnt"><span class="tag ${c3}">${p?sgn(p):'기록'}</span><span class="nm2">${esc(itemLab(mgCls,n))}</span><span class="bar2"><i style="width:${k/mx*100}%;background:${tc[c3]}"></i></span><span class="c">${k}회</span></div>`}).join('')}</div>`}).join(''):'<div class="empty">이 기간에는 기록이 없어요</div>'}</div></div>
     <div class="dcard"><div class="dch"><i style="background:#E3A23B"></i>날짜별 기록</div><div class="dcb">${ds.length?(()=>{const per=c.days==='TTH'?2:3;dIdx=Math.min(Math.max(0,dIdx),Math.max(0,ds.length-1));
       const two=ds.slice(dIdx,dIdx+per),blk=d=>{const a=byDate[d],t=a.reduce((s,l)=>s+l.pt,0);
-        return `<div class="day dsw2"><div class="day-h"><span>${fmt(d)}</span><span class="tag ${cls3(t)}">${sgn(t)}</span></div>${a.sort((p,q)=>p.time.localeCompare(q.time)).map(l=>`<div class="row"><span class="tm">${esc(l.time)}</span><span class="it">${esc(l.item)}${l.by?` <span style="color:var(--mute);font-size:11.5px">· ${esc(l.by)}</span>`:''}</span><span class="tag ${cls3(l.pt)}">${l.pt?sgn(l.pt):'기록'}</span></div>`).join('')}</div>`};
+        return `<div class="day dsw2"><div class="day-h"><span>${fmt(d)}</span><span class="tag ${cls3(t)}">${sgn(t)}</span></div>${a.sort((p,q)=>p.time.localeCompare(q.time)).map(l=>`<div class="row"><span class="tm">${esc(l.time)}</span><span class="it">${esc(itemLab(mgCls,l.item))}${l.by?` <span style="color:var(--mute);font-size:11.5px">· ${esc(l.by)}</span>`:''}</span><span class="tag ${cls3(l.pt)}">${l.pt?sgn(l.pt):'기록'}</span></div>`).join('')}</div>`};
       return `<div class="dnavbar"><button class="dnav" id="dPrev" ${dIdx+per>=ds.length?'disabled':''} title="이전 날짜">‹</button><span class="dlab">${fmt(two[two.length-1])}${two.length>1?' ~ '+fmt(two[0]):''} <small>최근부터 ${dIdx+1}${two.length>1?'–'+(dIdx+two.length):''} / ${ds.length}일</small></span><button class="dnav" id="dNext" ${dIdx<=0?'disabled':''} title="다음 날짜">›</button></div>${two.map(blk).join('')}`})():'<div class="empty">이 기간에는 기록이 없어요</div>'}</div></div>
   </div>`;
 }
@@ -1227,7 +1227,12 @@ const SCH_TTH_DAYS=['2026-12-01','2026-12-03','2026-12-08','2026-12-10','2026-12
 const SCH_OFF={'2026-12-25':'Christmas · No Class','2026-12-31':'No Class','2027-01-01':"New Year's Day · No Class",'2027-02-08':'Lunar New Year · No Class','2027-02-09':'Lunar New Year · No Class'};
 const SCH_FROM='2026-11-30',SCH_TO='2027-02-26';
 const SCH_ZN={MF:'M(F)',MM:'M(M)',MT:'M(T)',TF:'T(F)',TT:'T(T)'};
-const SCH_SLOT={LF:'LF',FW:'FW',NS:'NS',GW:'LF',RA:'FW',AD:'NS'};   // Globe 과목은 같은 짝 칸에 기록 (GW=LF · RA=FW · AD=NS)
+const SCH_SLOT={LF:'LF',FW:'FW',NS:'NS',GW:'LF',RA:'FW',AD:'NS'};
+/* 2026-12-28: Globe 반은 화면에 GW · RA · AD로 (기록은 LF · FW · NS 칸 그대로) */
+const GLOBE_LAB={LF:'GW',FW:'RA',NS:'AD'};
+const isGlobe=cls=>/G\d/i.test(String(cls||'').replace(/\s+/g,''));
+const slotLab=(cls,s)=>isGlobe(cls)&&GLOBE_LAB[s]||s;
+const itemLab=(cls,t)=>isGlobe(cls)?String(t).replace(/^(LF|FW|NS)(?= )/,m=>GLOBE_LAB[m]):t;   // Globe 과목은 같은 짝 칸에 기록 (GW=LF · RA=FW · AD=NS)
 const SCH_LIST=[
   ...SCH_MWF.map(([z,c,t,r,p])=>({name:SCH_ZN[z]+c,grp:'MWF',teacher:t,room:r,pairs:{MW:p.MW[0],MF:p.MF[0],WF:p.WF[0]}})),
   ...SCH_TTH.map(([z,c,t,r,p])=>({name:SCH_ZN[z]+c,grp:'TTH',teacher:t,room:r,subs:p.map(x=>x[0])}))];
@@ -1296,7 +1301,7 @@ function wkReport(cls,name,D){
      ${[['빅박스','#F82800'],['톡트리','#E80080'],['북퀴즈','#0068C0']].map(([n,col],i)=>`<tr><td class="n"><i style="background:${col}"></i>${n}</td>${D.onS[i].map(symCell).join('')}<td class="s">${sumO(D.onS[i])}</td></tr>`).join('')}
    </tbody></table></div>
    <div class="wsec"><h5>교재 숙제<small>${wkVm}개월차 · 주별 수행 현황</small></h5><table class="wt"><thead><tr><th></th>${th(W)}<th></th></tr></thead><tbody>
-     ${['LF','FW','NS'].map((s,i)=>`<tr><td class="n"><i style="background:var(--${s.toLowerCase()})"></i>${s}</td>${D.books[i].map(symCell).join('')}<td class="s">${sumO(D.books[i])}</td></tr>`).join('')}
+     ${['LF','FW','NS'].map((s,i)=>`<tr><td class="n"><i style="background:var(--${s.toLowerCase()})"></i>${slotLab(cls,s)}</td>${D.books[i].map(symCell).join('')}<td class="s">${sumO(D.books[i])}</td></tr>`).join('')}
    </tbody></table></div>
    <div class="wsec"><h5>Vocab Booster<small>${wkVm}개월차 · 주마다 했는지 안 했는지 (CN = Correction Note)</small></h5><table class="wt"><thead><tr><th></th>${vu.map((u,j)=>`<th>${j+1}주차<br><span class="dy">Day ${u}${VOC_CN[u]?' · CN':''}</span></th>`).join('')}<th></th></tr></thead><tbody>
      <tr><td class="n"><i style="background:#5F5E5A"></i>Vocab</td>${D.vc.map(symCell).join('')}<td class="s">${sumO(D.vc)}</td></tr>
