@@ -58,6 +58,10 @@
   .day:hover{ transform:translateY(-3px); box-shadow:5px 7px 0 var(--blk); }
   .day.sp{ background:repeating-linear-gradient(135deg,#F1EEE8 0 8px,#E6E2DA 8px 16px); border-color:var(--gray2); box-shadow:4px 4px 0 var(--gray2); color:#8C877F; cursor:default; }
   .day.sp .sptag{ font-family:var(--en); font-weight:800; font-size:max(11px,calc(var(--u)*1.15)); color:#fff; background:#8C877F; border-radius:99px; padding:.15em .7em; align-self:flex-start; }
+  .day.rev{ background:#fff; border-style:dashed; border-color:var(--cur); box-shadow:4px 4px 0 var(--cur); cursor:pointer; }   /* Review Day */
+  .day.rev .sptag{ font-family:var(--en); font-weight:800; font-size:max(11px,calc(var(--u)*1.15)); color:#1A1717; background:var(--cur); border-radius:99px; padding:.15em .7em; align-self:flex-start; }
+  .day.rev.none{ opacity:.55; } .day.rev:hover{ transform:translate(-1px,-1px); }
+  .revtag{ font-family:var(--en); font-size:.5em; vertical-align:middle; background:var(--yel); border:2px solid #1A1717; border-radius:99px; padding:.1em .6em; }
   .seedbar{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:13px; font-weight:700; }
   .seedbar #seedMsg{ color:var(--mag); }
   .day.none{ background:var(--gray); border-color:var(--gray2); box-shadow:4px 4px 0 var(--gray2); color:#8C877F; }
@@ -540,6 +544,7 @@ function renderList(){
   ${st.mode==='ic'?renderInClass():`${seedBtn()}<div class="legend"><span><i class="ok"></i>만든 영역</span><span><i></i>아직 안 만든 영역</span><span>· 칸 순서: ${A.map(a=>a.ko).join(' · ')}</span></div>
   <div class="days">${Array.from({length:DAYS},(_,i)=>{const d=i+1,ok=A.map(a=>!!MADE[keyOf(d,a.k)]),n=ok.filter(Boolean).length;
     const sp=st.book==='Miracle'&&!n?spOf(d):'';   // 특별한 날은 라벨만 (이미 만든 영역이 있으면 평소처럼)
+    if(sp&&isRevDay(d)){const ok=A.map(a=>revHas(d,a.k));return `<div class="day rev ${ok.some(Boolean)?'':'none'}" data-day="${d}" tabindex="0" role="button" style="--cur:${S.col}"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">Review</div><div class="dots">${ok.map(o=>`<i class="${o?'ok':''}"></i>`).join('')}</div></div>`}   // UCC · Listening → Review
     if(sp)return `<div class="day sp"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">${sp}</div></div>`;
     return `<div class="day ${n?S.c.replace('c-','k-'):'none'}" data-day="${d}" tabindex="0" role="button" style="--cur:${n?S.col:'#fff'}">${n?PX:''}<div class="dn"><small>DAY</small>${d}</div><div class="dots">${ok.map(o=>`<i class="${o?'ok':''}"></i>`).join('')}</div></div>`}).join('')}</div>`}`;
   document.querySelectorAll('[data-book]').forEach(b=>b.onclick=async()=>{st.book=b.dataset.book;save();await loadMade();renderList()});
@@ -590,6 +595,7 @@ function renderInClass(){
       <div class="legend"><span><i class="ok"></i>퀴즈 가능한 Day</span><span><i></i>아직 데이터가 없는 Day</span><span>· Day 하나를 고르고 시작해요</span></div>
       <div class="days">${Array.from({length:DAYS},(_,i)=>{const d=i+1,ok=dayReady(d);
         const sp=st.book==='Miracle'&&!ok?spOf(d):'';
+        if(sp&&isRevDay(d)&&(revHas(d,'vocab')||revHas(d,'order')||revHas(d,'write')))return `<div class="day rev${ICDAY===d?' pick-on':''}" data-icday="${d}" tabindex="0" role="button" style="--cur:${S.col}"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">Review</div></div>`;
         if(sp)return `<div class="day sp"><div class="dn"><small>DAY</small>${d}</div><div class="sptag">${sp}</div></div>`;
         return `<div class="day ${ok?S.c.replace('c-','k-'):'none nodata'}${ICDAY===d?' pick-on':''}" ${ok?`data-icday="${d}" tabindex="0" role="button"`:''} style="--cur:${ok?S.col:'#fff'}">${ok?PX:''}<div class="dn"><small>DAY</small>${d}</div></div>`}).join('')}</div>
       <div class="icgo"><span class="sum" id="icSum">${icSummary()}</span><span class="icerr" id="icErr">${esc(ICERR)}</span><button class="start" id="icGo" ${ICDATA&&ICDATA.qs.length?'':'disabled'}>▶ Start</button></div>
@@ -617,7 +623,7 @@ function bindInClass(){
     startQuiz(s,n)};
 }
 const stuList=()=>{const e=$('#icStu');return e?e.value.split('\n').map(x=>x.trim()).filter(Boolean):[]};
-async function getArea(d,a){if(!MADE[keyOf(d,a)])return a==='order'?seedArea(d,a):null;
+async function getArea(d,a){if(isRevDay(d)&&!MADE[keyOf(d,a)])return revArea(d,a);if(!MADE[keyOf(d,a)])return a==='order'?seedArea(d,a):null;
   const r=await fetch('/api/handbank?key='+encodeURIComponent(keyOf(d,a)));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j.data||null}
 async function pickIcDay(d){
   const keep={name:$('#icName').value,stu:$('#icStu').value};
@@ -807,7 +813,57 @@ function beep(ok){try{AC=AC||new (window.AudioContext||window.webkitAudioContext
 const READY={vocab:true,write:true};   // 지금 만들 수 있는 영역 (나머지는 추후 개발)
 const isReady=k=>READY[k]||(k==='order'&&(st.subj==='FW'||st.subj==='LF'))||(k==='drill'&&st.subj==='LF')||(k==='gram'&&st.subj==='LF');   // FW·LF 문장 배열, LF 빈칸 채우기
 let PICK=new Set();   // 묶어서 PDF로 저장할 영역
-function openDay(d){DAY=d;pages={};PICK=new Set();renderDay()}
+function openDay(d){DAY=d;pages={};PICK=new Set();(isRevDay(d)&&!areasOf().some(a=>MADE[keyOf(d,a.k)])?renderRevDay:renderDay)()}
+/* ===== Review Day (2026-12-29) — UCC · Listening 같은 빈 칸을 "Review"로: 앞서 배운 Day 영역에서 랜덤으로 섞어 같은 형식으로 문제 ===== */
+const isRevDay=d=>{if(st.book!=='Miracle')return false;const sp=spOf(d);if(!sp||/JT|Junior/i.test(sp))return false;   // JT Review · Junior Test 는 빼요
+  const pre=[st.book,st.subj,st.lv].join('|');if(SEED[pre]&&SEED[pre][d])return false;return !areasOf().some(a=>MADE[keyOf(d,a.k)])};   // 그 Day에 실제 수업 내용이 있으면 평소 Day
+function revSrc(d){   // 바로 앞 Review Day 다음부터 이번 Day 전까지 배운 Day (사이에 배운 Day가 없으면 그 앞 구간까지)
+  let a=d-1,out=[];for(;;){while(a>=1&&!isRevDay(a))a--;out=[];for(let x=a+1;x<d;x++)if(!isRevDay(x)&&!/JT|Junior/i.test(spOf(x)))out.push(x);if(out.length||a<1)return out;a--}}
+const REVMIX=(()=>{try{return JSON.parse(localStorage.getItem('hb-revmix')||'{}')}catch(e){return {}}})();
+const revKey=d=>[st.book,st.subj,st.lv,d].join('|');
+function revRng(d){let h=2166136261;const s=revKey(d)+'#'+(REVMIX[revKey(d)]||0);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
+  return ()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const REVC={};   // Day·영역별 합친 결과 (이 화면 동안)
+async function srcArea(d,a){if(MADE[keyOf(d,a)]){const r=await fetch('/api/handbank?key='+encodeURIComponent(keyOf(d,a)));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j.data||null}return seedArea(d,a)}
+const revHas=(d,a)=>revSrc(d).some(x=>MADE[keyOf(x,a)]||seedArea(x,a));
+async function revArea(d,a){const ck=revKey(d)+'|'+a+'|'+(REVMIX[revKey(d)]||0);if(REVC[ck])return REVC[ck];
+  const days=revSrc(d),list=(await Promise.all(days.map(x=>srcArea(x,a).catch(()=>null)))).map((o,i)=>o&&{o,day:days[i]}).filter(Boolean);
+  if(!list.length)return null;
+  const R=revRng(d),out={title:`Review · Day ${list[0].day}–${list[list.length-1].day}`,src:'review'};
+  const keys=new Set();list.forEach(({o})=>Object.keys(o).forEach(k=>{if(Array.isArray(o[k]))keys.add(k)}));
+  for(const k of keys){const all=[],seen=new Set();let tot=0,n=0;
+    list.forEach(({o})=>{const arr=o[k]||[];if(arr.length){tot+=arr.length;n++}arr.forEach(x=>{const id=JSON.stringify(x.w||x.e||x.q||x.s||x.b||x);if(!seen.has(id)){seen.add(id);all.push(x)}})});
+    const want=Math.max(1,Math.round(tot/Math.max(1,n)));   // 한 Day 분량만큼
+    out[k]=shuffle(all,R).slice(0,Math.min(all.length,want))}
+  list.forEach(({o})=>Object.keys(o).forEach(k=>{if(!(k in out)&&!Array.isArray(o[k])&&k!=='title'&&k!=='src'&&k!=='rev')out[k]=o[k]}));
+  return REVC[ck]=out}
+async function areaData(d,a){if(isRevDay(d)&&!MADE[keyOf(d,a)])return revArea(d,a);const r=await fetch('/api/handbank?key='+encodeURIComponent(keyOf(d,a)));const j=await r.json();if(!r.ok)throw new Error(j.error||'불러오지 못했어요');return j.data}
+function renderRevDay(){
+  const S=subjOf(),A=areasOf(),d=DAY,src=revSrc(d);
+  $('#backLink').href='#';$('#backLink').textContent='← Day 목록';$('#backLink').onclick=e=>{e.preventDefault();$('#backLink').onclick=null;renderList()};
+  const av=A.filter(a=>revHas(d,a.k));[...PICK].forEach(k=>{if(!av.some(a=>a.k===k))PICK.delete(k)});
+  $('#main').innerHTML=`
+  <div class="dhead"><h1>Day ${d} <span class="revtag">Review</span></h1><span class="crumb">${st.book} · ${subjName(S)} · ${LVNAME[st.lv]} · Day ${src.length?src[0]+'–'+src[src.length-1]:'-'}에서 랜덤</span>
+    ${av.length>1?`<div class="pkbar"><button class="btn ghost sm" id="pkAll">${PICK.size===av.length?'선택 해제':'전체 선택'}</button><button class="btn" id="pkGo" ${PICK.size?'':'disabled'}><span class="bi">${ICON.print}</span>${PICK.size?`선택한 ${PICK.size}개 영역 묶어서 보기 · PDF`:'영역을 골라 묶어서 보기'}</button></div>`:''}</div>
+  <div class="areas" style="grid-template-columns:repeat(${A.length},minmax(0,1fr))">${A.map((a,i)=>{const ok=av.includes(a),p=pages[a.k]||[0,1,2,3,4];
+    const body=ok?`<div class="meta">앞 Day ${src.filter(x=>MADE[keyOf(x,a.k)]||seedArea(x,a.k)).length}개에서 섞어요</div><div class="act">`+
+      (a.k==='vocab'?`<div class="vsel">${VTYPES.map(([n,l],j)=>`<button data-vt="${a.k}:${j}" class="${p.includes(j)?'on':''}"><b>${n}</b>${l}</button>`).join('')}</div>`:`<div class="note">한 Day 분량만큼 랜덤으로 뽑아 같은 형식으로</div>`)+
+      `<button class="btn" data-print="${a.k}"><span class="bi">${ICON.print}</span>${a.k==='write'?'문제지 보기':'문제지 + 답지 보기'}</button></div>`
+      :`<div class="act"><div class="soon">앞 Day에 이 영역이 아직 없어요</div></div>`;
+    return `<div class="area ${ok?AREA_K[i]:'none'} ${ok?'':'off'}" style="--cur:${AREA_COL[i]}">${ok?PX:''}
+      <div class="num">${ok&&av.length>1?`<label class="pkc" title="묶어서 PDF로 저장할 영역"><input type="checkbox" data-pick="${a.k}" ${PICK.has(a.k)?'checked':''}><i></i></label>`:''}0${i+1}</div>
+      <div class="ic">${ICON[a.k]}</div><div><div class="en">${a.en}</div><div class="ko">${a.ko}</div></div>
+      <div class="st ${ok?'ok':''}">${ok?'Review':'없음'}</div>${body}</div>`}).join('')}</div>
+  <div class="note">Review는 저장하지 않고 앞 Day 문제에서 그때그때 섞어 만들어요. 같은 컴퓨터에서는 다시 섞기 전까지 같은 문제가 나와요. <button class="btn ghost sm" id="revMix">↻ 다시 섞기</button></div>`;
+  document.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.vt.split(':');let cur=pages[k]||[0,1,2,3,4];cur=cur.includes(+i)?cur.filter(x=>x!==+i):[...cur,+i].sort();if(!cur.length)return toast('한 가지 이상 골라 주세요');pages[k]=cur;renderRevDay()});
+  document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>openPrint(b.dataset.print));
+  document.querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{c.checked?PICK.add(c.dataset.pick):PICK.delete(c.dataset.pick);renderRevDay()});
+  {const all=$('#pkAll');if(all)all.onclick=()=>{PICK=PICK.size===av.length?new Set():new Set(av.map(a=>a.k));renderRevDay()};
+   const go=$('#pkGo');if(go)go.onclick=()=>{if(PICK.size)openPrintMulti(A.map(a=>a.k).filter(k=>PICK.has(k)))}}
+  $('#revMix').onclick=()=>{REVMIX[revKey(d)]=(REVMIX[revKey(d)]||0)+1;try{localStorage.setItem('hb-revmix',JSON.stringify(REVMIX))}catch(e){}toast('새로 섞었어요');renderRevDay()};
+  setHash();
+}
+
 function renderDay(){
   const S=subjOf(), A=areasOf(), d=DAY;
   $('#backLink').href='#'; $('#backLink').textContent='← Day 목록';
@@ -1337,7 +1393,7 @@ function gramSheets(data){ // Nation LF 문법 확인: 규칙 요약 + A 고르�
 async function openPrint(area){
   modal(`<div class="mk-head"><b>문제지를 만드는 중…</b></div>`);
   let j;
-  try{const r=await fetch('/api/handbank?key='+encodeURIComponent(keyOf(DAY,area)));j=await r.json();if(!r.ok)throw new Error(j.error||'불러오지 못했어요')}
+  try{j={data:await areaData(DAY,area)};if(!j.data)throw new Error('불러올 문제가 없어요')}
   catch(e){closeMk();return toast(e.message)}
   const html=area==='write'?writeSheets(j.data):area==='order'?orderSheets(j.data):area==='drill'?drillSheets(j.data):area==='gram'?gramSheets(j.data):vocabSheets(j.data,pages[area]||[0,1,2,3,4]);
   let pa=$('#printArea');if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa)}
@@ -1354,7 +1410,7 @@ const sheetsOf=(area,data)=>area==='write'?writeSheets(data):area==='order'?orde
 async function openPrintMulti(list){
   modal(`<div class="mk-head"><b>문제지를 묶는 중…</b></div>`);
   let html='';const names=[];
-  try{for(const area of list){const r=await fetch('/api/handbank?key='+encodeURIComponent(keyOf(DAY,area)));const j=await r.json();if(!r.ok)throw new Error(j.error||'불러오지 못했어요');
+  try{for(const area of list){const j={data:await areaData(DAY,area)};if(!j.data)throw new Error('불러올 문제가 없어요');
       html+=sheetsOf(area,j.data);const a=areasOf().find(x=>x.k===area);names.push(a?a.ko:area)}}
   catch(e){closeMk();return toast(e.message)}
   {const t=document.createElement('div');t.innerHTML=html;const ps=[...t.querySelectorAll(':scope>.paper')];   // 문제지 먼저 → 답지는 맨 뒤에 모아서
