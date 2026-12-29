@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정이조 주니어 | Market Day 타이머</title>
+<script>if(!sessionStorage.getItem('staff_id')||sessionStorage.getItem('staff_id')==='cyjdjpt')location.href='coupon-hub.html';</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+  :root{ --red:#E8380D; --mag:#F0008A; --yel:#FBB800; --blu:#0076CF; --blk:#1A1717; --soft:#7A848C; --paper:#EFEDE8; --sheet:#FFFEFB;
+    --en:'Outfit','Pretendard',sans-serif; --mono:'DM Mono','Pretendard',monospace; --u:min(1vw,1.7vh); }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; overflow:hidden; }
+  body{ font-family:'Pretendard',sans-serif; color:var(--blk); background:var(--paper); display:flex; flex-direction:column; letter-spacing:-.01em; transition:background .15s; }
+  .pill{ display:inline-flex; align-items:center; gap:6px; cursor:pointer; text-decoration:none; font:600 max(12px,calc(var(--u)*.95)) 'Pretendard'; color:var(--blk); padding:.55em 1.1em; border-radius:99px; border:1.5px solid var(--blk); background:var(--sheet); }
+  .pill:hover{ background:var(--blk); color:#fff; }
+  .top{ display:flex; align-items:center; gap:calc(var(--u)*1.4); padding:calc(var(--u)*1.6) calc(var(--u)*3) calc(var(--u)*1.2); flex-wrap:wrap; }
+  .brand{ font-family:var(--en); font-weight:800; font-size:max(20px,calc(var(--u)*2.3)); letter-spacing:-.02em; }
+  .brand span{ color:var(--mag); }
+  .sub{ font-weight:600; color:var(--soft); font-size:max(12px,calc(var(--u)*1)); }
+  .sp{ flex:1; }
+  .cnt{ font:500 max(12px,calc(var(--u)*1)) var(--mono); letter-spacing:.14em; border:1.5px dashed var(--blk); border-radius:99px; padding:.5em 1.1em; background:var(--sheet); }
+  .cnt b{ color:var(--red); font-weight:500; }
+
+  .main{ flex:1; min-height:0; padding:0 calc(var(--u)*3) calc(var(--u)*2.6); display:flex; }
+  .card{ position:relative; flex:1; min-height:0; background:var(--sheet); border-radius:4px; filter:drop-shadow(0 2px 0 rgba(26,23,23,.08)) drop-shadow(0 10px 18px rgba(26,23,23,.08));
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:calc(var(--u)*1.4) calc(var(--u)*2); gap:calc(var(--u)*.6); transition:background .15s, color .15s; }
+  .msg{ height:calc(var(--u)*3.6); font:800 max(20px,calc(var(--u)*3)) 'Pretendard'; color:var(--red); opacity:0; transition:opacity .2s; display:flex; align-items:center; gap:.4em; }
+  .clock{ font:500 min(32vw,72vh) var(--mono); line-height:.85; letter-spacing:-.04em; font-variant-numeric:tabular-nums; color:var(--blk); }
+  .clock.idle{ color:#C9CED2; }
+  .cb{ display:inline-flex; align-items:center; gap:.45em; cursor:pointer; border:2.5px solid var(--blk); border-radius:99px; padding:.45em 1.1em; color:#fff; font:800 max(13px,calc(var(--u)*1.05)) 'Pretendard'; box-shadow:0 3px 0 var(--blk); transition:transform .06s; }
+  .cb svg{ width:1.05em; height:1.05em; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+  .cb:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--blk); }
+  .cb.go{ background:var(--blu); }
+  .cb.pa{ background:var(--yel); color:#3A2A00; }
+
+  body.ring{ background:var(--red); }
+  body.ring .card{ background:var(--red); color:#fff; }
+  body.ring .clock{ color:#fff; }
+  body.ring .msg{ opacity:1; color:#fff; }
+  body.ring.off{ background:var(--paper); }
+  body.ring.off .card{ background:var(--sheet); }
+  body.ring.off .clock{ color:var(--red); }
+  body.ring.off .msg{ color:var(--red); }
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="pill" href="market-day.html">← 계산기</a>
+  <span class="brand">Market Day<span>.</span></span><span class="sub">5분 타이머 · 5분마다 알람</span>
+  <span class="sp"></span>
+  <button class="cb go" id="go"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><span>START</span></button>
+  <span class="cnt">ALARM <b id="cnt">0</b>회</span>
+</div>
+<div class="main"><div class="card">
+  <div class="msg" id="msg">🔔 <span id="msgt">5분 됐어요!</span></div>
+  <div class="clock idle" id="clock">00:00</div>
+</div></div>
+<script>
+/* 마켓데이 5분 타이머 — 0부터 올라가는 스톱워치, 5분마다 알람(시간은 계속 감) */
+const $=id=>document.getElementById(id), STEP=300000, RING=15000; /* 5분마다 15초 동안 알람 */
+let base=0, t0=null, rang=0, raf, flashT;
+const el=()=>base+(t0==null?0:Date.now()-t0);
+const mmss=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const ms2=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>', PAUSE='<svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/></svg>';
+function setBtn(){const g=$('go');if(t0==null){g.className='cb go';g.innerHTML=PLAY+'<span>'+(base?'계속':'START')+'</span>'}else{g.className='cb pa';g.innerHTML=PAUSE+'<span>멈춤</span>'}}
+function loop(){cancelAnimationFrame(raf);tick();if(t0!=null)raf=requestAnimationFrame(loop)}
+function tick(){
+  const e=el(), n=Math.floor(e/STEP);
+  $('clock').textContent=mmss(e);$('clock').classList.toggle('idle',e===0&&t0==null);
+  if(n>rang){rang=n;$('cnt').textContent=n;alarm(n)}
+}
+$('go').onclick=()=>{unlock();if(t0==null){t0=Date.now();loop();plan()}else{base=el();t0=null;cancelAnimationFrame(raf);unplan();stopFlash();tick()}setBtn()};
+/* 알람: 벨 3번 + 화면 빨갛게 깜빡임 3초 (타이머는 멈추지 않음) */
+function alarm(n){
+  $('msgt').textContent=(n*5)+'분 됐어요!';
+  if(!planned)bell(Math.max(1,Math.round((n*STEP+RING-el())/1000)));
+  stopFlash();document.body.classList.add('ring');
+  flashT=setInterval(()=>{document.body.classList.toggle('off');if(el()>=rang*STEP+RING||t0==null)stopFlash()},500);
+}
+function stopFlash(){clearInterval(flashT);document.body.classList.remove('ring','off')}
+let AC;
+function unlock(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+let NODES=[], planned=false, planT;
+/* 벨 소리를 미리 예약: 창을 내려도 제시간에 울림 (앞으로 30분치, 남으면 다시 채움) */
+function plan(){unplan();if(!AC||AC.state==='closed')return;planned=true;const e=el(),n0=Math.floor(e/STEP);
+  for(let k=Math.max(1,n0);k<=n0+6;k++){const st=k*STEP-e, en=st+RING;if(en<=0)continue;const from=Math.max(0,st);bellAt(from/1000,Math.round((en-from)/1000))}
+  planT=setTimeout(plan,25*60000)}
+function unplan(){clearTimeout(planT);planned=false;NODES.forEach(o=>{try{o.stop()}catch(e){}});NODES=[]}
+function bellAt(t0s,secs){for(let r=0;r<secs;r++){const t=t0s+r;[[1319,0],[1047,.25]].forEach(([f,d])=>{tone(f,t+d,.7,'sine',.32);tone(f*2.01,t+d,.4,'sine',.08);tone(f*3,t+d,.25,'triangle',.05)})}}
+function tone(f,t,d,type='sine',v=.25){try{unlock();const o=AC.createOscillator(),g=AC.createGain(),T=AC.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,T);
+  g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(v,T+.01);g.gain.exponentialRampToValueAtTime(.0001,T+d);o.connect(g).connect(AC.destination);o.start(T);o.stop(T+d+.02);NODES.push(o);o.onended=()=>{const i=NODES.indexOf(o);if(i>=0)NODES.splice(i,1)}}catch(e){}}
+function bell(secs){bellAt(0,secs)}
+/* 화면 꺼짐 방지 (지원 브라우저만) */
+let wl;async function keep(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch(e){}}
+keep();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keep();if(t0!=null)loop()}});
+setInterval(()=>{if(t0!=null)tick()},1000); /* 탭이 뒤에 있어도 알람 체크 */
+tick();setBtn();
+</script>
+</body>
+</html>
